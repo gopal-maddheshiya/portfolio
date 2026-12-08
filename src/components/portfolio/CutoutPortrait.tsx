@@ -44,8 +44,8 @@ function ReactIcon({ className = "size-4" }: { className?: string }) {
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
     >
-      <circle cx="0" cy="0" r="2.05" fill="#61DAFB" />
-      <g stroke="#61DAFB" strokeWidth="1" fill="none">
+      <circle cx="0" cy="0" r="2.05" fill="currentColor" />
+      <g stroke="currentColor" strokeWidth="1" fill="none">
         <ellipse rx="11" ry="4.2" />
         <ellipse rx="11" ry="4.2" transform="rotate(60)" />
         <ellipse rx="11" ry="4.2" transform="rotate(120)" />
@@ -195,8 +195,8 @@ export function CutoutPortrait({
       </div>
 
       {/* ── Synchronized Portrait Core: Layer 1 (Blob) + Layer 3 (Subject Cutout) ── */}
-      {/* Both layers animate as one unified composite unit so the backdrop never pops in before the photo */}
-      <div className="portrait-core-entrance relative z-20 w-full h-full flex items-center justify-center isolate">
+      {/* Both layers composite together before applying the bottom fade mask so the orange circle never bleeds through the suit */}
+      <div className="portrait-core-entrance relative z-20 w-full h-full flex items-center justify-center isolate [mask-image:linear-gradient(to_top,transparent_9%,rgba(0,0,0,0.45)_16%,black_25%)]">
         {/* Layer 1: Large Organic Orange Abstract Blob with Soft Shadow */}
         <div className="absolute inset-0 size-[92%] sm:size-[90%] m-auto pointer-events-none z-10 flex items-center justify-center">
           <svg
@@ -243,7 +243,7 @@ export function CutoutPortrait({
           </svg>
         </div>
 
-        {/* Layer 3: Foreground Background-Free Portrait Cutout with Softened Shadow (In-Flow Element) */}
+        {/* Layer 3: Foreground Background-Free Portrait Cutout (100% opaque over backdrop) */}
         <div className="relative z-20 w-[92%] sm:w-[88%] h-auto max-h-[96%] flex items-end justify-center pointer-events-none">
           <img
             src={currentPhoto}
@@ -286,7 +286,7 @@ export function CutoutPortrait({
         <div className="transition-transform hover:scale-105 duration-300">
           <div className="aurora-badge-wrapper rounded-full shadow-md shadow-black/25">
             <div className="inline-flex items-center gap-2.5 rounded-full bg-card/95 dark:bg-[#0f1016]/95 px-3.5 py-1.5 sm:px-4 sm:py-2 backdrop-blur-md">
-              <div className="flex size-5.5 sm:size-6 items-center justify-center rounded-full bg-cyan-500/10 border border-cyan-500/25 text-[#61DAFB] shrink-0 shadow-[0_0_8px_rgba(97,218,251,0.25)]">
+              <div className="flex size-5.5 sm:size-6 items-center justify-center rounded-full bg-cyan-600/12 dark:bg-cyan-500/10 border border-cyan-600/30 dark:border-cyan-500/25 text-[#0284c7] dark:text-[#61DAFB] shrink-0 shadow-[0_0_8px_rgba(2,132,199,0.16)] dark:shadow-[0_0_8px_rgba(97,218,251,0.25)]">
                 <ReactIcon className="size-3.5 sm:size-4" />
               </div>
               <span className="font-display font-semibold text-xs sm:text-sm text-foreground tracking-tight whitespace-nowrap">

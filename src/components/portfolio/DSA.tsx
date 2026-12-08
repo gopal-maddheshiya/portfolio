@@ -234,8 +234,8 @@ export function DSA() {
           {/* Row 2: Single Unified Activity Heatmap Card */}
           <Reveal delay={60}>
             <div className="rounded-2xl border border-border bg-card p-4 sm:p-5 text-card-foreground shadow-soft transition-colors hover:border-border-strong space-y-4">
-              {/* Compact Unified Header Controls */}
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-border/70">
+              {/* Compact Unified Header Controls (single row on >=360px mobile & desktop) */}
+              <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 pb-3 border-b border-border/70">
                 <div
                   role="tablist"
                   aria-label="Filter contribution heatmaps"
@@ -256,7 +256,7 @@ export function DSA() {
                         role="tab"
                         aria-selected={selected}
                         onClick={() => setViewMode(tab.id)}
-                        className={`rounded-md px-2.5 py-1 text-xs font-mono transition-colors cursor-pointer whitespace-nowrap ${
+                        className={`rounded-md px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-mono transition-colors cursor-pointer whitespace-nowrap ${
                           selected
                             ? "bg-primary text-primary-foreground font-semibold shadow-2xs"
                             : "text-muted-foreground hover:text-foreground"
@@ -285,7 +285,7 @@ export function DSA() {
                     <button
                       type="button"
                       onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                      className="flex items-center gap-1.5 rounded-lg bg-secondary hover:bg-secondary/80 border border-border px-2.5 py-1 text-xs font-mono text-foreground transition-colors cursor-pointer"
+                      className="flex items-center gap-1 rounded-lg bg-secondary hover:bg-secondary/80 border border-border px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-mono text-foreground transition-colors cursor-pointer whitespace-nowrap"
                       aria-haspopup="listbox"
                       aria-expanded={isDropdownOpen}
                       aria-label="Select contribution year"
@@ -335,17 +335,24 @@ export function DSA() {
               {/* Track 1: GitHub Contribution Heatmap */}
               {(viewMode === "both" || viewMode === "github") && (
                 <div className="space-y-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <div className="inline-flex items-center gap-1.5 font-medium text-foreground">
-                      <Github
-                        className="size-3.5 text-emerald-600 dark:text-emerald-400 shrink-0"
-                        aria-hidden="true"
-                      />
-                      <span>GitHub</span>
-                      <span className="text-muted-foreground font-mono">• {ghLabel}</span>
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="inline-flex items-center gap-1.5 font-medium text-foreground">
+                        <Github
+                          className="size-3.5 text-emerald-600 dark:text-emerald-400 shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span>GitHub</span>
+                        <span className="hidden sm:inline text-muted-foreground font-mono">
+                          • {ghLabel}
+                        </span>
+                      </div>
+                      <span className="sm:hidden text-[10px] font-mono text-muted-foreground/75 shrink-0">
+                        ← Swipe grid →
+                      </span>
                     </div>
-                    <span className="sm:hidden text-[10px] font-mono text-muted-foreground/75">
-                      ← Swipe grid →
+                    <span className="sm:hidden text-[11px] font-mono text-muted-foreground">
+                      {ghLabel}
                     </span>
                   </div>
 
@@ -374,19 +381,24 @@ export function DSA() {
               {/* Track 2: LeetCode Submission Heatmap */}
               {(viewMode === "both" || viewMode === "leetcode") && (
                 <div className="space-y-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <div className="inline-flex items-center gap-1.5 font-medium text-foreground">
-                      <Code2
-                        className="size-3.5 text-emerald-600 dark:text-[#00b8a3] shrink-0"
-                        aria-hidden="true"
-                      />
-                      <span>LeetCode</span>
-                      <span className="text-muted-foreground font-mono">
-                        • {lcPeriodStats.label}
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="inline-flex items-center gap-1.5 font-medium text-foreground">
+                        <Code2
+                          className="size-3.5 text-emerald-600 dark:text-[#00b8a3] shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span>LeetCode</span>
+                        <span className="hidden sm:inline text-muted-foreground font-mono">
+                          • {lcPeriodStats.label}
+                        </span>
+                      </div>
+                      <span className="sm:hidden text-[10px] font-mono text-muted-foreground/75 shrink-0">
+                        ← Swipe grid →
                       </span>
                     </div>
-                    <span className="sm:hidden text-[10px] font-mono text-muted-foreground/75">
-                      ← Swipe grid →
+                    <span className="sm:hidden text-[11px] font-mono text-muted-foreground">
+                      {lcPeriodStats.label}
                     </span>
                   </div>
 
@@ -441,12 +453,27 @@ export function DSA() {
               <div className="pt-2.5 border-t border-border/60 flex items-center justify-between gap-2 text-[11px] font-mono text-muted-foreground">
                 <div className="flex items-center gap-2 min-w-0">
                   <span className="inline-block size-1.5 rounded-full bg-emerald-500 shrink-0" />
-                  <span className="truncate">
-                    {hoveredInfo ||
-                      (selectedPeriod === "Current"
-                        ? "Hover any square to inspect daily commit or submission count"
-                        : `Showing verified ${selectedPeriod} activity timeline`)}
-                  </span>
+                  {hoveredInfo ? (
+                    <span className="truncate">{hoveredInfo}</span>
+                  ) : selectedPeriod === "Current" ? (
+                    <>
+                      <span className="hidden sm:inline">
+                        Hover any square to inspect daily commit or submission count
+                      </span>
+                      <span className="sm:hidden whitespace-nowrap">
+                        Tap a square for daily details
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="hidden sm:inline">
+                        Showing verified {selectedPeriod} activity timeline
+                      </span>
+                      <span className="sm:hidden whitespace-nowrap">
+                        {selectedPeriod} verified activity
+                      </span>
+                    </>
+                  )}
                 </div>
                 <div className="flex sm:hidden items-center gap-1 shrink-0">
                   <span>Less</span>

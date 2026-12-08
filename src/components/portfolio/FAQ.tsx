@@ -185,7 +185,7 @@ export function FAQ() {
                   onClick={() => openDrawerWithFaq(item.id)}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-border/90 bg-secondary/60 hover:bg-secondary px-2.5 py-1 text-xs text-foreground/80 hover:text-foreground transition-colors cursor-pointer text-left"
                 >
-                  <span className="max-w-[200px] sm:max-w-none truncate">{item.question}</span>
+                  <span className="leading-snug">{item.question}</span>
                   <ArrowRight className="size-3 text-primary shrink-0" aria-hidden="true" />
                 </button>
               ))}

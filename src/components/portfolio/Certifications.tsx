@@ -26,6 +26,23 @@ function isPdfDocument(url: string): boolean {
   return /\.pdf($|[?#])/i.test(url);
 }
 
+/** Keeps 2-col tablet and 3-col desktop grids balanced with zero orphan empty slots. */
+function getCertCardSpanClass(index: number, total: number): string {
+  const smSpan = total % 2 === 1 && index === total - 1 ? "sm:col-span-2" : "";
+
+  if (total === 1) return `${smSpan} lg:col-span-6 lg:max-w-xl lg:mx-auto lg:w-full`;
+  if (total === 2 || total === 4) return `${smSpan} lg:col-span-3`;
+
+  const remainder = total % 3;
+  if (remainder === 2 && index >= total - 2) {
+    return "sm:col-span-1 lg:col-span-3";
+  }
+  if (remainder === 1 && index === total - 1) {
+    return `${smSpan} lg:col-span-6`;
+  }
+  return `${smSpan} lg:col-span-2`;
+}
+
 function CertificationPreviewDialog({
   certification,
   onClose,
@@ -172,6 +189,17 @@ export function Certifications() {
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [showAll, setShowAll] = useState(false);
   const [previewCert, setPreviewCert] = useState<Certification | null>(null);
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  const handleSelectCategory = (category: string, tabIndex: number) => {
+    setSelectedCategory(category);
+    setShowAll(false);
+    tabRefs.current[tabIndex]?.scrollIntoView({
+      behavior: "smooth",
+      block: "nearest",
+      inline: "nearest",
+    });
+  };
 
   const certHeader = {
     eyebrow:
@@ -216,62 +244,65 @@ export function Certifications() {
 
       {/* Category Filter Strip (shown when 2+ categories or > 3 certificates exist) */}
       {(categories.length >= 2 || certifications.length > 3) && (
-        <div
-          role="tablist"
-          aria-label="Filter certificates by category"
-          className="mt-6 sm:mt-8 flex items-center gap-2 overflow-x-auto flex-nowrap sm:flex-wrap pb-2 pt-0.5 sm:pb-0 touch-pan-x [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden -mx-4 px-4 sm:mx-0 sm:px-0"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={selectedCategory === "all"}
-            onClick={() => {
-              setSelectedCategory("all");
-              setShowAll(false);
-            }}
-            className={cn(
-              "inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer shrink-0 whitespace-nowrap",
-              selectedCategory === "all"
-                ? "bg-primary text-primary-foreground shadow-sm"
-                : "bg-card border border-border text-muted-foreground hover:text-foreground hover:bg-secondary",
-            )}
+        <div className="skills-edge-mask mt-6 sm:mt-8 overflow-x-auto sm:overflow-visible py-0.5 touch-pan-x [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div
+            role="tablist"
+            aria-label="Filter certificates by category"
+            className="inline-flex min-w-max sm:min-w-0 sm:flex sm:flex-wrap items-center gap-2 pb-1.5 sm:pb-0 pr-8 sm:pr-0"
           >
-            <span>All Credentials ({certifications.length})</span>
-          </button>
+            <button
+              ref={(el) => {
+                tabRefs.current[0] = el;
+              }}
+              type="button"
+              role="tab"
+              aria-selected={selectedCategory === "all"}
+              onClick={() => handleSelectCategory("all", 0)}
+              className={cn(
+                "inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer shrink-0 whitespace-nowrap",
+                selectedCategory === "all"
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "bg-card border border-border text-muted-foreground hover:text-foreground hover:bg-secondary",
+              )}
+            >
+              <span>All Credentials ({certifications.length})</span>
+            </button>
 
-          {categories.map((cat) => {
-            const count = certifications.filter(
-              (c) => (c.category?.trim() || "").toLowerCase() === cat.toLowerCase(),
-            ).length;
-            const active = selectedCategory.toLowerCase() === cat.toLowerCase();
-            return (
-              <button
-                key={cat}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => {
-                  setSelectedCategory(cat);
-                  setShowAll(false);
-                }}
-                className={cn(
-                  "inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer shrink-0 whitespace-nowrap",
-                  active
-                    ? "bg-primary text-primary-foreground shadow-sm"
-                    : "bg-card border border-border text-muted-foreground hover:text-foreground hover:bg-secondary",
-                )}
-              >
-                <span>
-                  {cat} ({count})
-                </span>
-              </button>
-            );
-          })}
+            {categories.map((cat, idx) => {
+              const tabIndex = idx + 1;
+              const count = certifications.filter(
+                (c) => (c.category?.trim() || "").toLowerCase() === cat.toLowerCase(),
+              ).length;
+              const active = selectedCategory.toLowerCase() === cat.toLowerCase();
+              return (
+                <button
+                  key={cat}
+                  ref={(el) => {
+                    tabRefs.current[tabIndex] = el;
+                  }}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => handleSelectCategory(cat, tabIndex)}
+                  className={cn(
+                    "inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer shrink-0 whitespace-nowrap",
+                    active
+                      ? "bg-primary text-primary-foreground shadow-sm"
+                      : "bg-card border border-border text-muted-foreground hover:text-foreground hover:bg-secondary",
+                  )}
+                >
+                  <span>
+                    {cat} ({count})
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
 
       {/* Certifications Grid */}
-      <div className="mt-6 sm:mt-8 grid gap-4 sm:gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-6 sm:mt-8 grid gap-4 sm:gap-5 sm:grid-cols-2 lg:grid-cols-6">
         {visibleCerts.map((cert, index) => {
           const skills = cert.skills || [];
           const displayedSkills = skills.slice(0, MAX_CARD_SKILLS);
@@ -283,6 +314,7 @@ export function Certifications() {
               delay={Math.min(index, 5) * 50}
               className={cn(
                 "relative overflow-hidden rounded-2xl border bg-card p-5 sm:p-6 shadow-xs flex flex-col justify-between transition-[border-color,box-shadow] duration-200 hover:shadow-soft before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:to-transparent",
+                getCertCardSpanClass(index, visibleCerts.length),
                 cert.featured
                   ? "border-primary/40 before:via-primary/65 hover:border-primary/70"
                   : "border-border before:via-primary/30 hover:border-primary/45",
@@ -320,7 +352,7 @@ export function Certifications() {
                 </p>
 
                 {/* Detail description */}
-                <p className="mt-2.5 text-xs sm:text-sm leading-relaxed text-muted-foreground line-clamp-3">
+                <p className="mt-2.5 text-xs sm:text-sm leading-relaxed text-muted-foreground">
                   {cert.detail}
                 </p>
 

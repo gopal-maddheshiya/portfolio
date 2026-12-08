@@ -161,7 +161,7 @@ export function Hero() {
       id="top"
       itemScope
       itemType="https://schema.org/Person"
-      className="relative overflow-hidden pt-6 pb-16 sm:py-16 md:py-20 lg:py-24"
+      className="relative overflow-hidden pt-6 pb-14 sm:pt-12 sm:pb-14 md:pt-14 md:pb-16 lg:pt-12 lg:pb-16"
     >
       {/* Background grid */}
       <div

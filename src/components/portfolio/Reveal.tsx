@@ -37,7 +37,7 @@ export function Reveal({
     }
 
     const viewH = window.innerHeight || 900;
-    if (node.getBoundingClientRect().top <= viewH * 0.96) {
+    if (node.getBoundingClientRect().top <= viewH * 1.02) {
       node.classList.remove("reveal");
       return;
     }
@@ -45,13 +45,13 @@ export function Reveal({
     const ctx = gsap.context(() => {
       const tween = gsap.fromTo(
         node,
-        { opacity: 0, y: 16 },
+        { opacity: 0, y: 10 },
         {
           opacity: 1,
           y: 0,
-          duration: 0.52,
-          ease: "power3.out",
-          delay: delay / 1000,
+          duration: 0.42,
+          ease: "power2.out",
+          delay: Math.min(delay, 120) / 1000,
           clearProps: "all",
           paused: true,
           onComplete: () => {
@@ -62,7 +62,7 @@ export function Reveal({
 
       ScrollTrigger.create({
         trigger: node,
-        start: "top 92%",
+        start: "top 99%",
         once: true,
         fastScrollEnd: true,
         onEnter: () => tween.play(),

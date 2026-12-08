@@ -181,7 +181,7 @@ export function ResumeCTA() {
                 <a
                   href={info.resume}
                   download={downloadFilename}
-                  className="flex-1 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs sm:text-sm font-medium text-primary-foreground shadow-soft transition-opacity hover:opacity-90 active:scale-[0.98] cursor-pointer"
+                  className="flex-1 inline-flex min-h-11 items-center justify-center gap-1.5 sm:gap-2 rounded-xl bg-primary px-3.5 py-2.5 text-xs sm:text-[13px] font-medium text-primary-foreground whitespace-nowrap shadow-soft transition-opacity hover:opacity-90 active:scale-[0.98] cursor-pointer"
                 >
                   <Download className="size-4 shrink-0" aria-hidden="true" />
                   <span>{cta.buttonText || RESUME_CTA_DATA.buttonText}</span>
@@ -190,7 +190,7 @@ export function ResumeCTA() {
                 <button
                   type="button"
                   onClick={() => setPreviewOpen(true)}
-                  className="flex-1 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border-strong bg-card px-4 py-2.5 text-xs sm:text-sm font-medium text-foreground transition-colors hover:bg-secondary active:scale-[0.98] cursor-pointer"
+                  className="flex-1 inline-flex min-h-11 items-center justify-center gap-1.5 sm:gap-2 rounded-xl border border-border-strong bg-card px-3.5 py-2.5 text-xs sm:text-[13px] font-medium text-foreground whitespace-nowrap transition-colors hover:bg-secondary active:scale-[0.98] cursor-pointer"
                 >
                   <Eye className="size-4 shrink-0 text-primary" aria-hidden="true" />
                   <span>Preview CV</span>

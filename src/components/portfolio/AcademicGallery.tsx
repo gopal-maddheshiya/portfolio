@@ -84,7 +84,7 @@ function GalleryMediaVisual({
             preload="metadata"
             muted
             playsInline
-            className="size-full object-cover opacity-90 transition-transform duration-500 group-hover/media:scale-[1.03]"
+            className="size-full object-cover object-[50%_8%] opacity-90 transition-transform duration-500 group-hover/media:scale-[1.03]"
           />
         ) : (
           <div className="size-full flex flex-col items-center justify-center text-zinc-400 gap-2">
@@ -119,7 +119,7 @@ function GalleryMediaVisual({
           onLoad={() => setIsLoaded(true)}
           onError={() => setHasError(true)}
           className={cn(
-            "size-full object-cover transition-transform duration-500 group-hover/media:scale-[1.04]",
+            "size-full object-cover object-[50%_8%] transition-transform duration-500 group-hover/media:scale-[1.04]",
             imgClassName,
           )}
         />
@@ -275,7 +275,7 @@ function GalleryCardItem({ item, onSelect }: { item: AcademicMediaItem; onSelect
         <div className="flex flex-1 flex-col justify-between gap-3 p-5 sm:p-6">
           <div className="space-y-2.5">
             <div className="flex items-start justify-between gap-2.5">
-              <h3 className="font-display text-base sm:text-lg font-semibold text-foreground leading-snug line-clamp-2 group-hover:text-primary transition-colors">
+              <h3 className="font-display text-base sm:text-lg font-semibold text-foreground leading-snug group-hover:text-primary transition-colors">
                 {item.title}
               </h3>
               {item.date ? (
@@ -285,7 +285,7 @@ function GalleryCardItem({ item, onSelect }: { item: AcademicMediaItem; onSelect
               ) : null}
             </div>
 
-            <p className="text-xs sm:text-sm leading-relaxed text-muted-foreground line-clamp-4">
+            <p className="text-xs sm:text-sm leading-relaxed text-muted-foreground">
               {item.caption || "Academic milestone and university memory."}
             </p>
           </div>

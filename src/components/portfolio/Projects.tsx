@@ -45,19 +45,15 @@ function matchesProjectCategory(project: Project, category: ProjectCategory): bo
   return true;
 }
 
-/* ─────────────── Project Visual Frame (Clean Single Image, Zero Fake Browser Chrome) ─────────────── */
+/* ─────────────── Project Visual Frame (Clean Single Image, Zero Badge Overlap) ─────────────── */
 function ProjectVisual({
-  index,
   title,
   image,
   liveUrl,
-  featured,
 }: {
-  index: number;
   title: string;
   image?: string | undefined;
   liveUrl?: string | undefined;
-  featured?: boolean | undefined;
 }) {
   const tiltRef = useRef<HTMLDivElement>(null);
   const quickRotXRef = useRef<gsap.QuickToFunc | null>(null);
@@ -69,11 +65,11 @@ function ProjectVisual({
 
     const ctx = gsap.context(() => {
       gsap.set(node, { transformPerspective: 800 });
-      quickRotXRef.current = gsap.quickTo(node, "rotateX", {
+      quickRotXRef.current = gsap.quickTo(node, "rotationX", {
         duration: 0.3,
         ease: "power2.out",
       });
-      quickRotYRef.current = gsap.quickTo(node, "rotateY", {
+      quickRotYRef.current = gsap.quickTo(node, "rotationY", {
         duration: 0.3,
         ease: "power2.out",
       });
@@ -104,24 +100,17 @@ function ProjectVisual({
   }, []);
 
   const handlePointerLeave = useCallback(() => {
-    if (!tiltRef.current) return;
-    gsap.to(tiltRef.current, {
-      rotateX: 0,
-      rotateY: 0,
-      duration: 0.5,
-      ease: "elastic.out(1, 0.5)",
-      overwrite: "auto",
-    });
+    if (!tiltRef.current || !canHoverFinePointer()) return;
+    quickRotXRef.current?.(0);
+    quickRotYRef.current?.(0);
   }, []);
-
-  const indexLabel = String(index + 1).padStart(2, "0");
 
   const frame = (
     <div
       ref={tiltRef}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
-      className="group/image relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-border/80 bg-surface/75 transition-[border-color,box-shadow] duration-300 hover:border-primary/40 hover:shadow-soft will-change-transform"
+      className="group/image relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-border/80 bg-zinc-950/90 dark:bg-surface/85 transition-[border-color,box-shadow] duration-300 hover:border-primary/40 hover:shadow-soft will-change-transform"
       style={{ transformStyle: "preserve-3d" }}
     >
       {image ? (
@@ -139,20 +128,6 @@ function ProjectVisual({
           <Code2 className="size-8 text-muted-foreground/40" aria-hidden="true" />
         </div>
       )}
-
-      {/* Subtle corner index & featured badges */}
-      <div className="pointer-events-none absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2">
-        <span className="inline-flex items-center rounded-md border border-border/80 bg-card/85 px-2 py-0.5 font-mono text-[10px] font-semibold text-muted-foreground backdrop-blur-sm">
-          {indexLabel}
-        </span>
-
-        {featured ? (
-          <span className="inline-flex items-center gap-1 rounded-full bg-primary/90 px-2 py-0.5 font-mono text-[10px] font-semibold text-primary-foreground shadow-xs backdrop-blur-xs">
-            <Sparkles className="size-2.5" aria-hidden="true" />
-            <span>Featured</span>
-          </span>
-        ) : null}
-      </div>
     </div>
   );
 
@@ -579,24 +554,7 @@ export function Projects() {
     const ctx = gsap.context(() => {
       gsap.fromTo(
         ".projects-anim-heading",
-        { opacity: 0, y: 18 },
-        {
-          opacity: 1,
-          y: 0,
-          duration: 0.55,
-          ease: "power3.out",
-          clearProps: "transform,opacity",
-          scrollTrigger: {
-            trigger: ".projects-anim-heading",
-            start: "top 90%",
-            once: true,
-          },
-        },
-      );
-
-      gsap.fromTo(
-        ".projects-anim-tabs",
-        { opacity: 0, y: 12 },
+        { opacity: 0, y: 14 },
         {
           opacity: 1,
           y: 0,
@@ -604,8 +562,25 @@ export function Projects() {
           ease: "power2.out",
           clearProps: "transform,opacity",
           scrollTrigger: {
+            trigger: ".projects-anim-heading",
+            start: "top 98%",
+            once: true,
+          },
+        },
+      );
+
+      gsap.fromTo(
+        ".projects-anim-tabs",
+        { opacity: 0, y: 10 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.36,
+          ease: "power2.out",
+          clearProps: "transform,opacity",
+          scrollTrigger: {
             trigger: ".projects-anim-tabs",
-            start: "top 92%",
+            start: "top 99%",
             once: true,
           },
         },
@@ -648,18 +623,18 @@ export function Projects() {
         cards.forEach((card, i) => {
           gsap.fromTo(
             card,
-            { opacity: 0, y: 20, scale: 0.985 },
+            { opacity: 0, y: 12, scale: 0.99 },
             {
               opacity: 1,
               y: 0,
               scale: 1,
-              duration: 0.5,
-              delay: Math.min(i * 0.045, 0.14),
-              ease: "power3.out",
+              duration: 0.42,
+              delay: Math.min(i * 0.035, 0.1),
+              ease: "power2.out",
               clearProps: "transform,opacity",
               scrollTrigger: {
                 trigger: card,
-                start: "top 90%",
+                start: "top 99%",
                 once: true,
               },
             },
@@ -769,11 +744,9 @@ export function Projects() {
                   {/* Visual / Screenshot column */}
                   <div className={cn("lg:col-span-5", isEven ? "lg:order-2" : "lg:order-1")}>
                     <ProjectVisual
-                      index={index}
                       title={project.title}
                       image={project.image}
                       liveUrl={project.liveUrl}
-                      featured={project.featured}
                     />
                   </div>
 
@@ -785,12 +758,24 @@ export function Projects() {
                     )}
                   >
                     {/* Top Meta Row */}
-                    <div className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
-                      <span className="font-semibold text-primary">
-                        {project.category || "Full-Stack"}
-                      </span>
-                      <span>&bull;</span>
-                      <span>{project.year}</span>
+                    <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-muted-foreground">
+                      <div className="flex items-center gap-2">
+                        <span className="inline-flex items-center rounded-md border border-border/80 bg-surface px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                          {String(index + 1).padStart(2, "0")}
+                        </span>
+                        <span className="font-semibold text-primary">
+                          {project.category || "Full-Stack"}
+                        </span>
+                        <span>&bull;</span>
+                        <span>{project.year}</span>
+                      </div>
+
+                      {project.featured ? (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-primary">
+                          <Sparkles className="size-2.5" aria-hidden="true" />
+                          <span>Featured</span>
+                        </span>
+                      ) : null}
                     </div>
 
                     {/* Title */}

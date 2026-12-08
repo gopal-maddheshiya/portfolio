@@ -1,10 +1,22 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-/* Register angle property for smooth conic-gradient animation */
+/* Register angle and scroll fade mask properties cleanly */
 @property --aurora-angle {
   syntax: "<angle>";
   initial-value: 0deg;
+  inherits: false;
+}
+
+@property --tab-fade-start {
+  syntax: "<length>";
+  initial-value: 0px;
+  inherits: false;
+}
+
+@property --tab-fade-end {
+  syntax: "<length>";
+  initial-value: 0px;
   inherits: false;
 }
 
@@ -602,15 +614,47 @@
   }
 
   /* ── Hardware-Accelerated Technical Stack Motion & Interactive Controls ── */
+  /* Scroll-driven dynamic horizontal fade cue: only fades edges that actually overflow */
   .skills-edge-mask {
-    -webkit-mask-image: linear-gradient(to right, black 0%, black 90%, transparent 100%);
-    mask-image: linear-gradient(to right, black 0%, black 90%, transparent 100%);
+    --tab-fade-size: 2.25rem;
+    scroll-padding-inline: var(--tab-fade-size);
+    mask:
+      linear-gradient(black, black) no-clip subtract,
+      linear-gradient(to right, black, transparent) 0 0 / var(--tab-fade-start) 100% no-repeat
+        no-clip,
+      linear-gradient(to right, transparent, black) 100% 0 / var(--tab-fade-end) 100% no-repeat
+        no-clip;
+    animation:
+      reveal-tab-fade-start linear both,
+      hide-tab-fade-end linear both;
+    animation-timeline: scroll(self inline);
+    animation-range:
+      0 var(--tab-fade-size),
+      calc(100% - var(--tab-fade-size)) 100%;
+  }
+
+  @supports not (animation-timeline: scroll()) {
+    .skills-edge-mask {
+      mask-image: linear-gradient(to right, black 0%, black 92%, transparent 100%);
+    }
+  }
+
+  @keyframes reveal-tab-fade-start {
+    to {
+      --tab-fade-start: var(--tab-fade-size);
+    }
+  }
+
+  @keyframes hide-tab-fade-end {
+    from {
+      --tab-fade-end: var(--tab-fade-size);
+    }
   }
 
   @media (min-width: 768px) {
     .skills-edge-mask {
-      -webkit-mask-image: none;
-      mask-image: none;
+      mask: none;
+      animation: none;
     }
   }
 

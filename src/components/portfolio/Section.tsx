@@ -31,42 +31,42 @@ export function SectionHeading({
     const ctx = gsap.context(() => {
       gsap.fromTo(
         ".sect-anim-eyebrow",
-        { opacity: 0, y: 10 },
+        { opacity: 0, y: 8 },
         {
           opacity: 1,
           y: 0,
-          duration: 0.45,
-          ease: "power3.out",
+          duration: 0.38,
+          ease: "power2.out",
           clearProps: "transform,opacity",
-          scrollTrigger: { trigger: ref.current, start: "top 90%", once: true },
+          scrollTrigger: { trigger: ref.current, start: "top 98%", once: true },
         },
       );
 
       gsap.fromTo(
         ".sect-anim-title",
-        { opacity: 0, y: 16 },
+        { opacity: 0, y: 12 },
         {
           opacity: 1,
           y: 0,
-          duration: 0.52,
-          delay: 0.04,
-          ease: "power3.out",
+          duration: 0.42,
+          delay: 0.03,
+          ease: "power2.out",
           clearProps: "transform,opacity",
-          scrollTrigger: { trigger: ref.current, start: "top 90%", once: true },
+          scrollTrigger: { trigger: ref.current, start: "top 98%", once: true },
         },
       );
 
       gsap.fromTo(
         ".sect-anim-desc",
-        { opacity: 0, y: 12 },
+        { opacity: 0, y: 10 },
         {
           opacity: 1,
           y: 0,
-          duration: 0.52,
-          delay: 0.1,
-          ease: "power3.out",
+          duration: 0.42,
+          delay: 0.06,
+          ease: "power2.out",
           clearProps: "transform,opacity",
-          scrollTrigger: { trigger: ref.current, start: "top 90%", once: true },
+          scrollTrigger: { trigger: ref.current, start: "top 98%", once: true },
         },
       );
     }, ref);

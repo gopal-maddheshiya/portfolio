@@ -278,7 +278,7 @@ export function About() {
                   <span className="mt-0.5 block font-display text-xs sm:text-sm font-bold text-foreground truncate">
                     {about.snapshot?.degree || "B.Tech CSE"}
                   </span>
-                  <span className="block font-mono text-[10px] text-muted-foreground/80 mt-0.5">
+                  <span className="block font-mono text-[9.5px] sm:text-[10px] text-muted-foreground/80 mt-0.5 whitespace-nowrap">
                     Class of {batchDisplay}
                   </span>
                 </div>

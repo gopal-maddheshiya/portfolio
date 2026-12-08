@@ -174,7 +174,7 @@ export function Footer() {
   ].filter((item) => Boolean(item.href && item.href.trim().length > 0));
 
   return (
-    <footer className="border-t border-border py-8 sm:py-12">
+    <footer className="border-t border-border pt-8 pb-24 sm:pt-12 sm:pb-16">
       <Reveal className="container-page flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <p className="font-display text-base font-semibold">{info.name}</p>
@@ -224,7 +224,7 @@ export function Footer() {
 
       <Reveal
         delay={80}
-        className="container-page mt-8 sm:mt-10 border-t border-border pt-5 sm:pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] sm:text-xs text-muted-foreground"
+        className="container-page mt-8 sm:mt-10 border-t border-border pt-5 sm:pt-6 sm:pr-52 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] sm:text-xs text-muted-foreground"
       >
         <p>
           © {new Date().getFullYear()} {info.name}.{" "}

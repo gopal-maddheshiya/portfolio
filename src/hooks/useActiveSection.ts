@@ -17,7 +17,7 @@ export function useActiveSection(ids: string[]) {
       const scrollY = window.__lenis ? window.__lenis.scroll : window.scrollY;
 
       // 1. If user is at or near the top of the page (Hero section), no section link should be active
-      if (scrollY < 200) {
+      if (scrollY < 160) {
         setActive((prev) => (prev === "" ? prev : ""));
         return;
       }
@@ -25,35 +25,35 @@ export function useActiveSection(ids: string[]) {
       // 2. If user is scrolled to the very bottom of the document, highlight the last section ('contact')
       const windowHeight = window.innerHeight;
       const documentHeight = document.documentElement.scrollHeight;
-      if (scrollY + windowHeight >= documentHeight - 60) {
+      if (scrollY + windowHeight >= documentHeight - 48) {
         const lastId = ids[ids.length - 1];
         if (lastId) setActive((prev) => (prev === lastId ? prev : lastId));
         return;
       }
 
-      // 3. Offset for header pill (accounting for navbar height + top margin)
-      const headerOffset = 130;
+      // 3. Reading-zone focal line (36% down viewport, capped at 300px) so incoming sections
+      // become active immediately once their heading & content enter center stage.
+      const focusY = Math.min(300, Math.round(windowHeight * 0.36));
 
       let currentId = "";
       for (const id of ids) {
         const el = document.getElementById(id);
         if (!el) continue;
         const rect = el.getBoundingClientRect();
-        if (rect.top <= headerOffset && rect.bottom > headerOffset) {
+        if (rect.top <= focusY && rect.bottom > 96) {
           currentId = id;
-          break;
         }
       }
 
-      // 4. Fallback if between sections: pick the closest section near headerOffset
+      // 4. Fallback if between sections: pick the closest section near focusY
       if (!currentId) {
         let minDistance = Infinity;
         for (const id of ids) {
           const el = document.getElementById(id);
           if (!el) continue;
           const rect = el.getBoundingClientRect();
-          if (rect.top <= windowHeight * 0.5) {
-            const distance = Math.abs(rect.top - headerOffset);
+          if (rect.top <= windowHeight * 0.6) {
+            const distance = Math.abs(rect.top - focusY);
             if (distance < minDistance) {
               minDistance = distance;
               currentId = id;

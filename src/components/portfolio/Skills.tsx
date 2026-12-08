@@ -147,8 +147,8 @@ function AnimatedSkillCard({
 
     const ctx = gsap.context(() => {
       gsap.set(el, { transformPerspective: 650 });
-      quickRotXRef.current = gsap.quickTo(el, "rotateX", { duration: 0.25, ease: "power2.out" });
-      quickRotYRef.current = gsap.quickTo(el, "rotateY", { duration: 0.25, ease: "power2.out" });
+      quickRotXRef.current = gsap.quickTo(el, "rotationX", { duration: 0.25, ease: "power2.out" });
+      quickRotYRef.current = gsap.quickTo(el, "rotationY", { duration: 0.25, ease: "power2.out" });
       quickYRef.current = gsap.quickTo(el, "y", { duration: 0.25, ease: "power2.out" });
     }, cardRef);
 
@@ -191,58 +191,54 @@ function AnimatedSkillCard({
     el.style.setProperty("--spot-x", "-300px");
     el.style.setProperty("--spot-y", "-300px");
     if (canHoverFinePointer()) {
-      gsap.to(el, {
-        rotateX: 0,
-        rotateY: 0,
-        y: 0,
-        duration: 0.4,
-        ease: "elastic.out(1, 0.5)",
-        overwrite: "auto",
-      });
+      quickRotXRef.current?.(0);
+      quickRotYRef.current?.(0);
+      quickYRef.current?.(0);
     }
   }, []);
 
   return (
-    <button
-      ref={cardRef}
-      type="button"
-      onClick={onSelect}
-      onPointerMove={handlePointerMove}
-      onPointerLeave={handlePointerLeave}
-      aria-pressed={isSelected}
-      data-active={isSelected}
-      title={item.name}
-      className={cn(
-        "skill-card-item skill-card-aurora group flex items-center gap-3 rounded-xl border p-3 sm:p-3.5 text-left transition-[background-color,border-color,box-shadow] duration-200 cursor-pointer active:scale-[0.97]",
-        "focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2",
-        spanFullOnLastOddMobile && "max-sm:col-span-2",
-        isSelected
-          ? "border-transparent bg-card shadow-soft"
-          : "border-border bg-card hover:bg-surface/80 hover:shadow-xs",
-      )}
-      style={{
-        backgroundImage:
-          "radial-gradient(220px circle at var(--spot-x, -300px) var(--spot-y, -300px), oklch(0.72 0.15 52 / 0.09), transparent 72%)",
-      }}
-    >
-      <span
+    <div className={cn("skill-card-item h-full", spanFullOnLastOddMobile && "max-sm:col-span-2")}>
+      <button
+        ref={cardRef}
+        type="button"
+        onClick={onSelect}
+        onPointerMove={handlePointerMove}
+        onPointerLeave={handlePointerLeave}
+        aria-pressed={isSelected}
+        data-active={isSelected}
+        title={item.name}
         className={cn(
-          "flex size-9 sm:size-10 shrink-0 items-center justify-center rounded-lg border border-border/80 bg-surface transition-transform duration-200 group-hover:scale-105",
-          toneClass,
+          "skill-card-aurora group flex h-full w-full items-center gap-3 rounded-xl border p-3 sm:p-3.5 text-left transition-[background-color,border-color,box-shadow] duration-200 cursor-pointer active:scale-[0.97]",
+          "focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2",
+          isSelected
+            ? "border-transparent bg-card shadow-soft"
+            : "border-border bg-card hover:bg-surface/80 hover:shadow-xs",
         )}
+        style={{
+          backgroundImage:
+            "radial-gradient(220px circle at var(--spot-x, -300px) var(--spot-y, -300px), oklch(0.72 0.15 52 / 0.09), transparent 72%)",
+        }}
       >
-        <Icon className="size-4.5 sm:size-5" aria-hidden="true" />
-      </span>
+        <span
+          className={cn(
+            "flex size-9 sm:size-10 shrink-0 items-center justify-center rounded-lg border border-border/80 bg-surface transition-transform duration-200 group-hover:scale-105",
+            toneClass,
+          )}
+        >
+          <Icon className="size-4.5 sm:size-5" aria-hidden="true" />
+        </span>
 
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-display text-[13px] sm:text-sm font-semibold text-foreground leading-snug">
-          {item.name}
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-display text-[13px] sm:text-sm font-semibold text-foreground leading-snug">
+            {item.name}
+          </span>
+          <span className="block truncate font-mono text-[10.5px] sm:text-[11px] text-muted-foreground mt-0.5">
+            {subtitle}
+          </span>
         </span>
-        <span className="block truncate font-mono text-[10.5px] sm:text-[11px] text-muted-foreground mt-0.5">
-          {subtitle}
-        </span>
-      </span>
-    </button>
+      </button>
+    </div>
   );
 }
 

@@ -45,15 +45,9 @@ export function MagneticWrap({ children, className, strength = 0.25 }: MagneticW
 
   const handlePointerLeave = useCallback(() => {
     const node = ref.current;
-    if (!node) return;
-    if (!canHoverFinePointer()) return;
-    gsap.to(node, {
-      x: 0,
-      y: 0,
-      duration: 0.45,
-      ease: "elastic.out(1, 0.45)",
-      overwrite: "auto",
-    });
+    if (!node || !canHoverFinePointer()) return;
+    quickXRef.current?.(0);
+    quickYRef.current?.(0);
   }, []);
 
   return (

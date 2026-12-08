@@ -36,7 +36,7 @@ export function GitHubSummaryCard({
   onRefresh,
 }: GitHubSummaryCardProps) {
   const formattedTotal = new Intl.NumberFormat("en-US").format(totalContributions);
-  const topThreeLangs = topLanguages.slice(0, 3);
+  const displayedLangs = topLanguages.slice(0, 5);
   const quickRepos = recentRepos.slice(0, 3);
 
   return (
@@ -113,10 +113,10 @@ export function GitHubSummaryCard({
           </div>
         </div>
 
-        {/* Thin Language Distribution Bar */}
+        {/* Thin Language Distribution Bar + Matching 1:1 Legend */}
         <div className="mt-4 space-y-2">
           <div className="h-1.5 w-full rounded-full bg-secondary dark:bg-muted overflow-hidden flex gap-0.5">
-            {topLanguages.map((lang) => (
+            {displayedLangs.map((lang) => (
               <div
                 key={lang.name}
                 title={`${lang.name} (${lang.percent}%)`}
@@ -129,8 +129,8 @@ export function GitHubSummaryCard({
             ))}
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-mono">
-            {topThreeLangs.map((lang) => (
+          <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[11px] font-mono">
+            {displayedLangs.map((lang) => (
               <span key={lang.name} className="inline-flex items-center gap-1.5 text-foreground/90">
                 <span
                   className="size-2 rounded-full shrink-0"
@@ -156,7 +156,7 @@ export function GitHubSummaryCard({
               href={repo.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-md bg-secondary/70 hover:bg-secondary border border-border/60 px-2 py-0.5 text-[11px] font-mono text-muted-foreground hover:text-primary transition-colors truncate max-w-[140px]"
+              className="rounded-md bg-secondary/70 hover:bg-secondary border border-border/60 px-2 py-0.5 text-[11px] font-mono text-muted-foreground hover:text-primary transition-colors whitespace-nowrap"
             >
               {repo.name}
             </a>

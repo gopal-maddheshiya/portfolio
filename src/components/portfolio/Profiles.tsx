@@ -164,8 +164,8 @@ export function Profiles() {
               className="group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-border bg-card p-5 sm:p-6 transition-[border-color,box-shadow] duration-200 hover:border-primary/50 hover:shadow-soft before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-primary/45 before:to-transparent"
             >
               <div>
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
+                <div className="flex flex-wrap items-start justify-between gap-2.5 sm:gap-3">
+                  <div className="flex items-center gap-3 min-w-[min(205px,100%)] flex-1">
                     <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary transition-colors group-hover:bg-primary/15">
                       <profile.Icon className="size-5 shrink-0" aria-hidden="true" />
                     </div>
@@ -254,7 +254,7 @@ export function Profiles() {
                     </p>
                   ) : null}
 
-                  <p className="mt-2 text-xs leading-relaxed text-muted-foreground line-clamp-2">
+                  <p className="mt-2 text-xs leading-relaxed text-muted-foreground line-clamp-3">
                     {profile.description}
                   </p>
                 </div>

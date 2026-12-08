@@ -182,36 +182,41 @@ export function Navbar() {
               className="w-full max-w-lg mt-2 overflow-hidden rounded-2xl border border-border/90 bg-card/95 dark:bg-card/90 backdrop-blur-2xl text-card-foreground shadow-lift lg:hidden animate-in slide-in-from-top-3 fade-in duration-200 relative before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-primary/30 before:to-transparent max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain"
             >
               {/* Mini Profile Header */}
-              <div className="flex items-center justify-between gap-3 border-b border-border/70 px-3.5 sm:px-4 py-2.5 sm:py-3 bg-surface/50">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="flex size-8 sm:size-9 shrink-0 items-center justify-center rounded-full bg-primary font-mono text-xs font-bold text-primary-foreground shadow-xs">
+              <div className="border-b border-border/70 px-3.5 sm:px-4 py-2.5 sm:py-3 bg-surface/50">
+                <div className="flex items-start gap-2.5 min-w-0">
+                  <span className="mt-0.5 flex size-8 sm:size-9 shrink-0 items-center justify-center rounded-full bg-primary font-mono text-xs font-bold text-primary-foreground shadow-xs">
                     {monogram}
                   </span>
-                  <div className="flex flex-col min-w-0">
-                    <span className="font-display text-xs sm:text-sm font-bold text-foreground leading-tight truncate">
-                      {info.name}
-                    </span>
-                    <span className="font-mono text-[10px] sm:text-[11px] text-muted-foreground truncate">
+                  <div className="flex flex-col min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
+                      <span className="font-display text-xs sm:text-sm font-bold text-foreground leading-tight">
+                        {info.name}
+                      </span>
+
+                      <div className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-primary/10 border border-primary/25 px-2 py-0.5 text-[10px] font-mono text-primary font-semibold whitespace-nowrap">
+                        <span className="relative flex size-1.5 shrink-0">
+                          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
+                          <span className="relative inline-flex size-1.5 rounded-full bg-primary" />
+                        </span>
+                        <span>{availabilityStatus}</span>
+                      </div>
+                    </div>
+
+                    <span className="mt-1 font-mono text-[10px] sm:text-[11px] text-muted-foreground leading-snug">
                       {info.role}
                     </span>
                   </div>
                 </div>
-
-                <div className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-primary/10 border border-primary/25 px-2.5 py-1 text-[10px] font-mono text-primary font-semibold whitespace-nowrap">
-                  <span className="relative flex size-1.5 shrink-0">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
-                    <span className="relative inline-flex size-1.5 rounded-full bg-primary" />
-                  </span>
-                  <span>{availabilityStatus}</span>
-                </div>
               </div>
 
-              {/* Navigation Grid (2 Columns) */}
+              {/* Navigation Grid (2 Columns, spanning full width on final odd item) */}
               <div className="p-2.5 sm:p-3">
                 <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
-                  {visibleNavLinks.map((link) => {
+                  {visibleNavLinks.map((link, index) => {
                     const isActive = active === link.id;
                     const Icon = NAV_ICONS[link.id] || User;
+                    const spanFullRow =
+                      visibleNavLinks.length % 2 === 1 && index === visibleNavLinks.length - 1;
                     return (
                       <a
                         key={link.id}
@@ -222,6 +227,7 @@ export function Navbar() {
                         href={`#${link.id}`}
                         className={cn(
                           "group flex items-center gap-2 sm:gap-2.5 rounded-xl px-2.5 sm:px-3 py-2 sm:py-2.5 text-xs font-medium transition-all duration-200 cursor-pointer",
+                          spanFullRow && "col-span-2",
                           isActive
                             ? "bg-primary/15 text-primary font-semibold border border-primary/30 shadow-xs"
                             : "bg-surface/60 border border-border/60 text-foreground/80 hover:bg-surface hover:text-foreground hover:border-border",
