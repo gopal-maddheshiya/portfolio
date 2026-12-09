@@ -10,7 +10,7 @@ import {
   Layers,
   Code2,
   Award,
-  Sparkles,
+  Zap,
   Mail,
   Camera,
   HelpCircle,
@@ -188,7 +188,7 @@ export function AdminDashboard({ onSignOut, userEmail }: AdminDashboardProps) {
         {
           id: "highlights",
           label: "Top Highlights",
-          icon: Sparkles,
+          icon: Zap,
           count: (data.highlights || []).length,
           sectionHash: "#main",
           description: "Credential & focus marquee strip below Hero",

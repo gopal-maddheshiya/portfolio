@@ -1,5 +1,5 @@
 import { useRef, type ChangeEvent } from "react";
-import { Download, Upload, RotateCcw, ShieldCheck, Share2, Sparkles } from "lucide-react";
+import { Download, Upload, RefreshCw, RotateCcw, ShieldCheck, Share2 } from "lucide-react";
 import { extractGoogleVerificationToken } from "@/lib/seo-schema";
 import {
   parsePortfolioContent,
@@ -234,7 +234,7 @@ export function SettingsTab({ data, updateData, resetToDefaults }: SettingsTabPr
           <div className="sm:col-span-2 rounded-xl border border-primary/25 bg-primary/5 p-5 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2 text-primary font-semibold text-sm">
-                <Sparkles className="size-4" />
+                <RefreshCw className="size-4" aria-hidden="true" />
                 <span>Sync Latest Layout Defaults (Keep My Uploads &amp; Content)</span>
               </div>
               <button

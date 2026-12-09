@@ -9,7 +9,6 @@ import {
   Github,
   Layers,
   Lightbulb,
-  Sparkles,
   Target,
   TrendingUp,
   UserCheck,
@@ -771,9 +770,8 @@ export function Projects() {
                       </div>
 
                       {project.featured ? (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-primary">
-                          <Sparkles className="size-2.5" aria-hidden="true" />
-                          <span>Featured</span>
+                        <span className="inline-flex items-center rounded-full border border-primary/25 bg-primary/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-primary">
+                          Featured
                         </span>
                       ) : null}
                     </div>

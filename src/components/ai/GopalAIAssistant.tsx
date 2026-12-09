@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowUp, Bot, Loader2, Maximize2, Minimize2, RotateCcw, Sparkles, X } from "lucide-react";
+import { ArrowUp, Bot, Loader2, Maximize2, Minimize2, RotateCcw, X } from "lucide-react";
 import { gsap } from "gsap";
 
 import { prefersReducedMotion } from "@/lib/motion";
@@ -500,8 +500,7 @@ export function GopalAIAssistant() {
             {/* First-time visitor discovery tooltip bubble */}
             {showDiscoveryCue && isVisible && (
               <div className="absolute -top-10 right-0 sm:right-2 z-10 pointer-events-none select-none animate-in fade-in slide-in-from-bottom-2 duration-300">
-                <div className="relative flex items-center gap-1.5 rounded-full bg-primary px-3 py-1 text-[11px] font-medium text-primary-foreground shadow-lift whitespace-nowrap">
-                  <Sparkles className="size-3" />
+                <div className="relative flex items-center rounded-full bg-primary px-3 py-1 text-[11px] font-medium text-primary-foreground shadow-lift whitespace-nowrap">
                   <span>Ask me anything about Gopal!</span>
                   <div className="absolute -bottom-1 right-5 sm:right-7 size-2 rotate-45 bg-primary" />
                 </div>
@@ -525,12 +524,9 @@ export function GopalAIAssistant() {
 
                 {/* Text Label: Hidden on mobile (circular FAB) to save space, compact pill on desktop */}
                 <div className="hidden sm:flex flex-col text-left pr-1">
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-display text-xs font-bold text-foreground group-hover:text-primary transition-colors whitespace-nowrap">
-                      Ask Gopal
-                    </span>
-                    <Sparkles className="size-2.5 text-primary shrink-0" />
-                  </div>
+                  <span className="font-display text-xs font-bold text-foreground group-hover:text-primary transition-colors whitespace-nowrap">
+                    Ask Gopal
+                  </span>
                   <span className="text-[9px] text-muted-foreground font-mono leading-none">
                     AI Assistant
                   </span>
@@ -572,7 +568,7 @@ export function GopalAIAssistant() {
                 <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground mt-0.5">
                   {isStreaming ? (
                     <span className="flex items-center gap-1 text-primary">
-                      <Sparkles className="size-2.5" />
+                      <Loader2 className="size-2.5 animate-spin" aria-hidden="true" />
                       <span>Thinking & typing...</span>
                     </span>
                   ) : (

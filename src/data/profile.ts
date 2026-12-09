@@ -222,7 +222,7 @@ export const HIGHLIGHTS: HighlightItem[] = [
     label: "Opportunities",
     detail: "Open to SWE Roles",
     section: "contact",
-    icon: "sparkles",
+    icon: "briefcase",
   },
 ];
 

@@ -1,4 +1,4 @@
-import { Plus, Sparkles, Trash2 } from "lucide-react";
+import { Plus, Trash2, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { IconPicker } from "@/components/admin/ui/IconPicker";
 import { ReorderControls } from "@/components/admin/ui/ReorderControls";
@@ -31,7 +31,7 @@ export function HighlightsTab({ data, updateData }: HighlightsTabProps) {
       label: "New Highlight",
       detail: "Key milestone detail",
       section: "about",
-      icon: "sparkles",
+      icon: "star",
     };
     updateData({ highlights: [...highlights, newHighlight] });
     toast.success("New highlight card added!");
@@ -61,7 +61,7 @@ export function HighlightsTab({ data, updateData }: HighlightsTabProps) {
         <div className="flex items-center justify-between border-b border-border pb-3">
           <div>
             <h2 className="font-display font-bold text-lg text-foreground flex items-center gap-2">
-              <Sparkles className="size-5 text-primary" />
+              <Zap className="size-5 text-primary" aria-hidden="true" />
               <span>Top Highlights Bar (Cards Below Hero)</span>
             </h2>
             <p className="text-xs text-muted-foreground mt-0.5">
@@ -178,7 +178,7 @@ export function HighlightsTab({ data, updateData }: HighlightsTabProps) {
                 <div>
                   <IconPicker
                     label="Highlight Icon"
-                    value={hl.icon || "sparkles"}
+                    value={hl.icon || "star"}
                     onChange={(newIcon) => {
                       const updated = [...highlights];
                       updated[idx] = { ...hl, icon: newIcon };

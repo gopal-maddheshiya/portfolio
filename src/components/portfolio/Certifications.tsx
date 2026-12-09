@@ -7,7 +7,7 @@ import {
   ExternalLink,
   Eye,
   FileCheck,
-  Sparkles,
+  Trophy,
   X,
 } from "lucide-react";
 
@@ -81,9 +81,8 @@ function CertificationPreviewDialog({
                 {certification.featured ? (
                   <>
                     <span>&bull;</span>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-semibold text-primary">
-                      <Sparkles className="size-2.5" aria-hidden="true" />
-                      <span>Featured</span>
+                    <span className="inline-flex items-center rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-semibold text-primary">
+                      Featured
                     </span>
                   </>
                 ) : null}
@@ -326,7 +325,7 @@ export function Certifications() {
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary">
                       {cert.featured ? (
-                        <Sparkles className="size-4.5 shrink-0" aria-hidden="true" />
+                        <Trophy className="size-4.5 shrink-0" aria-hidden="true" />
                       ) : (
                         <Award className="size-5 shrink-0" aria-hidden="true" />
                       )}

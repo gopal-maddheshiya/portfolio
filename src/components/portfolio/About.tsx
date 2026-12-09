@@ -14,7 +14,6 @@ import {
   GraduationCap,
   Layers,
   MapPin,
-  Sparkles,
   Star,
   Terminal,
   Trophy,
@@ -43,7 +42,7 @@ const PRINCIPLE_ICONS: Record<string, LucideIcon> = {
   zap: Zap,
   db: Database,
   award: Award,
-  sparkles: Sparkles,
+  sparkles: Zap,
   grad: GraduationCap,
   terminal: Terminal,
   trophy: Trophy,
@@ -374,7 +373,7 @@ export function About() {
                       : "text-muted-foreground hover:text-foreground",
                   )}
                 >
-                  <Sparkles className="size-3.5 text-primary" aria-hidden="true" />
+                  <Layers className="size-3.5 text-primary" aria-hidden="true" />
                   <span>Core Pillars</span>
                 </button>
 

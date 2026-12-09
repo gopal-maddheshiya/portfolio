@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Download, ExternalLink, Eye, FileText, Sparkles, X } from "lucide-react";
+import { Download, ExternalLink, Eye, FileText, X } from "lucide-react";
 
 import { ModalDialog } from "@/components/common/ModalDialog";
 import { usePortfolio } from "@/context/PortfolioContext";
@@ -152,10 +152,9 @@ export function ResumeCTA() {
                 {(cta.tags || RESUME_CTA_DATA.tags).map((tag, idx) => (
                   <span
                     key={`${tag}-${idx}`}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-border/80 bg-surface px-2.5 py-1"
+                    className="inline-flex items-center rounded-lg border border-border/80 bg-surface px-2.5 py-1"
                   >
-                    <Sparkles className="size-3 text-primary shrink-0" aria-hidden="true" />
-                    <span>{tag}</span>
+                    {tag}
                   </span>
                 ))}
               </div>

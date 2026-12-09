@@ -6,7 +6,6 @@ import {
   HelpCircle,
   MessageSquareText,
   Search,
-  Sparkles,
   X,
 } from "lucide-react";
 
@@ -159,7 +158,7 @@ export function FAQ() {
           <div className="max-w-2xl">
             <div className="flex flex-wrap items-center gap-2 sm:gap-3">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 border border-primary/25 px-3 py-1 text-xs font-mono font-medium text-primary">
-                <Sparkles className="size-3.5 text-primary" aria-hidden="true" />
+                <HelpCircle className="size-3.5 text-primary" aria-hidden="true" />
                 {faqHeader.eyebrow}
               </span>
               <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -212,7 +211,7 @@ export function FAQ() {
               onClick={() => handleAskAI()}
               className="inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-card hover:bg-secondary px-4 py-2.5 text-xs sm:text-sm font-medium text-foreground transition-colors cursor-pointer"
             >
-              <Sparkles className="size-4 text-primary shrink-0" aria-hidden="true" />
+              <MessageSquareText className="size-4 text-primary shrink-0" aria-hidden="true" />
               <span>Ask Custom Question to AI</span>
             </button>
           </div>
@@ -429,7 +428,7 @@ export function FAQ() {
               onClick={() => handleAskAI()}
               className="inline-flex items-center gap-1.5 rounded-lg border border-primary/30 bg-primary/10 px-3.5 py-1.5 text-xs font-medium text-primary hover:bg-primary/20 transition-all cursor-pointer"
             >
-              <Sparkles className="size-3.5" />
+              <MessageSquareText className="size-3.5" aria-hidden="true" />
               <span>Ask Custom Question to AI</span>
             </button>
           </div>

@@ -10,7 +10,6 @@ import {
   Layers,
   Maximize2,
   Play,
-  Sparkles,
   Tag,
   Video,
   X,
@@ -155,9 +154,8 @@ function MediaOverlayBadges({
         </span>
 
         {spotlight ? (
-          <span className="inline-flex items-center gap-1 rounded-full bg-primary/90 px-2.5 py-1 font-mono text-[10px] font-semibold text-primary-foreground shadow-xs">
-            <Sparkles className="size-3" aria-hidden="true" />
-            <span>Spotlight</span>
+          <span className="inline-flex items-center rounded-full bg-primary/90 px-2.5 py-1 font-mono text-[10px] font-semibold text-primary-foreground shadow-xs">
+            Spotlight
           </span>
         ) : null}
       </div>

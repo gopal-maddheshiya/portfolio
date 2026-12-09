@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Layers, Plus, Trash2, Star, Sparkles, X, RotateCcw } from "lucide-react";
+import { Layers, Plus, Trash2, Star, X, RotateCcw } from "lucide-react";
 import type { PortfolioData } from "@/lib/supabase";
 import type { SkillGroup } from "@/data/profile";
 import { TagListInput } from "@/components/admin/ui/TagListInput";
@@ -104,7 +104,7 @@ export function SkillsTab({ data, updateData }: SkillsTabProps) {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border pb-3">
           <div>
             <h3 className="font-display font-bold text-base sm:text-lg text-foreground flex items-center gap-2">
-              <Sparkles className="size-5 text-primary" />
+              <Layers className="size-5 text-primary" aria-hidden="true" />
               <span>Core Stack Animated Cards ({featuredSkills.length}/8)</span>
             </h3>
             <p className="text-xs text-muted-foreground mt-0.5">

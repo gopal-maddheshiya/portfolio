@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Award, ChevronDown, ChevronUp, Plus, Sparkles, Trash2 } from "lucide-react";
+import { Award, ChevronDown, ChevronUp, Plus, Star, Trash2, Trophy } from "lucide-react";
 import { toast } from "sonner";
 
 import { FileUploader } from "@/components/admin/ui/FileUploader";
@@ -112,7 +112,7 @@ export function CertificationsTab({ data, updateData }: CertificationsTabProps) 
                 >
                   <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary border border-primary/20">
                     {cert.featured ? (
-                      <Sparkles className="size-4" aria-hidden="true" />
+                      <Trophy className="size-4" aria-hidden="true" />
                     ) : (
                       <Award className="size-4" aria-hidden="true" />
                     )}
@@ -150,7 +150,10 @@ export function CertificationsTab({ data, updateData }: CertificationsTabProps) 
                         : "border-border bg-card text-muted-foreground hover:text-foreground"
                     }`}
                   >
-                    <Sparkles className="size-3" />
+                    <Star
+                      className={cert.featured ? "size-3 fill-current" : "size-3"}
+                      aria-hidden="true"
+                    />
                     <span className="hidden sm:inline">
                       {cert.featured ? "Featured" : "Feature"}
                     </span>

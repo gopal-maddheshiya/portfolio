@@ -10,7 +10,6 @@ import {
   Mail,
   MessageCircle,
   Rocket,
-  Sparkles,
 } from "lucide-react";
 
 import type { ChatAction, ChatMessage } from "@/lib/ai-knowledge";
@@ -341,7 +340,10 @@ export function AIChatMessage({
               onClick={() => onSuggestionClick?.(sug)}
               className="group inline-flex items-center gap-1 rounded-full border border-border/70 bg-secondary/70 px-2.5 py-1 text-[11px] text-muted-foreground transition-all duration-200 hover:border-primary/40 hover:bg-secondary hover:text-foreground active:scale-95 cursor-pointer text-left"
             >
-              <Sparkles className="size-2.5 text-primary shrink-0 transition-transform group-hover:scale-110" />
+              <ArrowUpRight
+                className="size-2.5 text-primary shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                aria-hidden="true"
+              />
               <span>{sug}</span>
             </button>
           ))}

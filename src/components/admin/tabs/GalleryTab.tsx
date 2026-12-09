@@ -6,7 +6,7 @@ import {
   Layers,
   Plus,
   Search,
-  Sparkles,
+  Star,
   Tag,
   Trash2,
   Upload,
@@ -373,7 +373,10 @@ export function GalleryTab({ data, updateData }: GalleryTabProps) {
                           : "border-border bg-card text-muted-foreground hover:text-foreground"
                       }`}
                     >
-                      <Sparkles className="size-3" />
+                      <Star
+                        className={item.featured ? "size-3 fill-current" : "size-3"}
+                        aria-hidden="true"
+                      />
                       <span className="hidden sm:inline">
                         {item.featured ? "Spotlight" : "Set Spotlight"}
                       </span>

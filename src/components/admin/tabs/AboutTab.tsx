@@ -1,4 +1,4 @@
-import { BookOpen, Sparkles, GraduationCap, Layers, Cpu, Plus, Trash2 } from "lucide-react";
+import { BookOpen, GraduationCap, Layers, Cpu, Plus, Trash2 } from "lucide-react";
 import type { PortfolioData } from "@/lib/supabase";
 import { TagListInput } from "@/components/admin/ui/TagListInput";
 import { ReorderControls } from "@/components/admin/ui/ReorderControls";
@@ -197,7 +197,7 @@ export function AboutTab({ data, updateData }: AboutTabProps) {
       <div className="rounded-2xl border border-border bg-card p-6 sm:p-7 shadow-soft space-y-4">
         <div className="border-b border-border pb-3">
           <h2 className="font-display font-bold text-lg text-foreground flex items-center gap-2">
-            <Sparkles className="size-5 text-primary" />
+            <GraduationCap className="size-5 text-primary" aria-hidden="true" />
             <span>Academic Snapshot Tiles (Bottom of Story Card)</span>
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
