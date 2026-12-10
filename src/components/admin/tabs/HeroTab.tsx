@@ -21,11 +21,10 @@ export function HeroTab({ data, updateData, saveData }: HeroTabProps) {
         <div className="border-b border-border pb-3">
           <h2 className="font-display font-bold text-lg text-foreground flex items-center gap-2">
             <User className="size-5 text-primary" />
-            <span>Hero Headline, Typewriter &amp; Greeting</span>
+            <span>Hero Headline, Rotating Roles &amp; Greeting</span>
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Configure primary identity, headline badges, rotating typewriter roles, and contact
-            info.
+            Configure primary identity, headline badges, animated rotating roles, and contact info.
           </p>
         </div>
 
@@ -102,16 +101,16 @@ export function HeroTab({ data, updateData, saveData }: HeroTabProps) {
             />
           </div>
 
-          {/* Typewriter Rotating Roles managed via TagListInput */}
+          {/* Animated Rotating Roles managed via TagListInput */}
           <div className="sm:col-span-2">
             <TagListInput
-              label="Typewriter Rotating Roles"
+              label="Animated Headline Roles"
               tags={hero.typewriterRoles || []}
               onChange={(newRoles) =>
                 updateData({ heroData: { ...hero, typewriterRoles: newRoles } })
               }
               placeholder="Type role title (e.g. Java & DSA Developer) and press Enter or comma..."
-              helpText="These roles rotate dynamically in the Hero headline with glowing cursor typewriter effects."
+              helpText="These complete phrases rotate cleanly in the Hero headline with smooth editorial sweep transitions."
             />
           </div>
 

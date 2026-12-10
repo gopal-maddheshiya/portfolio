@@ -127,7 +127,7 @@ export function AdminDashboard({ onSignOut, userEmail }: AdminDashboardProps) {
           label: "Hero & Identity",
           icon: User,
           sectionHash: "#top",
-          description: "Hero headline, typewriter roles, monogram, photo & links",
+          description: "Hero headline, rotating roles, monogram, photo & links",
         },
         {
           id: "about",

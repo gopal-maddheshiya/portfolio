@@ -142,12 +142,12 @@ export function FAQ() {
   };
 
   return (
-    <Section id="faq" tone="surface" className="py-8 sm:py-12 lg:py-14">
+    <Section id="faq" className="py-8 sm:py-12 lg:py-14">
       {/* 
         Sleek, Compact Knowledge Base Strip:
         Replaces 1200+ vertical pixels with an elegant interactive card on the page.
       */}
-      <div className="relative overflow-hidden rounded-2xl border border-border/80 bg-card/60 backdrop-blur-md p-6 sm:p-8 shadow-xs hover:border-primary/40 transition-colors">
+      <div className="relative overflow-hidden rounded-2xl border border-border/80 bg-card/85 backdrop-blur-md p-6 sm:p-8 shadow-xs hover:border-primary/40 transition-colors">
         {/* Subtle decorative glow */}
         <div
           aria-hidden="true"

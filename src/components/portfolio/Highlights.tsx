@@ -383,7 +383,7 @@ export function Highlights() {
   return (
     <section
       aria-label="Profile highlights"
-      className="relative py-3 sm:py-3.5 overflow-hidden border-y border-border/65 bg-surface/35 select-none"
+      className="section-hairline relative py-3 sm:py-3.5 overflow-hidden select-none"
     >
       <div
         ref={containerRef}

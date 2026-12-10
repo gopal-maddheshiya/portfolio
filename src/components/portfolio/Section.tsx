@@ -101,14 +101,13 @@ export const Section = forwardRef<
     className?: string;
     tone?: "default" | "surface";
   }
->(function Section({ id, children, className, tone = "default" }, ref) {
+>(function Section({ id, children, className }, ref) {
   return (
     <section
       ref={ref}
       id={id}
       className={cn(
-        "scroll-mt-20 sm:scroll-mt-24 border-t border-border py-12 sm:py-18 lg:py-24",
-        tone === "surface" && "bg-surface",
+        "section-hairline scroll-mt-20 sm:scroll-mt-24 py-12 sm:py-18 lg:py-24",
         className,
       )}
     >

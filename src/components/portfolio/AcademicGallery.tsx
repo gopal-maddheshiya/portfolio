@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  ArrowUpRight,
   Calendar,
   Camera,
   ChevronDown,
@@ -13,17 +14,53 @@ import {
   Tag,
   Video,
   X,
+  ZoomIn,
+  ZoomOut,
 } from "lucide-react";
 
 import { ModalDialog } from "@/components/common/ModalDialog";
 import { usePortfolio } from "@/context/PortfolioContext";
 import { DEFAULT_SECTION_HEADERS, type AcademicMediaItem } from "@/data/profile";
+import { canHoverFinePointer, prefersReducedMotion } from "@/lib/motion";
 import { scrollToId } from "@/lib/scroll";
 import { cn } from "@/lib/utils";
 import { Reveal } from "./Reveal";
 import { Section, SectionHeading } from "./Section";
 
 const MAX_DESKTOP_GRID_INITIAL = 6;
+const IDLE_SPOTLIGHT_POS = "-320px";
+
+const SPOTLIGHT_BG_STYLE = {
+  backgroundImage:
+    "radial-gradient(280px circle at var(--spot-x, -320px) var(--spot-y, -320px), oklch(0.72 0.15 52 / 0.08), transparent 72%)",
+} as const;
+
+function handleSpotlightMove(e: React.PointerEvent<HTMLElement>) {
+  if (!canHoverFinePointer()) return;
+  const rect = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty("--spot-x", `${(e.clientX - rect.left).toFixed(1)}px`);
+  e.currentTarget.style.setProperty("--spot-y", `${(e.clientY - rect.top).toFixed(1)}px`);
+}
+
+function resetSpotlight(e: React.PointerEvent<HTMLElement>) {
+  e.currentTarget.style.setProperty("--spot-x", IDLE_SPOTLIGHT_POS);
+  e.currentTarget.style.setProperty("--spot-y", IDLE_SPOTLIGHT_POS);
+}
+
+/** Keeps desktop 2-col and 3-col bento rows balanced with zero orphan empty columns. */
+function getGalleryBentoSpanClass(index: number, total: number): string {
+  if (total === 1) return "md:col-span-2 lg:col-span-6 lg:max-w-2xl lg:mx-auto lg:w-full";
+  if (total === 2 || total === 4) return "md:col-span-1 lg:col-span-3";
+
+  const remainder = total % 3;
+  if (remainder === 2 && index >= total - 2) {
+    return "md:col-span-1 lg:col-span-3";
+  }
+  if (remainder === 1 && index === total - 1) {
+    return "md:col-span-2 lg:col-span-6";
+  }
+  return "md:col-span-1 lg:col-span-2";
+}
 
 function extractYouTubeId(url: string): string | null {
   if (!url) return null;
@@ -83,7 +120,7 @@ function GalleryMediaVisual({
             preload="metadata"
             muted
             playsInline
-            className="size-full object-cover object-[50%_8%] opacity-90 transition-transform duration-500 group-hover/media:scale-[1.03]"
+            className="size-full object-cover object-[50%_12%] opacity-90 transition-transform duration-500 group-hover/card:scale-[1.03]"
           />
         ) : (
           <div className="size-full flex flex-col items-center justify-center text-zinc-400 gap-2">
@@ -118,7 +155,7 @@ function GalleryMediaVisual({
           onLoad={() => setIsLoaded(true)}
           onError={() => setHasError(true)}
           className={cn(
-            "size-full object-cover object-[50%_8%] transition-transform duration-500 group-hover/media:scale-[1.04]",
+            "size-full object-cover object-[50%_12%] transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/card:scale-[1.04]",
             imgClassName,
           )}
         />
@@ -127,63 +164,41 @@ function GalleryMediaVisual({
   );
 }
 
-function MediaOverlayBadges({
-  item,
-  spotlight = false,
-}: {
-  item: AcademicMediaItem;
-  spotlight?: boolean;
-}) {
+/* ─────────────── Clean Minimal Media Scrim (Zero Top-Corner Clutter) ─────────────── */
+function GalleryMediaScrim({ item }: { item: AcademicMediaItem }) {
   return (
     <>
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
+      {/* Subtle bottom scrim preserves faces & top presentation slides unobstructed */}
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent opacity-75 transition-opacity duration-300 group-hover/card:opacity-95" />
 
-      <div className="absolute top-3 left-3 z-10 flex items-center gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-lg bg-black/65 backdrop-blur-md px-2.5 py-1 text-[11px] font-semibold text-white border border-white/15">
-          {item.type === "video" ? (
-            <>
-              <Video className="size-3.5 text-rose-400" aria-hidden="true" />
-              <span>Video</span>
-            </>
-          ) : (
-            <>
-              <Camera className="size-3.5 text-primary" aria-hidden="true" />
-              <span>Photo</span>
-            </>
-          )}
-        </span>
+      {item.type === "video" ? (
+        <>
+          <div className="pointer-events-none absolute bottom-3 left-3 z-10">
+            <span className="inline-flex items-center gap-1.5 rounded-lg bg-black/65 backdrop-blur-md px-2.5 py-1 font-mono text-[10px] font-semibold text-white border border-white/15">
+              <Video className="size-3 text-rose-400" aria-hidden="true" />
+              <span>Video Demo</span>
+            </span>
+          </div>
 
-        {spotlight ? (
-          <span className="inline-flex items-center rounded-full bg-primary/90 px-2.5 py-1 font-mono text-[10px] font-semibold text-primary-foreground shadow-xs">
-            Spotlight
-          </span>
-        ) : null}
-      </div>
-
-      {item.category ? (
-        <div className="absolute top-3 right-3 z-10 max-w-[46%]">
-          <span className="inline-flex items-center truncate rounded-lg bg-black/65 backdrop-blur-md px-2.5 py-1 font-mono text-[10px] sm:text-[11px] text-zinc-100 border border-white/12">
-            {item.category}
+          <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
+            <div className="flex size-12 sm:size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/35 transition-transform duration-300 group-hover/card:scale-110">
+              <Play className="size-5 fill-current translate-x-0.5" aria-hidden="true" />
+            </div>
+          </div>
+        </>
+      ) : (
+        <div className="pointer-events-none absolute bottom-3 right-3 z-10 hidden sm:flex opacity-0 translate-y-1 transition-all duration-200 group-hover/card:opacity-100 group-hover/card:translate-y-0">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-black/70 backdrop-blur-md px-3 py-1 font-mono text-[11px] font-medium text-white border border-white/20 shadow-sm">
+            <Maximize2 className="size-3 text-primary" aria-hidden="true" />
+            <span>Inspect</span>
           </span>
         </div>
-      ) : null}
-
-      <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
-        {item.type === "video" ? (
-          <div className="flex size-12 sm:size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/35 transition-transform duration-300 group-hover/media:scale-110">
-            <Play className="size-5 fill-current translate-x-0.5" aria-hidden="true" />
-          </div>
-        ) : (
-          <div className="flex size-10 items-center justify-center rounded-full bg-black/65 backdrop-blur-md text-white border border-white/25 opacity-0 group-hover/media:opacity-100 transition-all duration-200 group-hover/media:scale-105">
-            <Maximize2 className="size-4" aria-hidden="true" />
-          </div>
-        )}
-      </div>
+      )}
     </>
   );
 }
 
-/* ─────────────── Desktop Spotlight Card ─────────────── */
+/* ─────────────── Desktop Spotlight Feature Card ─────────────── */
 function GallerySpotlightCard({
   item,
   onSelect,
@@ -193,22 +208,26 @@ function GallerySpotlightCard({
 }) {
   return (
     <Reveal>
-      <button
-        type="button"
-        onClick={onSelect}
-        className="group group/media relative hidden md:grid md:grid-cols-12 w-full text-left overflow-hidden rounded-2xl border border-border bg-card shadow-xs hover:border-primary/50 hover:shadow-soft transition-[border-color,box-shadow] duration-200 cursor-pointer before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:z-20 before:h-px before:bg-gradient-to-r before:from-transparent before:via-primary/50 before:to-transparent"
+      <article
+        onPointerMove={handleSpotlightMove}
+        onPointerLeave={resetSpotlight}
+        style={SPOTLIGHT_BG_STYLE}
+        className="gallery-card-interactive group/card relative hidden md:grid md:grid-cols-12 overflow-hidden rounded-2xl border border-border bg-card shadow-xs hover:border-primary/45 hover:shadow-soft transition-[border-color,box-shadow] duration-200 before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:z-20 before:h-px before:bg-gradient-to-r before:from-transparent before:via-primary/50 before:to-transparent"
       >
-        <div className="relative md:col-span-7 aspect-[16/10] md:min-h-[340px] w-full overflow-hidden bg-surface">
+        <div className="relative md:col-span-7 aspect-[16/10] md:min-h-[360px] w-full overflow-hidden bg-surface">
           <GalleryMediaVisual item={item} />
-          <MediaOverlayBadges item={item} spotlight />
+          <GalleryMediaScrim item={item} />
         </div>
 
         <div className="md:col-span-5 p-6 lg:p-8 flex flex-col justify-between gap-5">
-          <div className="space-y-3">
+          <div className="space-y-3.5">
             <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-muted-foreground">
+              <span className="inline-flex items-center rounded-full border border-primary/30 bg-primary/12 px-2.5 py-0.5 text-[10px] font-semibold text-primary">
+                Spotlight
+              </span>
               {item.category ? (
-                <span className="inline-flex items-center gap-1 rounded-md border border-primary/20 bg-primary/10 px-2.5 py-0.5 text-primary font-medium">
-                  <Tag className="size-3" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1 rounded-md border border-border/80 bg-surface px-2.5 py-0.5 text-foreground/85 font-medium">
+                  <Tag className="size-3 text-primary" aria-hidden="true" />
                   <span>{item.category}</span>
                 </span>
               ) : null}
@@ -220,21 +239,27 @@ function GallerySpotlightCard({
               ) : null}
             </div>
 
-            <h3 className="font-display text-xl lg:text-2xl font-bold tracking-tight text-foreground leading-snug group-hover:text-primary transition-colors">
-              {item.title}
+            <h3 className="font-display text-xl lg:text-2xl font-bold tracking-tight text-foreground leading-snug group-hover/card:text-primary transition-colors">
+              <button
+                type="button"
+                onClick={onSelect}
+                className="gallery-card-trigger text-left cursor-pointer"
+              >
+                {item.title}
+              </button>
             </h3>
 
-            <p className="text-sm leading-relaxed text-muted-foreground line-clamp-6">
+            <p className="text-sm leading-relaxed text-muted-foreground">
               {item.caption || "Academic milestone and university memory."}
             </p>
           </div>
 
-          <div className="pt-4 border-t border-border/70 flex items-center justify-between">
-            <span className="inline-flex items-center gap-2 text-sm font-medium text-primary">
+          <div className="pt-4 border-t border-border/70 flex items-center justify-between text-sm font-medium text-primary">
+            <span className="inline-flex items-center gap-2">
               {item.type === "video" ? (
                 <>
                   <Play className="size-4 fill-current" aria-hidden="true" />
-                  <span>Watch Video &amp; Full Context</span>
+                  <span>Watch Video &amp; Full Story</span>
                 </>
               ) : (
                 <>
@@ -243,73 +268,81 @@ function GallerySpotlightCard({
                 </>
               )}
             </span>
-            <ChevronRight
-              className="size-4 text-primary transition-transform group-hover:translate-x-1"
+            <ArrowUpRight
+              className="size-4 transition-transform duration-200 group-hover/card:translate-x-0.5 group-hover/card:-translate-y-0.5"
               aria-hidden="true"
             />
           </div>
         </div>
-      </button>
+      </article>
     </Reveal>
   );
 }
 
-/* ─────────────── Editorial Tall Gallery Card (Grid & Mobile Carousel) ─────────────── */
+/* ─────────────── Editorial Bento Gallery Card (Grid & Mobile Carousel) ─────────────── */
 function GalleryCardItem({ item, onSelect }: { item: AcademicMediaItem; onSelect: () => void }) {
   return (
-    <button
-      type="button"
-      onClick={onSelect}
-      className="group group/media relative flex h-full w-full flex-col justify-between text-left overflow-hidden rounded-2xl border border-border bg-card shadow-xs hover:border-primary/45 hover:shadow-soft transition-[border-color,box-shadow] duration-200 cursor-pointer before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:z-20 before:h-px before:bg-gradient-to-r before:from-transparent before:via-primary/40 before:to-transparent"
+    <article
+      onPointerMove={handleSpotlightMove}
+      onPointerLeave={resetSpotlight}
+      style={SPOTLIGHT_BG_STYLE}
+      className="gallery-card-interactive group/card gallery-snap-card relative flex h-full w-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-xs hover:border-primary/45 hover:shadow-soft transition-[border-color,box-shadow] duration-200 before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:z-20 before:h-px before:bg-gradient-to-r before:from-transparent before:via-primary/40 before:to-transparent"
     >
-      <div className="flex flex-1 flex-col w-full">
-        {/* Generous 4:3 visual viewport (~45–55% taller media area than previous 16:9 marquee) */}
-        <div className="relative aspect-[4/3] w-full overflow-hidden bg-surface">
-          <GalleryMediaVisual item={item} />
-          <MediaOverlayBadges item={item} />
+      {/* Clean unobstructed 4:3 visual viewport */}
+      <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-surface">
+        <GalleryMediaVisual item={item} />
+        <GalleryMediaScrim item={item} />
+      </div>
+
+      {/* Editorial Body */}
+      <div className="flex flex-1 flex-col gap-3 p-5 sm:p-6">
+        <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-muted-foreground">
+          <span className="inline-flex items-center gap-1 font-medium text-primary truncate">
+            <Tag className="size-3 shrink-0" aria-hidden="true" />
+            <span className="truncate">{item.category || "Moment"}</span>
+          </span>
+          {item.date ? (
+            <span className="rounded-md bg-secondary px-2 py-0.5 text-[11px] text-muted-foreground shrink-0">
+              {item.date}
+            </span>
+          ) : null}
         </div>
 
-        {/* Rich Editorial Body */}
-        <div className="flex flex-1 flex-col justify-between gap-3 p-5 sm:p-6">
-          <div className="space-y-2.5">
-            <div className="flex items-start justify-between gap-2.5">
-              <h3 className="font-display text-base sm:text-lg font-semibold text-foreground leading-snug group-hover:text-primary transition-colors">
-                {item.title}
-              </h3>
-              {item.date ? (
-                <span className="font-mono text-[11px] text-muted-foreground bg-secondary px-2 py-0.5 rounded-md shrink-0">
-                  {item.date}
-                </span>
-              ) : null}
-            </div>
+        <h3 className="font-display text-base sm:text-lg font-semibold text-foreground leading-snug group-hover/card:text-primary transition-colors">
+          <button
+            type="button"
+            onClick={onSelect}
+            className="gallery-card-trigger text-left cursor-pointer"
+          >
+            {item.title}
+          </button>
+        </h3>
 
-            <p className="text-xs sm:text-sm leading-relaxed text-muted-foreground">
-              {item.caption || "Academic milestone and university memory."}
-            </p>
-          </div>
+        <p className="text-xs sm:text-sm leading-relaxed text-muted-foreground line-clamp-3">
+          {item.caption || "Academic milestone and university memory."}
+        </p>
 
-          <div className="pt-3 border-t border-border/65 flex items-center justify-between text-xs font-medium text-foreground/90">
-            <span className="inline-flex items-center gap-1.5 text-primary">
-              {item.type === "video" ? (
-                <>
-                  <Play className="size-3.5 fill-current" aria-hidden="true" />
-                  <span>Watch Video &amp; Details</span>
-                </>
-              ) : (
-                <>
-                  <Maximize2 className="size-3.5" aria-hidden="true" />
-                  <span>View Full Details</span>
-                </>
-              )}
-            </span>
-            <ChevronRight
-              className="size-4 text-muted-foreground/70 transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
-              aria-hidden="true"
-            />
-          </div>
+        <div className="mt-auto pt-3 border-t border-border/65 flex items-center justify-between text-xs font-medium text-primary">
+          <span className="inline-flex items-center gap-1.5">
+            {item.type === "video" ? (
+              <>
+                <Play className="size-3.5 fill-current" aria-hidden="true" />
+                <span>Watch Demo &amp; Story</span>
+              </>
+            ) : (
+              <>
+                <Maximize2 className="size-3.5" aria-hidden="true" />
+                <span>Read Full Story</span>
+              </>
+            )}
+          </span>
+          <ArrowUpRight
+            className="size-3.5 text-muted-foreground/80 transition-transform duration-200 group-hover/card:translate-x-0.5 group-hover/card:-translate-y-0.5 group-hover/card:text-primary"
+            aria-hidden="true"
+          />
         </div>
       </div>
-    </button>
+    </article>
   );
 }
 
@@ -484,7 +517,7 @@ function MobileGalleryCarousel({
             role="group"
             aria-roledescription="slide"
             aria-label={`${idx + 1} of ${items.length}`}
-            className="w-[88vw] max-w-[390px] shrink-0 snap-center flex"
+            className="gallery-snap-slide w-[86vw] max-w-[390px] shrink-0 snap-center flex"
           >
             <GalleryCardItem item={item} onSelect={() => onSelectItem(item)} />
           </div>
@@ -495,7 +528,7 @@ function MobileGalleryCarousel({
         {liveStatus}
       </p>
 
-      {/* Accessible Marker Dots (24x24px minimum target + non-color active indicator) */}
+      {/* Accessible Marker Dots */}
       <nav aria-label="Choose a slide" className="flex items-center justify-center gap-1 pt-1">
         {items.map((item, idx) => {
           const isCurrent = idx === activeIndex;
@@ -522,21 +555,339 @@ function MobileGalleryCarousel({
   );
 }
 
+/* ─────────────── Cinema Lightbox Body (Re-keyed per item for clean zoom reset) ─────────────── */
+function GalleryModalContent({
+  activeItem,
+  items,
+  currentIndex,
+  onClose,
+  onSelect,
+  onPrev,
+  onNext,
+}: {
+  activeItem: AcademicMediaItem;
+  items: AcademicMediaItem[];
+  currentIndex: number;
+  onClose: () => void;
+  onSelect: (item: AcademicMediaItem) => void;
+  onPrev: () => void;
+  onNext: () => void;
+}) {
+  const [isZoomed, setIsZoomed] = useState(false);
+  const touchStartXRef = useRef<number | null>(null);
+  const activeThumbRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    activeThumbRef.current?.scrollIntoView({
+      behavior: prefersReducedMotion() ? "auto" : "smooth",
+      inline: "center",
+      block: "nearest",
+    });
+  }, [activeItem.id]);
+
+  return (
+    <div
+      className="flex max-h-[90dvh] flex-col"
+      onTouchStart={(e) => {
+        if (isZoomed) return;
+        touchStartXRef.current = e.changedTouches[0]?.clientX ?? null;
+      }}
+      onTouchEnd={(e) => {
+        if (isZoomed) return;
+        const startX = touchStartXRef.current;
+        const endX = e.changedTouches[0]?.clientX;
+        touchStartXRef.current = null;
+        if (startX == null || endX == null || items.length <= 1) return;
+        const delta = endX - startX;
+        if (delta > 50) onPrev();
+        else if (delta < -50) onNext();
+      }}
+    >
+      {/* Mobile sheet indicator */}
+      <div className="flex justify-center pt-2.5 sm:hidden shrink-0" aria-hidden="true">
+        <span className="h-1 w-10 rounded-full bg-white/25" />
+      </div>
+
+      {/* Modal Header */}
+      <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 sm:px-5 py-3.5 bg-zinc-900/85 shrink-0">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="inline-flex items-center gap-1.5 rounded-md bg-primary/20 text-primary px-2.5 py-1 text-xs font-semibold border border-primary/30 shrink-0">
+            {activeItem.type === "video" ? (
+              <>
+                <Video className="size-3.5" aria-hidden="true" />
+                <span>Video</span>
+              </>
+            ) : (
+              <>
+                <Camera className="size-3.5" aria-hidden="true" />
+                <span>Photo</span>
+              </>
+            )}
+          </span>
+
+          {items.length > 1 && currentIndex >= 0 ? (
+            <span className="font-mono text-[11px] text-zinc-400 shrink-0">
+              {currentIndex + 1}/{items.length}
+            </span>
+          ) : null}
+
+          <h2
+            id="gallery-modal-title"
+            className="font-display font-semibold text-sm sm:text-base text-zinc-100 truncate"
+          >
+            {activeItem.title}
+          </h2>
+        </div>
+
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {activeItem.type === "image" && activeItem.url ? (
+            <button
+              type="button"
+              onClick={() => setIsZoomed((prev) => !prev)}
+              aria-pressed={isZoomed}
+              aria-label={isZoomed ? "Reset zoom to fit screen" : "Zoom in on photo"}
+              title={isZoomed ? "Reset zoom (1x)" : "Zoom in (2x)"}
+              className={cn(
+                "inline-flex size-9 items-center justify-center rounded-lg border transition-colors cursor-pointer",
+                isZoomed
+                  ? "bg-primary/20 border-primary/45 text-primary"
+                  : "bg-zinc-800 border-transparent hover:bg-zinc-700 text-zinc-300 hover:text-white",
+              )}
+            >
+              {isZoomed ? (
+                <ZoomOut className="size-4" aria-hidden="true" />
+              ) : (
+                <ZoomIn className="size-4" aria-hidden="true" />
+              )}
+            </button>
+          ) : null}
+
+          {activeItem.url ? (
+            <a
+              href={activeItem.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex size-9 items-center justify-center rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white transition-colors cursor-pointer"
+              aria-label="Open original media in new tab"
+              title="Open original media"
+            >
+              <ExternalLink className="size-4" aria-hidden="true" />
+            </a>
+          ) : null}
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex size-9 items-center justify-center rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white transition-colors cursor-pointer"
+            aria-label="Close media viewer"
+            title="Close (ESC)"
+          >
+            <X className="size-4" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      {/* Main Media Stage */}
+      <div className="relative bg-black shrink-0">
+        <div
+          key={activeItem.id}
+          className={cn(
+            "gallery-stage-fade relative flex min-h-[240px]",
+            isZoomed
+              ? "max-h-[52dvh] sm:max-h-[58dvh] overflow-auto items-start justify-start p-3 sm:p-4 cursor-zoom-out"
+              : "max-h-[48dvh] sm:max-h-[54dvh] items-center justify-center overflow-hidden",
+          )}
+        >
+          {activeItem.type === "video" ? (
+            extractYouTubeId(activeItem.url) ? (
+              <iframe
+                key={activeItem.id}
+                src={buildYouTubeEmbedUrl(activeItem.url)}
+                title={activeItem.title}
+                className="w-full aspect-video max-h-[48dvh] sm:max-h-[54dvh] border-0"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+              />
+            ) : (
+              <video
+                key={activeItem.id}
+                src={activeItem.url}
+                poster={activeItem.thumbnailUrl || undefined}
+                controls
+                autoPlay
+                playsInline
+                className="max-h-[48dvh] sm:max-h-[54dvh] max-w-full object-contain"
+              >
+                Your browser does not support HTML5 video playback.
+              </video>
+            )
+          ) : (
+            <button
+              type="button"
+              onClick={() => setIsZoomed((prev) => !prev)}
+              aria-label={isZoomed ? "Reset photo zoom" : "Zoom photo to inspect details"}
+              className={cn(
+                "block focus-visible:outline-2 focus-visible:outline-primary",
+                isZoomed
+                  ? "w-[170%] sm:w-[145%] max-w-none cursor-zoom-out mx-auto"
+                  : "max-h-[48dvh] sm:max-h-[54dvh] max-w-full cursor-zoom-in",
+              )}
+            >
+              <img
+                src={activeItem.url}
+                alt={activeItem.title}
+                className={cn(
+                  "select-none",
+                  isZoomed
+                    ? "w-full h-auto"
+                    : "max-h-[48dvh] sm:max-h-[54dvh] w-auto object-contain",
+                )}
+              />
+            </button>
+          )}
+        </div>
+
+        {/* Prev / Next Navigation Buttons */}
+        {items.length > 1 && !isZoomed ? (
+          <>
+            <button
+              type="button"
+              onClick={onPrev}
+              aria-label="Previous item"
+              className="absolute left-3 top-1/2 -translate-y-1/2 hidden sm:flex size-10 items-center justify-center rounded-full bg-black/65 hover:bg-black/90 text-white border border-white/20 transition-colors cursor-pointer"
+            >
+              <ChevronLeft className="size-5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={onNext}
+              aria-label="Next item"
+              className="absolute right-3 top-1/2 -translate-y-1/2 hidden sm:flex size-10 items-center justify-center rounded-full bg-black/65 hover:bg-black/90 text-white border border-white/20 transition-colors cursor-pointer"
+            >
+              <ChevronRight className="size-5" aria-hidden="true" />
+            </button>
+          </>
+        ) : null}
+
+        {/* Interactive Thumbnail Filmstrip Rail */}
+        {items.length > 1 ? (
+          <div className="border-t border-white/10 bg-zinc-950/95 px-3 sm:px-4 py-2.5">
+            <div
+              role="tablist"
+              aria-label="Jump to gallery moment"
+              className="gallery-snap-track flex items-center gap-2 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              {items.map((thumb, idx) => {
+                const isCurrent = thumb.id === activeItem.id;
+                const thumbSrc = resolveMediaPoster(thumb);
+                return (
+                  <button
+                    key={thumb.id || `${thumb.title}-${idx}`}
+                    ref={isCurrent ? activeThumbRef : undefined}
+                    type="button"
+                    role="tab"
+                    aria-selected={isCurrent}
+                    aria-label={`View moment ${idx + 1}: ${thumb.title}`}
+                    onClick={() => onSelect(thumb)}
+                    className={cn(
+                      "relative h-10 w-14 sm:h-11 sm:w-16 shrink-0 overflow-hidden rounded-lg border transition-all duration-200 cursor-pointer",
+                      isCurrent
+                        ? "border-primary ring-2 ring-primary/45 opacity-100"
+                        : "border-white/15 opacity-50 hover:opacity-85",
+                    )}
+                  >
+                    {thumbSrc ? (
+                      <img
+                        src={thumbSrc}
+                        alt=""
+                        loading="lazy"
+                        className="size-full object-cover object-[50%_15%]"
+                      />
+                    ) : (
+                      <div className="size-full flex items-center justify-center bg-zinc-900 text-zinc-400">
+                        <Video className="size-4" aria-hidden="true" />
+                      </div>
+                    )}
+                    {thumb.type === "video" ? (
+                      <span
+                        className="pointer-events-none absolute bottom-1 right-1 flex size-4 items-center justify-center rounded-full bg-black/75 text-white"
+                        aria-hidden="true"
+                      >
+                        <Play className="size-2.5 fill-current translate-x-[0.5px]" />
+                      </span>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
+      </div>
+
+      {/* Story Context Footer */}
+      <div className="border-t border-white/10 p-4 sm:p-5 bg-zinc-900/95 space-y-2.5 overflow-y-auto shrink-0 max-h-[24dvh]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {activeItem.category ? (
+              <span className="inline-flex items-center gap-1 rounded-md bg-zinc-800 border border-zinc-700 px-2.5 py-0.5 text-xs font-mono text-zinc-200">
+                <Tag className="size-3 text-primary" aria-hidden="true" />
+                <span>{activeItem.category}</span>
+              </span>
+            ) : null}
+            {activeItem.date ? (
+              <span className="inline-flex items-center gap-1 rounded-md bg-zinc-800 border border-zinc-700 px-2.5 py-0.5 text-xs font-mono text-zinc-200">
+                <Calendar className="size-3 text-primary" aria-hidden="true" />
+                <span>{activeItem.date}</span>
+              </span>
+            ) : null}
+          </div>
+
+          {items.length > 1 ? (
+            <div className="flex sm:hidden items-center gap-2">
+              <button
+                type="button"
+                onClick={onPrev}
+                aria-label="Previous item"
+                className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-white/15 bg-zinc-800 text-white"
+              >
+                <ChevronLeft className="size-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={onNext}
+                aria-label="Next item"
+                className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-white/15 bg-zinc-800 text-white"
+              >
+                <ChevronRight className="size-4" aria-hidden="true" />
+              </button>
+            </div>
+          ) : null}
+        </div>
+
+        <p className="text-xs sm:text-sm text-zinc-200 leading-relaxed">
+          {activeItem.caption || "Academic milestone and university memory."}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 /* ─────────────── Native Top-Layer Gallery Lightbox & Video Dialog ─────────────── */
 function GalleryMediaDialog({
   activeItem,
   items,
   onClose,
+  onSelect,
   onPrev,
   onNext,
 }: {
   activeItem: AcademicMediaItem | null;
   items: AcademicMediaItem[];
   onClose: () => void;
+  onSelect: (item: AcademicMediaItem) => void;
   onPrev: () => void;
   onNext: () => void;
 }) {
-  const touchStartXRef = useRef<number | null>(null);
   const currentIndex = activeItem ? items.findIndex((i) => i.id === activeItem.id) : -1;
 
   useEffect(() => {
@@ -546,196 +897,36 @@ function GalleryMediaDialog({
         onNext();
       } else if (event.key === "ArrowLeft") {
         onPrev();
+      } else if (event.key === "Home") {
+        const first = items[0];
+        if (first) onSelect(first);
+      } else if (event.key === "End") {
+        const last = items[items.length - 1];
+        if (last) onSelect(last);
       }
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [activeItem, items.length, onNext, onPrev]);
+  }, [activeItem, items, onNext, onPrev, onSelect]);
 
   return (
     <ModalDialog
       open={Boolean(activeItem)}
       onClose={onClose}
       labelledBy="gallery-modal-title"
-      className="max-w-4xl bg-zinc-950 text-white border-white/15"
+      className="max-w-5xl bg-zinc-950 text-white border-white/15"
     >
       {activeItem ? (
-        <div
-          className="flex max-h-[90dvh] flex-col"
-          onTouchStart={(e) => {
-            touchStartXRef.current = e.changedTouches[0]?.clientX ?? null;
-          }}
-          onTouchEnd={(e) => {
-            const startX = touchStartXRef.current;
-            const endX = e.changedTouches[0]?.clientX;
-            touchStartXRef.current = null;
-            if (startX == null || endX == null || items.length <= 1) return;
-            const delta = endX - startX;
-            if (delta > 50) onPrev();
-            else if (delta < -50) onNext();
-          }}
-        >
-          {/* Mobile sheet indicator */}
-          <div className="flex justify-center pt-2.5 sm:hidden shrink-0" aria-hidden="true">
-            <span className="h-1 w-10 rounded-full bg-white/25" />
-          </div>
-
-          {/* Modal Header */}
-          <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 sm:px-5 py-3.5 bg-zinc-900/85 shrink-0">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <span className="inline-flex items-center gap-1.5 rounded-md bg-primary/20 text-primary px-2.5 py-1 text-xs font-semibold border border-primary/30 shrink-0">
-                {activeItem.type === "video" ? (
-                  <>
-                    <Video className="size-3.5" aria-hidden="true" />
-                    <span>Video</span>
-                  </>
-                ) : (
-                  <>
-                    <Camera className="size-3.5" aria-hidden="true" />
-                    <span>Photo</span>
-                  </>
-                )}
-              </span>
-
-              {items.length > 1 && currentIndex >= 0 ? (
-                <span className="font-mono text-[11px] text-zinc-400 shrink-0">
-                  {currentIndex + 1}/{items.length}
-                </span>
-              ) : null}
-
-              <h2
-                id="gallery-modal-title"
-                className="font-display font-semibold text-sm sm:text-base text-zinc-100 truncate"
-              >
-                {activeItem.title}
-              </h2>
-            </div>
-
-            <div className="flex items-center gap-2 shrink-0">
-              {activeItem.url ? (
-                <a
-                  href={activeItem.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex size-9 items-center justify-center rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white transition-colors cursor-pointer"
-                  aria-label="Open original media in new tab"
-                  title="Open original media"
-                >
-                  <ExternalLink className="size-4" aria-hidden="true" />
-                </a>
-              ) : null}
-              <button
-                type="button"
-                onClick={onClose}
-                className="inline-flex size-9 items-center justify-center rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white transition-colors cursor-pointer"
-                aria-label="Close media viewer"
-                title="Close (ESC)"
-              >
-                <X className="size-4" aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-
-          {/* Media Stage */}
-          <div className="relative bg-black flex items-center justify-center overflow-hidden min-h-[240px] max-h-[52dvh] sm:max-h-[60dvh]">
-            {activeItem.type === "video" ? (
-              extractYouTubeId(activeItem.url) ? (
-                <iframe
-                  key={activeItem.id}
-                  src={buildYouTubeEmbedUrl(activeItem.url)}
-                  title={activeItem.title}
-                  className="w-full aspect-video max-h-[52dvh] sm:max-h-[60dvh] border-0"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                />
-              ) : (
-                <video
-                  key={activeItem.id}
-                  src={activeItem.url}
-                  poster={activeItem.thumbnailUrl || undefined}
-                  controls
-                  autoPlay
-                  playsInline
-                  className="max-h-[52dvh] sm:max-h-[60dvh] max-w-full object-contain"
-                >
-                  Your browser does not support HTML5 video playback.
-                </video>
-              )
-            ) : (
-              <img
-                src={activeItem.url}
-                alt={activeItem.title}
-                className="max-h-[52dvh] sm:max-h-[60dvh] max-w-full object-contain select-none"
-              />
-            )}
-
-            {items.length > 1 ? (
-              <>
-                <button
-                  type="button"
-                  onClick={onPrev}
-                  aria-label="Previous item"
-                  className="absolute left-3 top-1/2 -translate-y-1/2 hidden sm:flex size-10 items-center justify-center rounded-full bg-black/65 hover:bg-black/90 text-white border border-white/20 transition-colors cursor-pointer"
-                >
-                  <ChevronLeft className="size-5" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  onClick={onNext}
-                  aria-label="Next item"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 hidden sm:flex size-10 items-center justify-center rounded-full bg-black/65 hover:bg-black/90 text-white border border-white/20 transition-colors cursor-pointer"
-                >
-                  <ChevronRight className="size-5" aria-hidden="true" />
-                </button>
-              </>
-            ) : null}
-          </div>
-
-          {/* Story Context Footer */}
-          <div className="border-t border-white/10 p-4 sm:p-5 bg-zinc-900/95 space-y-3 overflow-y-auto shrink-0 max-h-[28dvh]">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                {activeItem.category ? (
-                  <span className="inline-flex items-center gap-1 rounded-md bg-zinc-800 border border-zinc-700 px-2.5 py-0.5 text-xs font-mono text-zinc-200">
-                    <Tag className="size-3 text-primary" aria-hidden="true" />
-                    <span>{activeItem.category}</span>
-                  </span>
-                ) : null}
-                {activeItem.date ? (
-                  <span className="inline-flex items-center gap-1 rounded-md bg-zinc-800 border border-zinc-700 px-2.5 py-0.5 text-xs font-mono text-zinc-200">
-                    <Calendar className="size-3 text-primary" aria-hidden="true" />
-                    <span>{activeItem.date}</span>
-                  </span>
-                ) : null}
-              </div>
-
-              {items.length > 1 ? (
-                <div className="flex sm:hidden items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={onPrev}
-                    aria-label="Previous item"
-                    className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-white/15 bg-zinc-800 text-white"
-                  >
-                    <ChevronLeft className="size-4" aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={onNext}
-                    aria-label="Next item"
-                    className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-white/15 bg-zinc-800 text-white"
-                  >
-                    <ChevronRight className="size-4" aria-hidden="true" />
-                  </button>
-                </div>
-              ) : null}
-            </div>
-
-            <p className="text-xs sm:text-sm text-zinc-200 leading-relaxed">
-              {activeItem.caption || "Academic milestone and university memory."}
-            </p>
-          </div>
-        </div>
+        <GalleryModalContent
+          key={activeItem.id}
+          activeItem={activeItem}
+          items={items}
+          currentIndex={currentIndex}
+          onClose={onClose}
+          onSelect={onSelect}
+          onPrev={onPrev}
+          onNext={onNext}
+        />
       ) : null}
     </ModalDialog>
   );
@@ -928,13 +1119,13 @@ export function AcademicGallery() {
           })}
         </div>
 
-        {/* Mobile (< 768px): Native CSS Scroll-Snap Carousel with tall 4:3 cards */}
+        {/* Mobile (< 768px): Native CSS Scroll-Snap Carousel */}
         <MobileGalleryCarousel
           items={orderedMobileItems}
           onSelectItem={(item) => setActiveItem(item)}
         />
 
-        {/* Desktop & Tablet (768px+): Curated Spotlight Hero + Tall 4:3 Bento Grid */}
+        {/* Desktop & Tablet (768px+): Curated Spotlight Hero + Balanced Editorial Bento Grid */}
         <div className="hidden md:block space-y-6">
           {spotlightItem ? (
             <GallerySpotlightCard
@@ -944,18 +1135,16 @@ export function AcademicGallery() {
           ) : null}
 
           {visibleDesktopGridItems.length > 0 ? (
-            <div
-              className={cn(
-                "grid gap-5 lg:gap-6",
-                visibleDesktopGridItems.length === 1
-                  ? "max-w-xl"
-                  : visibleDesktopGridItems.length === 2
-                    ? "grid-cols-2"
-                    : "grid-cols-2 lg:grid-cols-3",
-              )}
-            >
+            <div className="grid gap-5 lg:gap-6 md:grid-cols-2 lg:grid-cols-6 items-stretch">
               {visibleDesktopGridItems.map((item, idx) => (
-                <Reveal key={item.id || `${item.title}-${idx}`} delay={Math.min(idx, 5) * 45}>
+                <Reveal
+                  key={item.id || `${item.title}-${idx}`}
+                  delay={Math.min(idx, 5) * 45}
+                  className={cn(
+                    "h-full",
+                    getGalleryBentoSpanClass(idx, visibleDesktopGridItems.length),
+                  )}
+                >
                   <GalleryCardItem item={item} onSelect={() => setActiveItem(item)} />
                 </Reveal>
               ))}
@@ -997,6 +1186,7 @@ export function AcademicGallery() {
         activeItem={activeItem}
         items={filteredItems}
         onClose={() => setActiveItem(null)}
+        onSelect={(item) => setActiveItem(item)}
         onPrev={handlePrev}
         onNext={handleNext}
       />

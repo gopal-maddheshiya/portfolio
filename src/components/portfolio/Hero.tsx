@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Code2, FileText, Github, Linkedin, MapPin } from "lucide-react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-
 import { MagneticWrap } from "@/components/common/MagneticWrap";
 import { prefersReducedMotion } from "@/lib/motion";
 import { CutoutPortrait } from "@/components/portfolio/CutoutPortrait";
@@ -13,73 +12,108 @@ if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger);
 }
 
-const DEFAULT_TYPING_ROLES = [
+const DEFAULT_HEADLINE_ROLES = [
   "Java & DSA Developer",
   "Full-Stack Web Engineer",
   "MERN Stack Specialist",
   "B.Tech CSE Student",
 ];
 
-function TypewriterRole({
-  roles = DEFAULT_TYPING_ROLES,
-  startDelay = 0,
+const ROLE_ROTATE_INTERVAL_MS = 3600;
+
+function AnimatedRole({
+  roles = DEFAULT_HEADLINE_ROLES,
+  startDelay = 2600,
 }: {
   roles?: string[];
   startDelay?: number;
 }) {
-  const activeRoles = roles && roles.length > 0 ? roles : DEFAULT_TYPING_ROLES;
-  const initialRole = activeRoles[0] || "";
-
-  const [roleIndex, setRoleIndex] = useState(0);
-  const [currentText, setCurrentText] = useState(initialRole);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [started, setStarted] = useState(false);
+  const [isReduced, setIsReduced] = useState(false);
+  const activeRoles = roles && roles.length > 0 ? roles : DEFAULT_HEADLINE_ROLES;
+  const roleCount = activeRoles.length;
 
   useEffect(() => {
-    if (prefersReducedMotion()) return;
-    const initialWait = startDelay > 0 ? startDelay : 2000;
-    const timeout = setTimeout(() => {
-      setStarted(true);
-      setIsDeleting(true);
-    }, initialWait);
-    return () => clearTimeout(timeout);
-  }, [startDelay]);
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setIsReduced(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
+  const [slot, setSlot] = useState<{ current: number; prev: number | null; cycle: number }>({
+    current: 0,
+    prev: null,
+    cycle: 0,
+  });
+  const [isPaused, setIsPaused] = useState(false);
+  const [isTabHidden, setIsTabHidden] = useState(false);
 
   useEffect(() => {
-    if (!started || prefersReducedMotion()) return;
-    const currentRole = activeRoles[roleIndex % activeRoles.length] || "";
-    const typingSpeed = isDeleting ? 35 : 75;
-    const pauseTime = isDeleting ? 350 : 2200;
+    const onVisibility = () => setIsTabHidden(document.hidden);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
 
-    if (!isDeleting && currentText === currentRole) {
-      const timeout = setTimeout(() => setIsDeleting(true), pauseTime);
-      return () => clearTimeout(timeout);
+  useEffect(() => {
+    if (roleCount <= 1 || isReduced || isPaused || isTabHidden) {
+      return undefined;
     }
 
-    if (isDeleting && currentText === "") {
-      setIsDeleting(false);
-      setRoleIndex((prev) => (prev + 1) % activeRoles.length);
-      return;
+    const waitMs = slot.cycle === 0 ? startDelay : ROLE_ROTATE_INTERVAL_MS;
+    const timer = setTimeout(() => {
+      setSlot((s) => ({
+        current: (s.current + 1) % roleCount,
+        prev: s.current % roleCount,
+        cycle: s.cycle + 1,
+      }));
+    }, waitMs);
+
+    return () => clearTimeout(timer);
+  }, [roleCount, startDelay, isReduced, isPaused, isTabHidden, slot.cycle]);
+
+  // Clear exiting phrase once its 220ms exit completes (or immediately if reduced motion toggles on)
+  useEffect(() => {
+    if (slot.prev === null) return undefined;
+    if (isReduced) {
+      setSlot((s) => (s.prev !== null ? { ...s, prev: null } : s));
+      return undefined;
     }
 
-    const timeout = setTimeout(() => {
-      setCurrentText(
-        isDeleting
-          ? currentRole.slice(0, currentText.length - 1)
-          : currentRole.slice(0, currentText.length + 1),
-      );
-    }, typingSpeed);
+    const clearTimer = setTimeout(() => {
+      setSlot((s) => (s.prev !== null ? { ...s, prev: null } : s));
+    }, 280);
+    return () => clearTimeout(clearTimer);
+  }, [slot.prev, slot.cycle, isReduced]);
 
-    return () => clearTimeout(timeout);
-  }, [started, currentText, isDeleting, roleIndex, activeRoles]);
+  const currentIdx = slot.current % roleCount;
+  const currentText = (activeRoles[currentIdx] || "").trim();
+  const prevText =
+    slot.prev !== null && slot.prev % roleCount !== currentIdx
+      ? (activeRoles[slot.prev % roleCount] || "").trim()
+      : null;
 
   return (
-    <span className="text-primary inline sm:inline-flex sm:items-baseline whitespace-normal sm:whitespace-nowrap">
-      <span>{currentText}</span>
+    <span
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+      className="relative block w-full text-primary whitespace-normal"
+    >
+      {prevText && !isReduced ? (
+        <span
+          key={`out-${slot.cycle}-${slot.prev}`}
+          aria-hidden="true"
+          className="hero-role-sweep-out pointer-events-none absolute inset-x-0 top-0 block select-none"
+        >
+          {prevText}
+        </span>
+      ) : null}
       <span
-        className="inline-block w-[3px] h-[0.85em] ml-1 bg-primary align-middle animate-pulse"
-        aria-hidden="true"
-      />
+        key={`in-${slot.cycle}-${currentIdx}`}
+        style={{ animationDelay: slot.cycle === 0 ? "180ms" : "90ms" }}
+        className="hero-role-sweep-in relative inline-block max-w-full align-top"
+      >
+        {currentText}
+      </span>
     </span>
   );
 }
@@ -113,11 +147,34 @@ export function Hero() {
   const hero = data.heroData || {
     greetingBadge: `Hi, I'm ${info.name}`,
     headlinePrefix: "Building software as a",
-    typewriterRoles: DEFAULT_TYPING_ROLES,
+    typewriterRoles: DEFAULT_HEADLINE_ROLES,
     floatingBadge1: "Java • DSA",
     floatingBadge2: "Full-Stack",
     availabilityStatus: "Online",
   };
+
+  const headlinePrefixText = (hero.headlinePrefix || "Building software as a").trim();
+  const prefixWords = headlinePrefixText ? headlinePrefixText.split(/\s+/) : [];
+  const socialLinks = [
+    {
+      label: "GitHub",
+      href: info.github,
+      ariaLabel: "Visit Gopal's GitHub profile",
+      Icon: Github,
+    },
+    {
+      label: "LeetCode",
+      href: info.leetcode,
+      ariaLabel: "Visit Gopal's LeetCode profile",
+      Icon: Code2,
+    },
+    {
+      label: "LinkedIn",
+      href: info.linkedin,
+      ariaLabel: "Visit Gopal's LinkedIn profile",
+      Icon: Linkedin,
+    },
+  ];
 
   const containerRef = useRef<HTMLElement>(null);
 
@@ -163,14 +220,17 @@ export function Hero() {
       itemType="https://schema.org/Person"
       className="relative overflow-hidden pt-6 pb-14 sm:pt-12 sm:pb-14 md:pt-14 md:pb-16 lg:pt-12 lg:pb-16"
     >
-      {/* Background grid */}
+      {/* Background grid (outer layer handles GSAP parallax cleanly without JS frame loops) */}
       <div
         aria-hidden="true"
         className="hero-anim-grid grid-backdrop pointer-events-none absolute inset-0"
       />
 
       {/* Scroll cue with Mouse */}
-      <div className="hero-anim-scroll hero-scroll-entrance pointer-events-none absolute inset-x-0 bottom-3 z-20 hidden sm:flex justify-center select-none">
+      <div
+        style={{ animationDelay: "440ms" }}
+        className="ssr-hero-enter pointer-events-none absolute inset-x-0 bottom-3 z-20 hidden sm:flex justify-center select-none"
+      >
         <div className="flex flex-col items-center gap-1.5 opacity-80">
           <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.25em] text-muted-foreground">
             Scroll
@@ -185,8 +245,11 @@ export function Hero() {
       <div className="hero-anim-content container-page relative grid gap-6 sm:gap-8 lg:gap-12 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-center">
         {/* Left Column: Intro & Call to Actions */}
         <div className="flex flex-col items-start min-w-0">
-          {/* Greeting Badge */}
-          <div className="hero-anim-badge hero-badge-entrance inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1.5 font-mono text-xs text-muted-foreground shadow-xs">
+          {/* Greeting / Subtitle Badge */}
+          <div
+            style={{ animationDelay: "20ms" }}
+            className="ssr-hero-enter inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1.5 font-mono text-xs text-muted-foreground shadow-xs"
+          >
             <span className="relative flex size-2 shrink-0" aria-hidden="true">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
               <span className="relative inline-flex size-2 rounded-full bg-primary" />
@@ -194,115 +257,124 @@ export function Hero() {
             <span itemProp="name">{hero.greetingBadge || `Hi, I'm ${info.name}`}</span>
           </div>
 
-          {/* Heading with masked line reveals + typewriter that starts after the reveal */}
-          <h1 className="hero-anim-title mt-4 sm:mt-6 text-[21px] min-[375px]:text-2xl sm:text-3xl md:text-4xl lg:text-[3.1rem] font-bold leading-[1.22] tracking-tight text-foreground">
+          {/* Heading with staggered word reveal + smooth animated rotating roles */}
+          <h1 className="mt-4 sm:mt-6 text-[21px] min-[375px]:text-2xl sm:text-3xl md:text-4xl lg:text-[3.1rem] font-bold leading-[1.22] tracking-tight text-foreground">
             {/* Semantic full heading for screen readers & search engines (WCAG 2.4.6 & SEO/AEO) */}
             <span className="sr-only">
-              {`${info.name} — ${hero.headlinePrefix || "Building software as a"} ${(hero.typewriterRoles && hero.typewriterRoles[0]) || DEFAULT_TYPING_ROLES[0]}`}
+              {`${info.name} — ${headlinePrefixText} ${(hero.typewriterRoles && hero.typewriterRoles[0]) || DEFAULT_HEADLINE_ROLES[0]}`}
             </span>
 
             {/* Visual animated presentation */}
             <span aria-hidden="true" className="block">
-              <span className="hero-anim-line block overflow-hidden">
-                <span className="hero-anim-line-inner hero-title-entrance block">
-                  {hero.headlinePrefix || "Building software as a"}
-                </span>
+              <span className="block">
+                {prefixWords.map((word, idx) => (
+                  <span key={`${idx}-${word}`}>
+                    <span className="inline-block overflow-hidden align-bottom pb-[0.08em] -mb-[0.08em]">
+                      <span
+                        style={{ animationDelay: `${50 + idx * 45}ms` }}
+                        className="ssr-hero-word-enter inline-block"
+                      >
+                        {word}
+                      </span>
+                    </span>
+                    {idx < prefixWords.length - 1 ? " " : ""}
+                  </span>
+                ))}
               </span>
-              <span className="hero-anim-line block overflow-hidden pt-0.5">
-                <span className="hero-anim-line-inner hero-role-entrance block min-h-[1.25em]">
-                  <TypewriterRole roles={hero.typewriterRoles} startDelay={1450} />
-                </span>
+              <span className="block pt-0.5 min-h-[1.25em]">
+                <AnimatedRole roles={hero.typewriterRoles} startDelay={2600} />
               </span>
             </span>
           </h1>
 
-          {/* Bio Description with premium underlined key technologies */}
-          <p className="hero-anim-bio hero-bio-entrance mt-4 sm:mt-6 max-w-xl text-base sm:text-lg leading-relaxed text-muted-foreground">
+          {/* Bio Description with staggered slight delay */}
+          <p
+            style={{ animationDelay: "160ms" }}
+            className="ssr-hero-enter mt-4 sm:mt-6 max-w-xl text-base sm:text-lg leading-relaxed text-muted-foreground"
+          >
             {renderUnderlinedDescription(info.siteDescription)}
           </p>
 
           {/* Location */}
-          <p className="hero-anim-location hero-loc-entrance mt-3 sm:mt-4 inline-flex items-center gap-2 text-xs sm:text-sm text-muted-foreground">
+          <p
+            style={{ animationDelay: "210ms" }}
+            className="ssr-hero-enter mt-3 sm:mt-4 inline-flex items-center gap-2 text-xs sm:text-sm text-muted-foreground"
+          >
             <MapPin className="size-4 text-primary shrink-0" aria-hidden="true" />
             <span>{info.location}</span>
           </p>
 
-          {/* CTA Buttons with magnetic hover */}
-          <div className="hero-cta-entrance mt-6 sm:mt-8 flex flex-row items-center gap-3 sm:gap-4 w-full sm:w-auto">
-            <MagneticWrap className="flex-1 sm:flex-initial sm:w-auto">
-              <a
-                onClick={handleAnchorClick}
-                href="#projects"
-                className="hero-anim-btn inline-flex w-full items-center justify-center gap-2 rounded-md bg-primary px-4 py-2.5 sm:px-5 sm:py-3 text-xs sm:text-sm font-medium text-primary-foreground shadow-soft transition-opacity hover:opacity-90 active:scale-[0.99] cursor-pointer whitespace-nowrap"
-              >
-                <span>{hero.ctaPrimary || "View my work"}</span>
-                <ArrowRight className="size-3.5 sm:size-4 shrink-0" aria-hidden="true" />
-              </a>
-            </MagneticWrap>
+          {/* Staggered CTA Buttons with magnetic wrap + responsive hover & tap motion */}
+          <div className="mt-6 sm:mt-8 flex flex-row items-center gap-3 sm:gap-4 w-full sm:w-auto">
+            <div
+              style={{ animationDelay: "250ms" }}
+              className="ssr-hero-enter flex-1 sm:flex-initial sm:w-auto"
+            >
+              <MagneticWrap className="w-full sm:w-auto">
+                <a
+                  onClick={handleAnchorClick}
+                  href="#projects"
+                  className="group inline-flex w-full items-center justify-center gap-2 rounded-md bg-primary px-4 py-2.5 sm:px-5 sm:py-3 text-xs sm:text-sm font-medium text-primary-foreground shadow-soft transition-[transform,opacity] duration-150 ease-out hover:-translate-y-0.5 hover:scale-[1.015] hover:opacity-90 active:scale-[0.975] motion-reduce:hover:translate-y-0 motion-reduce:hover:scale-100 motion-reduce:active:scale-100 cursor-pointer whitespace-nowrap"
+                >
+                  <span>{hero.ctaPrimary || "View my work"}</span>
+                  <ArrowRight
+                    className="size-3.5 sm:size-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
+                    aria-hidden="true"
+                  />
+                </a>
+              </MagneticWrap>
+            </div>
 
-            <MagneticWrap className="flex-1 sm:flex-initial sm:w-auto">
-              <a
-                href={info.resume}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hero-anim-btn inline-flex w-full items-center justify-center gap-2 rounded-md border border-border-strong bg-card px-4 py-2.5 sm:px-5 sm:py-3 text-xs sm:text-sm font-medium text-foreground transition-colors hover:bg-secondary active:scale-[0.99] cursor-pointer whitespace-nowrap"
-              >
-                <FileText
-                  className="size-3.5 sm:size-4 shrink-0 text-muted-foreground"
-                  aria-hidden="true"
-                />
-                <span>{hero.ctaSecondary || "View Resume"}</span>
-              </a>
-            </MagneticWrap>
+            <div
+              style={{ animationDelay: "310ms" }}
+              className="ssr-hero-enter flex-1 sm:flex-initial sm:w-auto"
+            >
+              <MagneticWrap className="w-full sm:w-auto">
+                <a
+                  href={info.resume}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-md border border-border-strong bg-card px-4 py-2.5 sm:px-5 sm:py-3 text-xs sm:text-sm font-medium text-foreground transition-[transform,background-color] duration-150 ease-out hover:-translate-y-0.5 hover:scale-[1.015] hover:bg-secondary active:scale-[0.975] motion-reduce:hover:translate-y-0 motion-reduce:hover:scale-100 motion-reduce:active:scale-100 cursor-pointer whitespace-nowrap"
+                >
+                  <FileText
+                    className="size-3.5 sm:size-4 shrink-0 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  <span>{hero.ctaSecondary || "View Resume"}</span>
+                </a>
+              </MagneticWrap>
+            </div>
           </div>
 
-          {/* Social Profiles */}
+          {/* Staggered Social Profiles */}
           <ul
-            className="hero-social-entrance mt-7 sm:mt-8 flex flex-wrap items-center gap-3.5 sm:gap-5"
+            className="mt-7 sm:mt-8 flex flex-wrap items-center gap-3.5 sm:gap-5"
             aria-label="Social profiles"
           >
-            <li className="hero-anim-social">
-              <a
-                className="inline-flex items-center gap-2 rounded-md border border-border bg-card px-3 py-1.5 text-xs sm:text-sm text-muted-foreground transition-colors hover:border-border-strong hover:bg-secondary hover:text-foreground"
-                href={info.github}
-                target="_blank"
-                rel="noopener noreferrer me"
-                aria-label="Visit Gopal's GitHub profile"
+            {socialLinks.map(({ label, href, ariaLabel, Icon }, idx) => (
+              <li
+                key={label}
+                style={{ animationDelay: `${350 + idx * 45}ms` }}
+                className="ssr-hero-enter"
               >
-                <Github className="size-4 shrink-0" aria-hidden="true" />
-                <span>GitHub</span>
-              </a>
-            </li>
-            <li className="hero-anim-social">
-              <a
-                className="inline-flex items-center gap-2 rounded-md border border-border bg-card px-3 py-1.5 text-xs sm:text-sm text-muted-foreground transition-colors hover:border-border-strong hover:bg-secondary hover:text-foreground"
-                href={info.leetcode}
-                target="_blank"
-                rel="noopener noreferrer me"
-                aria-label="Visit Gopal's LeetCode profile"
-              >
-                <Code2 className="size-4 shrink-0" aria-hidden="true" />
-                <span>LeetCode</span>
-              </a>
-            </li>
-            <li className="hero-anim-social">
-              <a
-                className="inline-flex items-center gap-2 rounded-md border border-border bg-card px-3 py-1.5 text-xs sm:text-sm text-muted-foreground transition-colors hover:border-border-strong hover:bg-secondary hover:text-foreground"
-                href={info.linkedin}
-                target="_blank"
-                rel="noopener noreferrer me"
-                aria-label="Visit Gopal's LinkedIn profile"
-              >
-                <Linkedin className="size-4 shrink-0" aria-hidden="true" />
-                <span>LinkedIn</span>
-              </a>
-            </li>
+                <a
+                  className="inline-flex items-center gap-2 rounded-md border border-border bg-card px-3 py-1.5 text-xs sm:text-sm text-muted-foreground transition-[transform,color,background-color,border-color] duration-150 ease-out hover:-translate-y-0.5 hover:border-border-strong hover:bg-secondary hover:text-foreground active:scale-[0.97] motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100"
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer me"
+                  aria-label={ariaLabel}
+                >
+                  <Icon className="size-4 shrink-0" aria-hidden="true" />
+                  <span>{label}</span>
+                </a>
+              </li>
+            ))}
           </ul>
         </div>
 
         {/* Right Column: Premium Cutout Portrait with Abstract Orange Shape */}
         <div className="flex justify-center lg:justify-end min-w-0 -mt-2 sm:mt-0">
-          <div className="hero-photo-entrance relative group shrink-0 w-full max-w-[275px] xs:max-w-[315px] sm:max-w-[360px] md:max-w-[395px] lg:max-w-[420px] xl:max-w-[430px] aspect-square">
+          <div className="relative group shrink-0 w-full max-w-[275px] xs:max-w-[315px] sm:max-w-[360px] md:max-w-[395px] lg:max-w-[420px] xl:max-w-[430px] aspect-square">
             <CutoutPortrait
               photoSrc={
                 info.profilePhoto && info.profilePhoto.trim().length > 0

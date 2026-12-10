@@ -118,7 +118,7 @@ export function ResumeCTA() {
   return (
     <section
       id="resume"
-      className="scroll-mt-20 sm:scroll-mt-24 border-t border-border py-12 sm:py-16 lg:py-20"
+      className="section-hairline scroll-mt-20 sm:scroll-mt-24 py-12 sm:py-16 lg:py-20"
     >
       <div className="container-page">
         <Reveal className="relative overflow-hidden rounded-2xl border border-border bg-card p-6 sm:p-8 md:p-10 shadow-soft before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-primary/45 before:to-transparent">

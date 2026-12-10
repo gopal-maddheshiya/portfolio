@@ -234,7 +234,7 @@ export function Certifications() {
   const visibleCerts = showAll ? filteredCerts : filteredCerts.slice(0, MAX_VISIBLE_INITIAL);
 
   return (
-    <Section id="certifications" tone="surface">
+    <Section id="certifications">
       <SectionHeading
         eyebrow={certHeader.eyebrow}
         title={certHeader.title}

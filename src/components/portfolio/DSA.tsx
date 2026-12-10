@@ -180,7 +180,7 @@ export function DSA() {
   };
 
   return (
-    <Section id="dsa" tone="surface">
+    <Section id="dsa">
       <div>
         <SectionHeading
           eyebrow={dsaHeader.eyebrow}

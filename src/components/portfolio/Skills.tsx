@@ -437,7 +437,7 @@ export function Skills() {
   };
 
   return (
-    <Section id="skills" ref={sectionRef} tone="surface" className="py-12 sm:py-16 lg:py-18">
+    <Section id="skills" ref={sectionRef} className="py-12 sm:py-16 lg:py-18">
       {/* ── Ultra-Clean Compact Header + Inline Tabs ── */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>

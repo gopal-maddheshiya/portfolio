@@ -78,13 +78,13 @@ export function Navbar() {
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 flex justify-center pointer-events-none px-3 sm:px-4 pt-2 sm:pt-4 transition-all duration-300">
-      <div className="nav-anim-bar nav-entrance w-full max-w-7xl pointer-events-auto flex flex-col items-center">
+      <div className="nav-anim-bar nav-entrance w-full max-w-[78rem] pointer-events-auto flex flex-col items-center">
         {/* Main Nav Bar — glass pill */}
         <div className="relative w-full flex items-center justify-center">
           <nav
             aria-label="Main Navigation"
             className={cn(
-              "flex w-full items-center justify-between gap-2 sm:gap-4 xl:gap-6 px-3.5 sm:px-5 xl:px-7 h-14 sm:h-16 rounded-full border transition-all duration-300",
+              "flex w-full items-center justify-between gap-2 sm:gap-4 xl:gap-6 px-3.5 sm:px-5 lg:px-6 h-14 sm:h-16 rounded-full border transition-all duration-300",
               scrolled
                 ? "bg-card/92 dark:bg-card/92 border-border shadow-lift backdrop-blur-2xl"
                 : "bg-card/80 dark:bg-card/80 border-border/80 hover:border-border shadow-soft backdrop-blur-xl",

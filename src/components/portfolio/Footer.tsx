@@ -174,7 +174,7 @@ export function Footer() {
   ].filter((item) => Boolean(item.href && item.href.trim().length > 0));
 
   return (
-    <footer className="border-t border-border pt-8 pb-24 sm:pt-12 sm:pb-16">
+    <footer className="section-hairline pt-8 pb-24 sm:pt-12 sm:pb-16">
       <Reveal className="container-page flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <p className="font-display text-base font-semibold">{info.name}</p>
