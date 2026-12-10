@@ -585,6 +585,19 @@
     }
   }
 
+  @keyframes cutout-ambient-glow {
+    0%,
+    100% {
+      opacity: 0.78;
+      transform: scale(0.98);
+    }
+
+    50% {
+      opacity: 0.96;
+      transform: scale(1.03);
+    }
+  }
+
   @keyframes cutout-pulse-glow {
     0%,
     100% {
@@ -597,6 +610,10 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
+    .animate-ambient-glow {
+      animation: cutout-ambient-glow 6s ease-in-out infinite;
+    }
+
     .cutout-blob-floating {
       animation: cutout-blob-drift 8s ease-in-out 1.05s infinite;
       transform-origin: center center;
@@ -1036,6 +1053,7 @@
   .portrait-badge-right-entrance,
   .animate-ping,
   .animate-pulse,
+  .animate-ambient-glow,
   .animate-mouse-wheel {
     opacity: 1 !important;
     transform: none !important;

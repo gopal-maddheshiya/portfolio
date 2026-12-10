@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useId, useRef } from "react";
+
 import gopalCutout from "@/assets/gopal-cutout.webp";
 import { resolvePortraitPhoto } from "@/lib/portrait";
 
@@ -11,7 +12,13 @@ interface CutoutPortraitProps {
 
 function JavaIcon({ className = "size-3.5" }: { className?: string }) {
   return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
       <path
         d="M8.5 17.5c2.5.5 5.5.5 7.5-.2 0 0 .5.8-.8 1.4-2.5 1-6.5.9-8.5-.1 0 0-.4-.7 1.8-1.1z"
         fill="#5382A1"
@@ -43,6 +50,7 @@ function ReactIcon({ className = "size-4" }: { className?: string }) {
       viewBox="-11.5 -10.23174 23 20.46348"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
     >
       <circle cx="0" cy="0" r="2.05" fill="currentColor" />
       <g stroke="currentColor" strokeWidth="1" fill="none">
@@ -60,13 +68,19 @@ export function CutoutPortrait({
   badge1 = "Java • DSA",
   badgeRole = "Full-Stack Developer",
 }: CutoutPortraitProps) {
-  const [currentPhoto, setCurrentPhoto] = useState<string>(() => resolvePortraitPhoto(photoSrc));
+  const uid = useId().replace(/:/g, "");
+  const orbitalArcGradId = `orbitalArcGrad-${uid}`;
+  const outerTrackGradId = `outerTrackGrad-${uid}`;
+  const cutoutBlobGradId = `cutoutBlobGrad-${uid}`;
+  const blobInnerShineId = `blobInnerShine-${uid}`;
+  const blobCoreGlowId = `blobCoreGlow-${uid}`;
+
+  const resolvedPhoto = resolvePortraitPhoto(photoSrc);
+  const [failedPhotoSrc, setFailedPhotoSrc] = useState<string | null>(null);
+  const currentPhoto = failedPhotoSrc === resolvedPhoto ? gopalCutout : resolvedPhoto;
+
   const [isPaused, setIsPaused] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    setCurrentPhoto(resolvePortraitPhoto(photoSrc));
-  }, [photoSrc]);
 
   // Pause orbital SVG and glow animations when scrolled out of viewport
   useEffect(() => {
@@ -87,10 +101,9 @@ export function CutoutPortrait({
     <div
       ref={rootRef}
       data-paused={isPaused ? "true" : "false"}
-      className="relative w-full h-full aspect-square flex items-center justify-center select-none isolate"
+      className="relative size-full aspect-square flex items-center justify-center select-none isolate"
     >
-      {/* ── Layer 0: Controlled Ambient Glow Behind Blob & Portrait ── */}
-      {/* Outer wrapper owns entrance animation so inner continuous pulse never collides in CSS cascade */}
+      {/* ── Layer 0: Controlled Ambient Amber Glow Behind Blob & Portrait ── */}
       <div
         className="portrait-glow-entrance pointer-events-none absolute inset-0 -z-10"
         aria-hidden="true"
@@ -112,7 +125,7 @@ export function CutoutPortrait({
           >
             <defs>
               {/* Sweeping gradient from warm orange to electric cyan */}
-              <linearGradient id="orbitalArcGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <linearGradient id={orbitalArcGradId} x1="0%" y1="0%" x2="100%" y2="100%">
                 <stop offset="0%" stopColor="var(--orbit-warm, #FB923C)" stopOpacity="0.1" />
                 <stop offset="25%" stopColor="var(--orbit-warm, #F97316)" stopOpacity="0.95" />
                 <stop offset="70%" stopColor="var(--orbit-cool, #06B6D4)" stopOpacity="0.95" />
@@ -120,7 +133,7 @@ export function CutoutPortrait({
               </linearGradient>
 
               {/* Secondary outer dashed orbit track gradient */}
-              <linearGradient id="outerTrackGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+              <linearGradient id={outerTrackGradId} x1="0%" y1="100%" x2="100%" y2="0%">
                 <stop offset="0%" stopColor="var(--orbit-cool, #06B6D4)" stopOpacity="0.45" />
                 <stop offset="50%" stopColor="var(--orbit-warm, #FB923C)" stopOpacity="0.25" />
                 <stop offset="100%" stopColor="var(--orbit-cool, #06B6D4)" stopOpacity="0.45" />
@@ -133,7 +146,7 @@ export function CutoutPortrait({
                 cx="250"
                 cy="250"
                 r="238"
-                stroke="url(#outerTrackGrad)"
+                stroke={`url(#${outerTrackGradId})`}
                 strokeWidth="1.2"
                 strokeDasharray="4 16"
                 className="opacity-45 dark:opacity-40"
@@ -167,7 +180,7 @@ export function CutoutPortrait({
               {/* Primary elegant sweeping orbital arc */}
               <path
                 d="M 120 75 C 220 20, 395 35, 455 145 C 500 225, 475 355, 410 420"
-                stroke="url(#orbitalArcGrad)"
+                stroke={`url(#${orbitalArcGradId})`}
                 strokeWidth="2.2"
                 strokeLinecap="round"
               />
@@ -194,7 +207,8 @@ export function CutoutPortrait({
                 <circle
                   r="7"
                   fill="var(--orbit-cool, #06B6D4)"
-                  className="animate-ping [animation-duration:2.8s] opacity-75"
+                  className="animate-ping opacity-75"
+                  style={{ animationDuration: "2.8s" }}
                 />
               </g>
 
@@ -221,28 +235,28 @@ export function CutoutPortrait({
         </div>
 
         {/* ── Synchronized Portrait Core: Layer 1 (Blob) + Layer 3 (Opaque Subject Cutout) ── */}
-        <div className="portrait-core-entrance relative z-20 w-full h-full flex items-center justify-center isolate">
+        <div className="portrait-core-entrance relative z-20 size-full flex items-center justify-center isolate">
           {/* Layer 1: Large Organic Orange Abstract Blob with Soft Shadow */}
           <div className="absolute inset-0 size-[92%] sm:size-[90%] m-auto pointer-events-none z-10 flex items-center justify-center">
             <svg
               viewBox="0 0 500 500"
-              className="size-full cutout-blob-floating filter drop-shadow-[0_8px_18px_rgba(234,88,12,0.16)]"
+              className="size-full cutout-blob-floating drop-shadow-[0_8px_18px_rgba(234,88,12,0.16)]"
               xmlns="http://www.w3.org/2000/svg"
               aria-hidden="true"
             >
               <defs>
-                <linearGradient id="cutoutBlobGrad" x1="15%" y1="5%" x2="85%" y2="95%">
+                <linearGradient id={cutoutBlobGradId} x1="15%" y1="5%" x2="85%" y2="95%">
                   <stop offset="0%" stopColor="#FFA24C" />
                   <stop offset="25%" stopColor="#FF7300" />
                   <stop offset="70%" stopColor="#EA580C" />
                   <stop offset="100%" stopColor="#C2410C" />
                 </linearGradient>
-                <linearGradient id="blobInnerShine" x1="25%" y1="0%" x2="75%" y2="100%">
+                <linearGradient id={blobInnerShineId} x1="25%" y1="0%" x2="75%" y2="100%">
                   <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.25" />
                   <stop offset="50%" stopColor="#FFFFFF" stopOpacity="0.05" />
                   <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
                 </linearGradient>
-                <radialGradient id="blobCoreGlow" cx="50%" cy="40%" r="55%">
+                <radialGradient id={blobCoreGlowId} cx="50%" cy="40%" r="55%">
                   <stop offset="0%" stopColor="#FFB366" stopOpacity="0.28" />
                   <stop offset="100%" stopColor="#FF7300" stopOpacity="0" />
                 </radialGradient>
@@ -250,17 +264,17 @@ export function CutoutPortrait({
               {/* Main Organic Blob Path - Balanced to cradle head, left shoulder, and right shoulder */}
               <path
                 d="M 255 45 C 370 40, 458 115, 464 230 C 470 345, 420 445, 260 454 C 115 462, 52 375, 56 248 C 60 120, 140 50, 255 45 Z"
-                fill="url(#cutoutBlobGrad)"
+                fill={`url(#${cutoutBlobGradId})`}
               />
               {/* Core Radial Inner Glow for extra 3D warmth */}
               <path
                 d="M 255 45 C 370 40, 458 115, 464 230 C 470 345, 420 445, 260 454 C 115 462, 52 375, 56 248 C 60 120, 140 50, 255 45 Z"
-                fill="url(#blobCoreGlow)"
+                fill={`url(#${blobCoreGlowId})`}
               />
               {/* Top highlight curve for sleek dimensional depth */}
               <path
                 d="M 125 125 C 165 75, 255 52, 345 68 C 390 76, 425 110, 442 150"
-                stroke="url(#blobInnerShine)"
+                stroke={`url(#${blobInnerShineId})`}
                 strokeWidth="3"
                 strokeLinecap="round"
                 fill="none"
@@ -280,7 +294,7 @@ export function CutoutPortrait({
               decoding="sync"
               onError={() => {
                 if (currentPhoto !== gopalCutout) {
-                  setCurrentPhoto(gopalCutout);
+                  setFailedPhotoSrc(resolvedPhoto);
                 }
               }}
               className="w-full h-auto object-contain object-bottom drop-shadow-[0_6px_14px_rgba(0,0,0,0.22)] transition-transform duration-500 hover:scale-[1.015] pointer-events-auto"
@@ -292,9 +306,9 @@ export function CutoutPortrait({
       {/* ── Layer 4A: Top-Left Floating Aurora Pill (Java • DSA) ── */}
       {badge1 && (
         <div className="portrait-badge-left-entrance absolute top-3.5 sm:top-4 -left-2 min-[375px]:-left-4 sm:-left-6 lg:-left-8 z-30 pointer-events-auto select-none">
-          <div className="transition-transform hover:scale-105 duration-300">
+          <div className="transition-transform duration-300 hover:-translate-y-0.5 hover:scale-105 active:scale-[0.97]">
             <div className="aurora-badge-wrapper rounded-full shadow-[0_6px_16px_-4px_rgba(32,26,20,0.10)] dark:shadow-md dark:shadow-black/25">
-              <div className="inline-flex items-center gap-2 rounded-full bg-card/95 dark:bg-[#0f1016]/95 px-3 py-1.5 sm:px-3.5 sm:py-1.5 backdrop-blur-md">
+              <div className="inline-flex items-center gap-2 rounded-full bg-card/95 dark:bg-[#0f1016]/95 px-3 py-1.5 sm:px-3.5 backdrop-blur-md">
                 <div className="flex size-5 sm:size-5.5 items-center justify-center rounded-full bg-amber-500/10 border border-amber-500/20 text-[#E76F00] shrink-0">
                   <JavaIcon className="size-3.5" />
                 </div>
@@ -309,7 +323,7 @@ export function CutoutPortrait({
 
       {/* ── Layer 4B: Bottom-Right Floating Aurora Pill (Full-Stack Developer) ── */}
       <div className="portrait-badge-right-entrance absolute -bottom-2 sm:-bottom-1 right-0 sm:-right-2 z-30 pointer-events-auto select-none">
-        <div className="transition-transform hover:scale-105 duration-300">
+        <div className="transition-transform duration-300 hover:-translate-y-0.5 hover:scale-105 active:scale-[0.97]">
           <div className="aurora-badge-wrapper rounded-full shadow-[0_6px_16px_-4px_rgba(32,26,20,0.10)] dark:shadow-md dark:shadow-black/25">
             <div className="inline-flex items-center gap-2.5 rounded-full bg-card/95 dark:bg-[#0f1016]/95 px-3.5 py-1.5 sm:px-4 sm:py-2 backdrop-blur-md">
               <div className="flex size-5.5 sm:size-6 items-center justify-center rounded-full bg-cyan-600/12 dark:bg-cyan-500/10 border border-cyan-600/30 dark:border-cyan-500/25 text-[#0284c7] dark:text-[#61DAFB] shrink-0 shadow-[0_0_8px_rgba(2,132,199,0.16)] dark:shadow-[0_0_8px_rgba(97,218,251,0.25)]">

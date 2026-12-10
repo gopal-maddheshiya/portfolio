@@ -246,10 +246,10 @@ export function LeetCodeSummaryCard({
           </div>
         </div>
 
-        {/* Gauge + Clean Borderless Difficulty Rows */}
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
-          <div className="sm:col-span-5 flex flex-col items-center justify-center">
-            <div className="relative flex size-32 sm:size-36 items-center justify-center">
+        {/* Gauge + Clean Borderless Difficulty Rows (side-by-side on mobile & desktop to save vertical space) */}
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] sm:grid-cols-12 gap-3.5 sm:gap-4 items-center">
+          <div className="sm:col-span-5 flex flex-col items-center justify-center shrink-0">
+            <div className="relative flex size-[108px] min-[375px]:size-[118px] sm:size-36 items-center justify-center">
               <svg
                 ref={donutSvgRef}
                 className="size-full origin-center will-change-transform"
@@ -299,38 +299,38 @@ export function LeetCodeSummaryCard({
                 <div className="flex items-baseline justify-center">
                   <span
                     ref={totalCountRef}
-                    className="font-display text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight"
+                    className="font-display text-xl min-[375px]:text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight"
                   >
                     {total}
                   </span>
-                  <span className="text-[11px] text-muted-foreground font-mono ml-0.5">
+                  <span className="text-[10px] sm:text-[11px] text-muted-foreground font-mono ml-0.5">
                     /{formatNumber(totalQuestions)}
                   </span>
                 </div>
-                <span className="text-[11px] font-semibold text-emerald-600 dark:text-[#00b8a3] flex items-center justify-center gap-1 mt-0.5">
-                  <CheckCircle2 className="size-3" />
+                <span className="text-[10px] sm:text-[11px] font-semibold text-emerald-600 dark:text-[#00b8a3] flex items-center justify-center gap-1 mt-0.5">
+                  <CheckCircle2 className="size-2.5 sm:size-3" />
                   <span>Solved</span>
                 </span>
-                <span className="text-[10px] text-muted-foreground font-mono mt-0.5">
+                <span className="text-[9.5px] sm:text-[10px] text-muted-foreground font-mono mt-0.5">
                   {language}
                 </span>
               </div>
             </div>
           </div>
 
-          <div className="sm:col-span-7 flex flex-col gap-3">
+          <div className="min-w-0 sm:col-span-7 flex flex-col gap-2.5 sm:gap-3">
             {difficultyRows.map((row) => (
-              <div key={row.label} className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs">
+              <div key={row.label} className="space-y-1 sm:space-y-1.5">
+                <div className="flex items-center justify-between gap-2 text-xs">
                   <span className={`font-semibold font-mono ${row.textClass}`}>{row.label}</span>
-                  <div className="flex items-baseline gap-1 font-mono">
+                  <div className="flex items-baseline gap-1 font-mono whitespace-nowrap">
                     <span
                       ref={row.countRef}
-                      className="font-display text-sm font-bold text-foreground"
+                      className="font-display text-xs min-[375px]:text-sm font-bold text-foreground"
                     >
                       {row.count}
                     </span>
-                    <span className="text-[11px] text-muted-foreground">
+                    <span className="text-[10px] min-[375px]:text-[11px] text-muted-foreground">
                       / {formatNumber(row.max)}
                     </span>
                   </div>
