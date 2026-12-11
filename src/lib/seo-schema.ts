@@ -1,5 +1,13 @@
 import { FAQS } from "@/data/faq";
-import { PERSONAL_INFO, type Certification, type PersonalInfo, type Project } from "@/data/profile";
+import {
+  ACADEMIC_GALLERY,
+  PERSONAL_INFO,
+  type Certification,
+  type PersonalInfo,
+  type Project,
+} from "@/data/profile";
+import { resolveGalleryCrawlableEntries, resolveProfileCrawlableImages } from "@/lib/gallery-seo";
+import { resolvePortraitPhoto } from "@/lib/portrait";
 import type { PortfolioData } from "@/lib/supabase";
 
 /** Extracts a raw token even if the user pastes the full GSC `<meta name="google-site-verification" content="..." />` tag. */
@@ -127,6 +135,53 @@ export function generateSeoSchema(
   const activeFaqs =
     portfolioData?.faqs && portfolioData.faqs.length > 0 ? portfolioData.faqs : FAQS;
 
+  const activeGallery =
+    portfolioData?.academicGallery && portfolioData.academicGallery.length > 0
+      ? portfolioData.academicGallery
+      : ACADEMIC_GALLERY;
+
+  const portraitUrl = resolvePortraitPhoto(info.profilePhoto);
+  const profileImages = resolveProfileCrawlableImages(info, portraitUrl, baseUrl);
+  const galleryEntries = resolveGalleryCrawlableEntries(activeGallery, info.name, baseUrl);
+  const primaryOgImageUrl =
+    profileImages.find((img) => img.slot === "og-image")?.imageUrl || info.ogImage;
+
+  const personImageObjects = [
+    ...profileImages.map((img, idx) => ({
+      "@type": "ImageObject" as const,
+      "@id": `${baseUrl}/#profile-image-${img.slot}`,
+      url: img.imageUrl,
+      contentUrl: img.imageUrl,
+      name: img.title,
+      caption: img.caption,
+      representativeOfPage: idx === 0,
+    })),
+    ...galleryEntries.slice(0, 8).map((entry) => ({
+      "@type": "ImageObject" as const,
+      "@id": `${baseUrl}/#gallery-image-${entry.item.id}`,
+      url: entry.imageUrl,
+      contentUrl: entry.imageUrl,
+      name: entry.title,
+      caption: entry.caption,
+      creator: { "@id": personId },
+      about: { "@id": personId },
+      ...(entry.item.date ? { datePublished: entry.item.date } : {}),
+    })),
+  ];
+
+  const galleryImageObjects = galleryEntries.map((entry) => ({
+    "@type": "ImageObject" as const,
+    "@id": `${baseUrl}/#gallery-item-${entry.item.id}`,
+    url: entry.imageUrl,
+    contentUrl: entry.imageUrl,
+    name: entry.title,
+    caption: entry.caption,
+    representativeOfPage: false,
+    creator: { "@id": personId },
+    about: { "@id": personId },
+    ...(entry.item.date ? { datePublished: entry.item.date } : {}),
+  }));
+
   const faqEntities = activeFaqs.map((faq) => ({
     "@type": "Question",
     name: faq.question,
@@ -158,7 +213,7 @@ export function generateSeoSchema(
         jobTitle: info.role,
         description: info.siteDescription,
         url: baseUrl,
-        image: info.ogImage,
+        image: personImageObjects,
         email: `mailto:${info.email}`,
         telephone: info.phone,
         address: {
@@ -221,10 +276,26 @@ export function generateSeoSchema(
         },
         primaryImageOfPage: {
           "@type": "ImageObject",
-          url: info.ogImage,
+          url: primaryOgImageUrl,
           caption: `${info.name} - Software Engineer & Full-Stack Developer`,
         },
       },
+      ...(galleryImageObjects.length > 0
+        ? [
+            {
+              "@type": "ImageGallery",
+              "@id": `${baseUrl}/#gallery`,
+              url: `${baseUrl}/#gallery`,
+              name: `${info.name} — Hackathons, Campus Events & Engineering Gallery`,
+              description: `Photo gallery and event highlights featuring ${info.name}, including hackathons, coding competitions, and project demos.`,
+              author: { "@id": personId },
+              about: { "@id": personId },
+              mainEntityOfPage: { "@id": profilePageId },
+              numberOfItems: galleryImageObjects.length,
+              image: galleryImageObjects,
+            },
+          ]
+        : []),
       {
         "@type": "ItemList",
         name: `${info.name}'s Featured Software Projects`,

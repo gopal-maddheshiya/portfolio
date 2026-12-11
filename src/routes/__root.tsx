@@ -15,6 +15,7 @@ import { Toaster } from "sonner";
 
 import { PortfolioProvider } from "@/context/PortfolioContext";
 import { PERSONAL_INFO } from "@/data/profile";
+import { resolveProfilePublicImageUrl } from "@/lib/gallery-seo";
 import {
   collectSameAsProfiles,
   extractGoogleVerificationToken,
@@ -94,6 +95,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     );
     const sameAsLinks = collectSameAsProfiles(info, loaderData?.portfolioData);
     const twitterHandle = extractTwitterHandle(info.twitter ?? PERSONAL_INFO.twitter);
+    const ogImageUrl =
+      resolveProfilePublicImageUrl(
+        info.ogImage || `${info.siteUrl}/og-image.jpg`,
+        "og-image",
+        info.name,
+        info.siteUrl,
+      ) || info.ogImage;
 
     return {
       meta: [
@@ -140,8 +148,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           property: "og:description",
           content: info.siteDescription,
         },
-        { property: "og:image", content: info.ogImage },
-        { property: "og:image:secure_url", content: info.ogImage },
+        { property: "og:image", content: ogImageUrl },
+        { property: "og:image:secure_url", content: ogImageUrl },
         { property: "og:image:type", content: "image/jpeg" },
         { property: "og:image:width", content: "1200" },
         { property: "og:image:height", content: "630" },
@@ -158,7 +166,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           name: "twitter:description",
           content: info.siteDescription,
         },
-        { name: "twitter:image", content: info.ogImage },
+        { name: "twitter:image", content: ogImageUrl },
         { name: "twitter:site", content: twitterHandle },
         { name: "twitter:creator", content: twitterHandle },
       ],

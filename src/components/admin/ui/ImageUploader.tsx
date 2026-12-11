@@ -8,6 +8,7 @@ interface ImageUploaderProps {
   value: string;
   onChange: (url: string) => void;
   folder?: string;
+  fileNamePrefix?: string | undefined;
   aspectRatio?: "portrait" | "video" | "square" | "wide";
   aspectRatioLabel?: string;
   placeholder?: string;
@@ -19,6 +20,7 @@ export function ImageUploader({
   value,
   onChange,
   folder = "projects",
+  fileNamePrefix,
   aspectRatio = "video",
   aspectRatioLabel = "16:9 Landscape (1280 × 720 px)",
   placeholder = "Image URL or upload from device",
@@ -36,7 +38,11 @@ export function ImageUploader({
       const originalKb = (file.size / 1024).toFixed(0);
       toast.info(`Optimizing & converting image to WebP (${originalKb} KB)...`);
 
-      const res = await uploadPortfolioImage(file, folder);
+      const res = await uploadPortfolioImage(
+        file,
+        folder,
+        fileNamePrefix ? { fileNamePrefix } : undefined,
+      );
 
       if (res.url) {
         onChange(res.url);

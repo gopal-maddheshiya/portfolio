@@ -7,6 +7,7 @@ import { renderErrorPage } from "./lib/error-page";
 import { handleAiChatStream } from "./server/ai";
 import { fetchGitHubStats } from "./server/github";
 import { fetchLeetCodeStats } from "./server/leetcode";
+import { handleSeoMediaRequest, handleSitemapRequest } from "./server/media-seo";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -214,6 +215,22 @@ export default {
             headers: { "content-type": "application/json; charset=utf-8" },
           });
         }
+      }
+
+      if (
+        url.pathname === "/sitemap.xml" &&
+        (request.method === "GET" || request.method === "HEAD")
+      ) {
+        return await handleSitemapRequest(request);
+      }
+
+      if (
+        (url.pathname.startsWith("/media/gallery/") ||
+          url.pathname.startsWith("/media/profile/")) &&
+        (request.method === "GET" || request.method === "HEAD")
+      ) {
+        const mediaResponse = await handleSeoMediaRequest(request, url.pathname);
+        if (mediaResponse) return mediaResponse;
       }
 
       const handler = await getServerEntry();

@@ -1,6 +1,7 @@
 import { useState, useEffect, useId, useRef } from "react";
 
 import gopalCutout from "@/assets/gopal-cutout.webp";
+import { resolveProfilePublicImageUrl } from "@/lib/gallery-seo";
 import { resolvePortraitPhoto } from "@/lib/portrait";
 
 interface CutoutPortraitProps {
@@ -76,8 +77,13 @@ export function CutoutPortrait({
   const blobCoreGlowId = `blobCoreGlow-${uid}`;
 
   const resolvedPhoto = resolvePortraitPhoto(photoSrc);
-  const [failedPhotoSrc, setFailedPhotoSrc] = useState<string | null>(null);
-  const currentPhoto = failedPhotoSrc === resolvedPhoto ? gopalCutout : resolvedPhoto;
+  const seoPhoto = resolveProfilePublicImageUrl(resolvedPhoto, "portrait", name) || resolvedPhoto;
+  const [failedUrls, setFailedUrls] = useState<string[]>([]);
+  const currentPhoto = !failedUrls.includes(seoPhoto)
+    ? seoPhoto
+    : !failedUrls.includes(resolvedPhoto)
+      ? resolvedPhoto
+      : gopalCutout;
 
   const [isPaused, setIsPaused] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -294,7 +300,9 @@ export function CutoutPortrait({
               decoding="sync"
               onError={() => {
                 if (currentPhoto !== gopalCutout) {
-                  setFailedPhotoSrc(resolvedPhoto);
+                  setFailedUrls((prev) =>
+                    prev.includes(currentPhoto) ? prev : [...prev, currentPhoto],
+                  );
                 }
               }}
               className="w-full h-auto object-contain object-bottom drop-shadow-[0_6px_14px_rgba(0,0,0,0.22)] transition-transform duration-500 hover:scale-[1.015] pointer-events-auto"

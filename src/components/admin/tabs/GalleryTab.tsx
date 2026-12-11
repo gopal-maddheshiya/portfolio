@@ -3,6 +3,8 @@ import {
   Camera,
   ChevronDown,
   ChevronUp,
+  ExternalLink,
+  Globe,
   Layers,
   Plus,
   Search,
@@ -19,6 +21,14 @@ import { ImageUploader } from "@/components/admin/ui/ImageUploader";
 import { ReorderControls } from "@/components/admin/ui/ReorderControls";
 import { SectionHeadingEditor } from "@/components/admin/ui/SectionHeadingEditor";
 import type { AcademicMediaItem } from "@/data/profile";
+import {
+  buildGallerySeoSlug,
+  normalizeSeoOwnerName,
+  resolveGalleryAltText,
+  resolveGalleryCrawlableEntries,
+  resolveGalleryPublicImageUrl,
+  slugifySeoText,
+} from "@/lib/gallery-seo";
 import { uploadPortfolioImage, type PortfolioData } from "@/lib/supabase";
 
 const CATEGORY_PRESETS = [
@@ -52,12 +62,21 @@ export function GalleryTab({ data, updateData }: GalleryTabProps) {
   const [isBatchUploading, setIsBatchUploading] = useState(false);
 
   const gallery = useMemo(() => data.academicGallery || [], [data.academicGallery]);
+  const ownerName = normalizeSeoOwnerName(data.personalInfo?.name);
+  const siteUrl = (data.personalInfo?.siteUrl || "https://gopal-maddheshiya.vercel.app")
+    .trim()
+    .replace(/\/$/, "");
+  const crawlableEntries = useMemo(
+    () => resolveGalleryCrawlableEntries(gallery, ownerName, siteUrl),
+    [gallery, ownerName, siteUrl],
+  );
 
   const handleAddGalleryItem = (mediaType: "image" | "video") => {
     const newItem: AcademicMediaItem = {
       id: crypto.randomUUID(),
       title: mediaType === "video" ? "New Video Demo / Highlight" : "New Photo / Event Highlight",
       caption: "Details about this milestone, event, problem solved, team members, or context.",
+      seoAlt: "",
       type: mediaType,
       url: "",
       thumbnailUrl: "",
@@ -86,12 +105,16 @@ export function GalleryTab({ data, updateData }: GalleryTabProps) {
     try {
       toast.info(`Optimizing & uploading ${files.length} photo(s) to Supabase...`);
       for (const file of files) {
-        const res = await uploadPortfolioImage(file, "gallery");
+        const derivedTitle = formatFileTitle(file.name);
+        const res = await uploadPortfolioImage(file, "gallery", {
+          fileNamePrefix: slugifySeoText(`${ownerName} ${derivedTitle}`, 64),
+        });
         if (res.url) {
           createdItems.push({
             id: crypto.randomUUID(),
-            title: formatFileTitle(file.name),
+            title: derivedTitle,
             caption: "Campus highlight, hackathon milestone, or engineering showcase moment.",
+            seoAlt: "",
             type: "image",
             url: res.url,
             thumbnailUrl: "",
@@ -167,6 +190,7 @@ export function GalleryTab({ data, updateData }: GalleryTabProps) {
         return (
           item.title?.toLowerCase().includes(q) ||
           item.caption?.toLowerCase().includes(q) ||
+          item.seoAlt?.toLowerCase().includes(q) ||
           item.category?.toLowerCase().includes(q) ||
           item.date?.toLowerCase().includes(q)
         );
@@ -275,6 +299,28 @@ export function GalleryTab({ data, updateData }: GalleryTabProps) {
               className="pl-8 pr-3 py-2 rounded-xl border border-border bg-surface/60 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none w-full sm:w-60"
             />
           </div>
+        </div>
+
+        {/* Live Google Images SEO Sync Strip */}
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/8 px-3.5 py-2.5 text-xs">
+          <div className="flex items-center gap-2 text-foreground min-w-0">
+            <Globe className="size-4 text-emerald-500 shrink-0" aria-hidden="true" />
+            <span>
+              <strong>{crawlableEntries.length}</strong> gallery image(s) auto-synced with{" "}
+              <code className="font-mono text-[11px]">{ownerName}</code> alt attribution, JSON-LD{" "}
+              <code className="font-mono text-[11px]">ImageGallery</code> &amp; same-domain SEO
+              URLs.
+            </span>
+          </div>
+          <a
+            href="/sitemap.xml"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1 text-[11px] font-mono font-medium text-primary hover:bg-secondary transition-colors shrink-0"
+          >
+            <span>Inspect /sitemap.xml</span>
+            <ExternalLink className="size-3" aria-hidden="true" />
+          </a>
         </div>
       </div>
 
@@ -567,6 +613,57 @@ export function GalleryTab({ data, updateData }: GalleryTabProps) {
                       />
                     </div>
 
+                    <div className="sm:col-span-2 rounded-xl border border-border bg-surface/45 p-4 space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <label
+                          htmlFor={`gallery-seo-alt-${originalIndex}`}
+                          className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5"
+                        >
+                          <Globe className="size-3.5 text-primary" aria-hidden="true" />
+                          <span>SEO Alt Text / Google Images Label (Optional Override)</span>
+                        </label>
+                        <span className="rounded-md bg-emerald-500/12 border border-emerald-500/25 px-2 py-0.5 font-mono text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
+                          Auto-synced to User Gallery &amp; Sitemap
+                        </span>
+                      </div>
+                      <input
+                        id={`gallery-seo-alt-${originalIndex}`}
+                        name={`gallery-seo-alt-${originalIndex}`}
+                        type="text"
+                        value={item.seoAlt || ""}
+                        placeholder={`Auto: ${resolveGalleryAltText({ ...item, seoAlt: undefined }, ownerName)}`}
+                        onChange={(e) => {
+                          const updated = [...gallery];
+                          updated[originalIndex] = { ...item, seoAlt: e.target.value };
+                          updateData({ academicGallery: updated });
+                        }}
+                        className="w-full rounded-lg border border-border-strong bg-card px-3.5 py-2 text-xs text-foreground focus:border-primary focus:outline-none"
+                      />
+                      <div className="rounded-lg border border-border/70 bg-card/80 px-3 py-2 space-y-1 text-[11px] font-mono text-muted-foreground">
+                        <div className="truncate">
+                          <span className="text-foreground font-semibold">Live Alt: </span>
+                          <span>{resolveGalleryAltText(item, ownerName)}</span>
+                        </div>
+                        {resolveGalleryPublicImageUrl(item, ownerName, siteUrl) ? (
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="truncate">
+                              <span className="text-foreground font-semibold">SEO URL: </span>
+                              {resolveGalleryPublicImageUrl(item, ownerName, siteUrl)}
+                            </span>
+                            <a
+                              href={resolveGalleryPublicImageUrl(item, ownerName) || "#"}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-primary hover:underline shrink-0"
+                            >
+                              <span>Test</span>
+                              <ExternalLink className="size-2.5" aria-hidden="true" />
+                            </a>
+                          </div>
+                        ) : null}
+                      </div>
+                    </div>
+
                     <div className="sm:col-span-2">
                       {item.type === "image" ? (
                         <ImageUploader
@@ -578,9 +675,10 @@ export function GalleryTab({ data, updateData }: GalleryTabProps) {
                             updateData({ academicGallery: updated });
                           }}
                           folder="gallery"
+                          fileNamePrefix={buildGallerySeoSlug(item, ownerName)}
                           aspectRatio="video"
                           aspectRatioLabel="4:3 or 16:10 Landscape Recommended"
-                          helpText="Automatically compressed to fast WebP before uploading to Supabase."
+                          helpText="Automatically compressed to fast WebP with an SEO-friendly filename before uploading to Supabase."
                         />
                       ) : (
                         <FileUploader
@@ -611,9 +709,10 @@ export function GalleryTab({ data, updateData }: GalleryTabProps) {
                             updateData({ academicGallery: updated });
                           }}
                           folder="gallery-thumbnails"
+                          fileNamePrefix={`${buildGallerySeoSlug(item, ownerName)}-poster`}
                           aspectRatio="video"
                           aspectRatioLabel="4:3 or 16:9 Custom Poster"
-                          helpText="Optional custom cover frame shown before playing the video."
+                          helpText="Optional custom cover frame shown before playing the video and indexed in Google Images."
                         />
                       </div>
                     ) : null}

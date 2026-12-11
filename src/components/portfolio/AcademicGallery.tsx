@@ -21,6 +21,15 @@ import {
 import { ModalDialog } from "@/components/common/ModalDialog";
 import { usePortfolio } from "@/context/PortfolioContext";
 import { DEFAULT_SECTION_HEADERS, type AcademicMediaItem } from "@/data/profile";
+import {
+  buildYouTubeEmbedUrl,
+  extractYouTubeId,
+  normalizeSeoOwnerName,
+  resolveGalleryAltText,
+  resolveGalleryPublicImageUrl,
+  resolveGallerySeoCaption,
+  resolveRawGalleryPosterUrl,
+} from "@/lib/gallery-seo";
 import { canHoverFinePointer, prefersReducedMotion } from "@/lib/motion";
 import { scrollToId } from "@/lib/scroll";
 import { cn } from "@/lib/utils";
@@ -62,39 +71,27 @@ function getGalleryBentoSpanClass(index: number, total: number): string {
   return "md:col-span-1 lg:col-span-2";
 }
 
-function extractYouTubeId(url: string): string | null {
-  if (!url) return null;
-  const match = url.match(
-    /(?:youtube\.com\/(?:watch\?.*?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{6,})/,
-  );
-  return match?.[1] ?? null;
-}
-
-function buildYouTubeEmbedUrl(url: string): string {
-  const id = extractYouTubeId(url);
-  if (id) return `https://www.youtube.com/embed/${id}?rel=0`;
-  return url;
-}
-
-function resolveMediaPoster(item: AcademicMediaItem): string | null {
-  if (item.thumbnailUrl?.trim()) return item.thumbnailUrl.trim();
-  if (item.type === "video") {
-    const ytId = extractYouTubeId(item.url);
-    if (ytId) return `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`;
-    return null;
-  }
-  return item.url || null;
-}
-
 /* ─────────────── Card Media Visual (Auto Photo / Video Frame / Poster) ─────────────── */
 function GalleryMediaVisual({
   item,
+  ownerName,
+  priority = false,
   imgClassName,
 }: {
   item: AcademicMediaItem;
+  ownerName: string;
+  priority?: boolean;
   imgClassName?: string;
 }) {
-  const posterSrc = resolveMediaPoster(item);
+  const directSrc = resolveRawGalleryPosterUrl(item);
+  const seoSrc = resolveGalleryPublicImageUrl(item, ownerName);
+  const [failedSeoSrc, setFailedSeoSrc] = useState<string | null>(null);
+  const posterSrc =
+    failedSeoSrc && seoSrc === failedSeoSrc && directSrc && directSrc !== seoSrc
+      ? directSrc
+      : seoSrc || directSrc;
+  const resolvedAlt = resolveGalleryAltText(item, ownerName);
+
   const [hasMounted, setHasMounted] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
   const [hasError, setHasError] = useState(false);
@@ -149,11 +146,17 @@ function GalleryMediaVisual({
         <img
           ref={imgRef}
           src={posterSrc}
-          alt={item.title}
-          loading="lazy"
+          alt={resolvedAlt}
+          loading={priority ? "eager" : "lazy"}
           decoding="async"
           onLoad={() => setIsLoaded(true)}
-          onError={() => setHasError(true)}
+          onError={() => {
+            if (seoSrc && posterSrc === seoSrc && directSrc && directSrc !== seoSrc) {
+              setFailedSeoSrc(seoSrc);
+              return;
+            }
+            setHasError(true);
+          }}
           className={cn(
             "size-full object-cover object-[50%_12%] transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/card:scale-[1.04]",
             imgClassName,
@@ -201,9 +204,11 @@ function GalleryMediaScrim({ item }: { item: AcademicMediaItem }) {
 /* ─────────────── Desktop Spotlight Feature Card ─────────────── */
 function GallerySpotlightCard({
   item,
+  ownerName,
   onSelect,
 }: {
   item: AcademicMediaItem;
+  ownerName: string;
   onSelect: () => void;
 }) {
   return (
@@ -214,10 +219,11 @@ function GallerySpotlightCard({
         style={SPOTLIGHT_BG_STYLE}
         className="gallery-card-interactive group/card relative hidden md:grid md:grid-cols-12 overflow-hidden rounded-2xl border border-border bg-card shadow-xs hover:border-primary/45 hover:shadow-soft transition-[border-color,box-shadow] duration-200 before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:z-20 before:h-px before:bg-gradient-to-r before:from-transparent before:via-primary/50 before:to-transparent"
       >
-        <div className="relative md:col-span-7 aspect-[16/10] md:min-h-[360px] w-full overflow-hidden bg-surface">
-          <GalleryMediaVisual item={item} />
+        <figure className="relative md:col-span-7 aspect-[16/10] md:min-h-[360px] w-full overflow-hidden bg-surface">
+          <GalleryMediaVisual item={item} ownerName={ownerName} priority />
           <GalleryMediaScrim item={item} />
-        </div>
+          <figcaption className="sr-only">{resolveGallerySeoCaption(item, ownerName)}</figcaption>
+        </figure>
 
         <div className="md:col-span-5 p-6 lg:p-8 flex flex-col justify-between gap-5">
           <div className="space-y-3.5">
@@ -280,7 +286,17 @@ function GallerySpotlightCard({
 }
 
 /* ─────────────── Editorial Bento Gallery Card (Grid & Mobile Carousel) ─────────────── */
-function GalleryCardItem({ item, onSelect }: { item: AcademicMediaItem; onSelect: () => void }) {
+function GalleryCardItem({
+  item,
+  ownerName,
+  priority = false,
+  onSelect,
+}: {
+  item: AcademicMediaItem;
+  ownerName: string;
+  priority?: boolean;
+  onSelect: () => void;
+}) {
   return (
     <article
       onPointerMove={handleSpotlightMove}
@@ -289,10 +305,11 @@ function GalleryCardItem({ item, onSelect }: { item: AcademicMediaItem; onSelect
       className="gallery-card-interactive group/card gallery-snap-card relative flex h-full w-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-xs hover:border-primary/45 hover:shadow-soft transition-[border-color,box-shadow] duration-200 before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:z-20 before:h-px before:bg-gradient-to-r before:from-transparent before:via-primary/40 before:to-transparent"
     >
       {/* Clean unobstructed 4:3 visual viewport */}
-      <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-surface">
-        <GalleryMediaVisual item={item} />
+      <figure className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-surface">
+        <GalleryMediaVisual item={item} ownerName={ownerName} priority={priority} />
         <GalleryMediaScrim item={item} />
-      </div>
+        <figcaption className="sr-only">{resolveGallerySeoCaption(item, ownerName)}</figcaption>
+      </figure>
 
       {/* Editorial Body */}
       <div className="flex flex-1 flex-col gap-3 p-5 sm:p-6">
@@ -349,9 +366,11 @@ function GalleryCardItem({ item, onSelect }: { item: AcademicMediaItem; onSelect
 /* ─────────────── Phone-First Native CSS Scroll-Snap Carousel ─────────────── */
 function MobileGalleryCarousel({
   items,
+  ownerName,
   onSelectItem,
 }: {
   items: AcademicMediaItem[];
+  ownerName: string;
   onSelectItem: (item: AcademicMediaItem) => void;
 }) {
   const trackRef = useRef<HTMLDivElement>(null);
@@ -461,7 +480,12 @@ function MobileGalleryCarousel({
   if (items.length <= 1) {
     return items[0] ? (
       <div className="md:hidden">
-        <GalleryCardItem item={items[0]} onSelect={() => onSelectItem(items[0]!)} />
+        <GalleryCardItem
+          item={items[0]}
+          ownerName={ownerName}
+          priority
+          onSelect={() => onSelectItem(items[0]!)}
+        />
       </div>
     ) : null;
   }
@@ -519,7 +543,12 @@ function MobileGalleryCarousel({
             aria-label={`${idx + 1} of ${items.length}`}
             className="gallery-snap-slide w-[86vw] max-w-[390px] shrink-0 snap-center flex"
           >
-            <GalleryCardItem item={item} onSelect={() => onSelectItem(item)} />
+            <GalleryCardItem
+              item={item}
+              ownerName={ownerName}
+              priority={idx < 2}
+              onSelect={() => onSelectItem(item)}
+            />
           </div>
         ))}
       </div>
@@ -558,6 +587,7 @@ function MobileGalleryCarousel({
 /* ─────────────── Cinema Lightbox Body (Re-keyed per item for clean zoom reset) ─────────────── */
 function GalleryModalContent({
   activeItem,
+  ownerName,
   items,
   currentIndex,
   onClose,
@@ -566,6 +596,7 @@ function GalleryModalContent({
   onNext,
 }: {
   activeItem: AcademicMediaItem;
+  ownerName: string;
   items: AcademicMediaItem[];
   currentIndex: number;
   onClose: () => void;
@@ -574,8 +605,15 @@ function GalleryModalContent({
   onNext: () => void;
 }) {
   const [isZoomed, setIsZoomed] = useState(false);
+  const [failedModalSrc, setFailedModalSrc] = useState<string | null>(null);
   const touchStartXRef = useRef<number | null>(null);
   const activeThumbRef = useRef<HTMLButtonElement | null>(null);
+  const seoPhotoSrc = resolveGalleryPublicImageUrl(activeItem, ownerName);
+  const modalPhotoSrc =
+    failedModalSrc && seoPhotoSrc === failedModalSrc && activeItem.url
+      ? activeItem.url
+      : seoPhotoSrc || activeItem.url;
+  const resolvedAlt = resolveGalleryAltText(activeItem, ownerName);
 
   useEffect(() => {
     activeThumbRef.current?.scrollIntoView({
@@ -734,8 +772,17 @@ function GalleryModalContent({
               )}
             >
               <img
-                src={activeItem.url}
-                alt={activeItem.title}
+                src={modalPhotoSrc}
+                alt={resolvedAlt}
+                onError={() => {
+                  if (
+                    seoPhotoSrc &&
+                    modalPhotoSrc === seoPhotoSrc &&
+                    activeItem.url !== seoPhotoSrc
+                  ) {
+                    setFailedModalSrc(seoPhotoSrc);
+                  }
+                }}
                 className={cn(
                   "select-none",
                   isZoomed
@@ -779,7 +826,9 @@ function GalleryModalContent({
             >
               {items.map((thumb, idx) => {
                 const isCurrent = thumb.id === activeItem.id;
-                const thumbSrc = resolveMediaPoster(thumb);
+                const thumbSrc =
+                  resolveGalleryPublicImageUrl(thumb, ownerName) ||
+                  resolveRawGalleryPosterUrl(thumb);
                 return (
                   <button
                     key={thumb.id || `${thumb.title}-${idx}`}
@@ -875,6 +924,7 @@ function GalleryModalContent({
 /* ─────────────── Native Top-Layer Gallery Lightbox & Video Dialog ─────────────── */
 function GalleryMediaDialog({
   activeItem,
+  ownerName,
   items,
   onClose,
   onSelect,
@@ -882,6 +932,7 @@ function GalleryMediaDialog({
   onNext,
 }: {
   activeItem: AcademicMediaItem | null;
+  ownerName: string;
   items: AcademicMediaItem[];
   onClose: () => void;
   onSelect: (item: AcademicMediaItem) => void;
@@ -920,6 +971,7 @@ function GalleryMediaDialog({
         <GalleryModalContent
           key={activeItem.id}
           activeItem={activeItem}
+          ownerName={ownerName}
           items={items}
           currentIndex={currentIndex}
           onClose={onClose}
@@ -935,6 +987,7 @@ function GalleryMediaDialog({
 /* ─────────────── Main Campus Gallery Section ─────────────── */
 export function AcademicGallery() {
   const { data } = usePortfolio();
+  const ownerName = normalizeSeoOwnerName(data.personalInfo?.name);
   const galleryItems: AcademicMediaItem[] = useMemo<AcademicMediaItem[]>(
     () => data.academicGallery || [],
     [data.academicGallery],
@@ -1122,6 +1175,7 @@ export function AcademicGallery() {
         {/* Mobile (< 768px): Native CSS Scroll-Snap Carousel */}
         <MobileGalleryCarousel
           items={orderedMobileItems}
+          ownerName={ownerName}
           onSelectItem={(item) => setActiveItem(item)}
         />
 
@@ -1130,6 +1184,7 @@ export function AcademicGallery() {
           {spotlightItem ? (
             <GallerySpotlightCard
               item={spotlightItem}
+              ownerName={ownerName}
               onSelect={() => setActiveItem(spotlightItem)}
             />
           ) : null}
@@ -1145,7 +1200,12 @@ export function AcademicGallery() {
                     getGalleryBentoSpanClass(idx, visibleDesktopGridItems.length),
                   )}
                 >
-                  <GalleryCardItem item={item} onSelect={() => setActiveItem(item)} />
+                  <GalleryCardItem
+                    item={item}
+                    ownerName={ownerName}
+                    priority={idx < 3}
+                    onSelect={() => setActiveItem(item)}
+                  />
                 </Reveal>
               ))}
             </div>
@@ -1184,6 +1244,7 @@ export function AcademicGallery() {
 
       <GalleryMediaDialog
         activeItem={activeItem}
+        ownerName={ownerName}
         items={filteredItems}
         onClose={() => setActiveItem(null)}
         onSelect={(item) => setActiveItem(item)}

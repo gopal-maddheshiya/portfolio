@@ -1,6 +1,7 @@
 import { User, Globe } from "lucide-react";
 import type { PortfolioData } from "@/lib/supabase";
 import { TagListInput } from "@/components/admin/ui/TagListInput";
+import { slugifySeoText } from "@/lib/gallery-seo";
 import { ImageUploader } from "@/components/admin/ui/ImageUploader";
 import { FileUploader } from "@/components/admin/ui/FileUploader";
 
@@ -392,6 +393,7 @@ export function HeroTab({ data, updateData, saveData }: HeroTabProps) {
             }
           }}
           folder="profile"
+          fileNamePrefix={slugifySeoText(`${info.name || "gopal-maddheshiya"} portrait`, 48)}
           aspectRatio="portrait"
           aspectRatioLabel="Recommended: 4:5 Portrait or 1:1 Square (800 × 1000 px)"
           helpText="Leave empty or click 'Use Built-in Studio Cutout' to show your bundled studio cutout (gopal-cutout.webp), or upload a new photo."

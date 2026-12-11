@@ -1,5 +1,20 @@
 import { useRef, type ChangeEvent } from "react";
-import { Download, Upload, RefreshCw, RotateCcw, ShieldCheck, Share2 } from "lucide-react";
+import {
+  Download,
+  ExternalLink,
+  Globe,
+  Upload,
+  RefreshCw,
+  RotateCcw,
+  ShieldCheck,
+  Share2,
+} from "lucide-react";
+import {
+  resolveGalleryCrawlableEntries,
+  resolveProfileCrawlableImages,
+  slugifySeoText,
+} from "@/lib/gallery-seo";
+import { resolvePortraitPhoto } from "@/lib/portrait";
 import { extractGoogleVerificationToken } from "@/lib/seo-schema";
 import {
   parsePortfolioContent,
@@ -18,6 +33,19 @@ interface SettingsTabProps {
 export function SettingsTab({ data, updateData, resetToDefaults }: SettingsTabProps) {
   const info = data.personalInfo;
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const baseUrl = (info.siteUrl || "https://gopal-maddheshiya.vercel.app")
+    .trim()
+    .replace(/\/$/, "");
+  const profileSeoCount = resolveProfileCrawlableImages(
+    info,
+    resolvePortraitPhoto(info.profilePhoto),
+    baseUrl,
+  ).length;
+  const gallerySeoCount = resolveGalleryCrawlableEntries(
+    data.academicGallery,
+    info.name,
+    baseUrl,
+  ).length;
 
   // Export JSON Backup
   const handleExportJson = () => {
@@ -161,10 +189,60 @@ export function SettingsTab({ data, updateData, resetToDefaults }: SettingsTabPr
               value={info.ogImage || ""}
               onChange={(url) => updateData({ personalInfo: { ...info, ogImage: url } })}
               folder="seo"
+              fileNamePrefix={slugifySeoText(`${info.name || "gopal-maddheshiya"} og image`, 48)}
               aspectRatio="wide"
               aspectRatioLabel="Recommended: 1200 × 630 px (1.91:1 Banner)"
               helpText="This image is displayed automatically in Twitter/X cards, LinkedIn link previews, and WhatsApp messages."
             />
+          </div>
+
+          {/* Live Dynamic Sitemap & Google Images Indexing Status */}
+          <div className="sm:col-span-2 rounded-xl border border-border bg-surface/50 p-4 sm:p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                <Globe className="size-4 text-primary" aria-hidden="true" />
+                <span>Live Search Indexing &amp; Image Sitemap Status</span>
+              </div>
+              <span className="rounded-md bg-emerald-500/12 border border-emerald-500/25 px-2.5 py-0.5 font-mono text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+                {profileSeoCount} Profile + {gallerySeoCount} Gallery Images Active
+              </span>
+            </div>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              Every gallery upload or title/alt edit you publish via <strong>Save Live</strong>{" "}
+              automatically updates your live <code className="font-mono">/sitemap.xml</code>,
+              same-origin <code className="font-mono">/media/...</code> URLs, and{" "}
+              <code className="font-mono">ImageGallery</code> JSON-LD structured data — no code
+              changes or photo re-uploads required.
+            </p>
+            <div className="flex flex-wrap gap-2 pt-1">
+              <a
+                href="/sitemap.xml"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-card px-3 py-1.5 text-xs font-mono font-medium text-foreground hover:border-primary/45 hover:text-primary transition-colors"
+              >
+                <span>Open /sitemap.xml</span>
+                <ExternalLink className="size-3" aria-hidden="true" />
+              </a>
+              <a
+                href="/robots.txt"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-card px-3 py-1.5 text-xs font-mono font-medium text-foreground hover:border-primary/45 hover:text-primary transition-colors"
+              >
+                <span>Open /robots.txt</span>
+                <ExternalLink className="size-3" aria-hidden="true" />
+              </a>
+              <a
+                href="https://search.google.com/search-console"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-primary/12 border border-primary/30 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/20 transition-colors"
+              >
+                <span>Google Search Console</span>
+                <ExternalLink className="size-3" aria-hidden="true" />
+              </a>
+            </div>
           </div>
         </div>
       </div>

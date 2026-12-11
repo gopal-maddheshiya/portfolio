@@ -701,6 +701,7 @@ export interface AcademicMediaItem {
   id: string;
   title: string;
   caption: string; // What this relates to / description
+  seoAlt?: string | undefined; // Optional custom alt text / Google Image label
   type: "image" | "video";
   url: string;
   thumbnailUrl?: string | undefined;

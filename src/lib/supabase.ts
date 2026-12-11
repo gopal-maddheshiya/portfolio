@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import type { CompressionResult } from "@/lib/image-compress";
+import { extractMediaExtension, slugifySeoText } from "@/lib/gallery-seo";
 import { FAQS, type FAQItem } from "@/data/faq";
 import {
   ABOUT_DATA,
@@ -529,10 +530,28 @@ export async function savePortfolioData(
 export async function uploadPortfolioFile(
   file: File,
   folder = "resumes",
+  fileNamePrefix?: string,
 ): Promise<{ url?: string; error?: string }> {
   try {
     const cleanFileName = file.name.replace(/[^a-zA-Z0-9.-]/g, "_");
-    const fileName = `${folder}/${Date.now()}-${cleanFileName}`;
+    const safePrefix = fileNamePrefix?.trim() ? slugifySeoText(fileNamePrefix, 64) : "";
+    const baseWithoutExt = file.name.replace(/\.[^/.]+$/, "");
+    const ext = file.name.includes(".")
+      ? file.name
+          .slice(file.name.lastIndexOf(".") + 1)
+          .replace(/[^a-zA-Z0-9]/g, "")
+          .toLowerCase() || extractMediaExtension(file.name)
+      : "bin";
+    const isOpaqueCameraName =
+      /^(img|pxl|dsc|mvimg|vid|screenshot|image|photo|unnamed|\d+)[_-]?/i.test(
+        baseWithoutExt.trim(),
+      );
+    const descriptivePart = safePrefix
+      ? isOpaqueCameraName
+        ? `${safePrefix}.${ext}`
+        : `${safePrefix}-${slugifySeoText(baseWithoutExt, 40)}.${ext}`
+      : cleanFileName;
+    const fileName = `${folder}/${Date.now()}-${descriptivePart}`;
 
     const { error: uploadError } = await supabase.storage
       .from("portfolio-media")
@@ -563,6 +582,13 @@ export interface ImageUploadResponse {
   converted?: boolean;
 }
 
+export interface ImageUploadOptions {
+  maxWidth?: number | undefined;
+  maxHeight?: number | undefined;
+  quality?: number | undefined;
+  fileNamePrefix?: string | undefined;
+}
+
 /**
  * Upload an image to Supabase Storage bucket 'portfolio-media'.
  * Automatically compresses oversized images (PNG/JPEG/etc.) into optimized WebP format client-side.
@@ -570,7 +596,7 @@ export interface ImageUploadResponse {
 export async function uploadPortfolioImage(
   file: File,
   folder = "projects",
-  compressionOptions?: { maxWidth?: number; maxHeight?: number; quality?: number },
+  compressionOptions?: ImageUploadOptions,
 ): Promise<ImageUploadResponse> {
   let fileToUpload = file;
   let compressionResult: CompressionResult | null = null;
@@ -578,14 +604,35 @@ export async function uploadPortfolioImage(
   try {
     if (typeof window !== "undefined") {
       const { compressImageToWebP } = await import("@/lib/image-compress");
-      compressionResult = await compressImageToWebP(file, compressionOptions);
+      const compressOpts =
+        compressionOptions &&
+        (compressionOptions.maxWidth !== undefined ||
+          compressionOptions.maxHeight !== undefined ||
+          compressionOptions.quality !== undefined)
+          ? {
+              ...(compressionOptions.maxWidth !== undefined
+                ? { maxWidth: compressionOptions.maxWidth }
+                : {}),
+              ...(compressionOptions.maxHeight !== undefined
+                ? { maxHeight: compressionOptions.maxHeight }
+                : {}),
+              ...(compressionOptions.quality !== undefined
+                ? { quality: compressionOptions.quality }
+                : {}),
+            }
+          : undefined;
+      compressionResult = await compressImageToWebP(file, compressOpts);
       fileToUpload = compressionResult.file;
     }
   } catch (compressErr) {
     console.warn("Client compression skipped, uploading original file:", compressErr);
   }
 
-  const uploadRes = await uploadPortfolioFile(fileToUpload, folder);
+  const uploadRes = await uploadPortfolioFile(
+    fileToUpload,
+    folder,
+    compressionOptions?.fileNamePrefix,
+  );
 
   return {
     ...uploadRes,
