@@ -359,6 +359,14 @@
       animation: nav-drop-down 0.72s cubic-bezier(0.16, 1, 0.3, 1) 0ms both;
     }
 
+    .nav-active-pill {
+      transition:
+        transform 380ms cubic-bezier(0.22, 1, 0.36, 1),
+        width 380ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 180ms ease-out;
+      will-change: transform, width, opacity;
+    }
+
     .ssr-hero-enter {
       animation: ssr-hero-enter 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
@@ -1065,5 +1073,16 @@
     display: none !important;
     opacity: 0 !important;
     animation: none !important;
+  }
+}
+
+.nav-active-pill {
+  opacity: 0;
+}
+
+@media (forced-colors: active) {
+  .nav-active-pill {
+    outline: 1.5px solid Highlight;
+    background: transparent;
   }
 }
