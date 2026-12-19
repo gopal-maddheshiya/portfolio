@@ -213,7 +213,7 @@ export function Footer() {
                 rel={external ? "noopener noreferrer me" : undefined}
                 aria-label={label}
                 title={name}
-                className="flex size-9 sm:size-10 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:border-primary/45 hover:text-primary"
+                className="flex size-9 sm:size-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary/80 hover:text-primary"
               >
                 <Icon className="size-4 shrink-0" aria-hidden="true" />
               </a>

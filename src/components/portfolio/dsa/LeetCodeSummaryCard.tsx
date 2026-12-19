@@ -201,24 +201,19 @@ export function LeetCodeSummaryCard({
   return (
     <div
       ref={gaugeCardRef}
-      className="h-full rounded-2xl border border-border bg-card p-4 sm:p-5 text-card-foreground shadow-soft flex flex-col justify-between transition-colors hover:border-border-strong relative overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-emerald-500/35 before:to-transparent"
+      className="h-full rounded-2xl border border-border/80 bg-card p-4 sm:p-5 text-card-foreground shadow-xs flex flex-col justify-between transition-colors hover:border-border-strong"
     >
       <div>
         {/* Clean Minimal Header */}
         <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-border/70">
           <div className="flex items-center gap-2 min-w-0">
-            <span
-              className={`size-2 rounded-full shrink-0 ${
-                isFetching
-                  ? "bg-amber-500 animate-pulse"
-                  : isLive
-                    ? "bg-emerald-500"
-                    : "bg-muted-foreground/60"
-              }`}
-              title={isFetching ? "Syncing" : isLive ? "Live Synced" : "Cached Snapshot"}
-            />
             <span className="font-display text-sm font-bold text-foreground">LeetCode</span>
             <span className="text-xs text-muted-foreground font-mono truncate">@{username}</span>
+            {isFetching ? (
+              <span className="font-mono text-[10px] text-primary">Syncing…</span>
+            ) : !isLive ? (
+              <span className="font-mono text-[10px] text-muted-foreground/70">Snapshot</span>
+            ) : null}
           </div>
 
           <div className="flex items-center gap-1 shrink-0">

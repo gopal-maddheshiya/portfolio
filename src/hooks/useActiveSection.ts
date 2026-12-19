@@ -75,8 +75,16 @@ export function useActiveSection(ids: string[]) {
     checkActiveSection();
 
     let lenisAttached = false;
+    let nativeAttached = false;
+    const detachNative = () => {
+      if (nativeAttached) {
+        window.removeEventListener("scroll", scheduleCheck);
+        nativeAttached = false;
+      }
+    };
     const attachLenis = () => {
       if (window.__lenis && !lenisAttached) {
+        detachNative();
         window.__lenis.on("scroll", scheduleCheck);
         lenisAttached = true;
         return true;
@@ -85,16 +93,17 @@ export function useActiveSection(ids: string[]) {
     };
 
     if (!attachLenis()) {
+      window.addEventListener("scroll", scheduleCheck, { passive: true });
+      nativeAttached = true;
       window.addEventListener("lenis:ready", attachLenis, { once: true });
     }
 
-    window.addEventListener("scroll", scheduleCheck, { passive: true });
     window.addEventListener("resize", scheduleCheck, { passive: true });
 
     return () => {
       if (rafId !== null) cancelAnimationFrame(rafId);
       window.removeEventListener("lenis:ready", attachLenis);
-      window.removeEventListener("scroll", scheduleCheck);
+      detachNative();
       window.removeEventListener("resize", scheduleCheck);
       if (window.__lenis && lenisAttached) {
         window.__lenis.off("scroll", scheduleCheck);

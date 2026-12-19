@@ -1,4 +1,12 @@
-import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  useCallback,
+  useRef,
+} from "react";
 import { toast } from "sonner";
 import {
   DEFAULT_PORTFOLIO_DATA,
@@ -74,6 +82,8 @@ export function PortfolioProvider({
 
   const lastFetchTimeRef = useRef<number>(Date.now());
   const isDirtyRef = useRef<boolean>(isDirty);
+  const dataRef = useRef<PortfolioData>(data);
+  dataRef.current = data;
 
   const loadData = useCallback(async (silent = false) => {
     try {
@@ -169,21 +179,22 @@ export function PortfolioProvider({
     };
   }, [loadData, initialData]);
 
-  const updateData = (
-    updater: Partial<PortfolioData> | ((prev: PortfolioData) => PortfolioData),
-  ) => {
-    setIsAutoSavePaused(false);
-    isDirtyRef.current = true;
-    setIsDirty(true);
-    setData((prev) => {
-      const next = typeof updater === "function" ? updater(prev) : { ...prev, ...updater };
-      setAdminDraftPortfolioData(next);
-      return next;
-    });
-  };
+  const updateData = useCallback(
+    (updater: Partial<PortfolioData> | ((prev: PortfolioData) => PortfolioData)) => {
+      setIsAutoSavePaused(false);
+      isDirtyRef.current = true;
+      setIsDirty(true);
+      setData((prev) => {
+        const next = typeof updater === "function" ? updater(prev) : { ...prev, ...updater };
+        setAdminDraftPortfolioData(next);
+        return next;
+      });
+    },
+    [],
+  );
 
-  const saveData = async (customData?: PortfolioData): Promise<boolean> => {
-    const dataToSave = customData || data;
+  const saveData = useCallback(async (customData?: PortfolioData): Promise<boolean> => {
+    const dataToSave = customData || dataRef.current;
     try {
       setIsSaving(true);
       const res = await savePortfolioData(dataToSave);
@@ -222,9 +233,9 @@ export function PortfolioProvider({
     } finally {
       setIsSaving(false);
     }
-  };
+  }, []);
 
-  const resetToDefaults = () => {
+  const resetToDefaults = useCallback(() => {
     clearAdminDraftPortfolioData();
     clearLegacyPublicCache();
     invalidatePortfolioCache();
@@ -233,25 +244,34 @@ export function PortfolioProvider({
     isDirtyRef.current = true;
     setIsDirty(true);
     toast.info("Reset to default profile values. Click 'Save Live' to publish to Supabase.");
-  };
+  }, []);
 
-  return (
-    <PortfolioContext.Provider
-      value={{
-        data,
-        isLoading,
-        isSaving,
-        isDirty,
-        isAutoSavePaused,
-        updateData,
-        saveData,
-        resetToDefaults,
-        refreshData: loadData,
-      }}
-    >
-      {children}
-    </PortfolioContext.Provider>
+  const contextValue = useMemo<PortfolioContextType>(
+    () => ({
+      data,
+      isLoading,
+      isSaving,
+      isDirty,
+      isAutoSavePaused,
+      updateData,
+      saveData,
+      resetToDefaults,
+      refreshData: loadData,
+    }),
+    [
+      data,
+      isLoading,
+      isSaving,
+      isDirty,
+      isAutoSavePaused,
+      updateData,
+      saveData,
+      resetToDefaults,
+      loadData,
+    ],
   );
+
+  return <PortfolioContext.Provider value={contextValue}>{children}</PortfolioContext.Provider>;
 }
 
 // eslint-disable-next-line react-refresh/only-export-components

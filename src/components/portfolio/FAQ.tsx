@@ -143,60 +143,56 @@ export function FAQ() {
 
   return (
     <Section id="faq" className="py-8 sm:py-12 lg:py-14">
-      {/* 
-        Sleek, Compact Knowledge Base Strip:
-        Replaces 1200+ vertical pixels with an elegant interactive card on the page.
-      */}
-      <div className="relative overflow-hidden rounded-2xl border border-border/80 bg-card/85 backdrop-blur-md p-6 sm:p-8 shadow-xs hover:border-primary/40 transition-colors">
-        {/* Subtle decorative glow */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-20 -top-20 size-64 rounded-full bg-primary/10 blur-3xl"
-        />
-
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+      {/* Open Editorial Knowledge Base Strip directly on canvas */}
+      <div className="relative py-2 sm:py-4">
+        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6 lg:gap-8">
           <div className="max-w-2xl">
-            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 border border-primary/25 px-3 py-1 text-xs font-mono font-medium text-primary">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="inline-flex items-center gap-1.5 text-xs font-mono font-medium uppercase tracking-[0.16em] text-primary">
                 <HelpCircle className="size-3.5 text-primary" aria-hidden="true" />
                 {faqHeader.eyebrow}
               </span>
+              <span aria-hidden="true" className="text-muted-foreground/40 font-mono text-xs">
+                &middot;
+              </span>
               <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                <span className="size-2 rounded-full bg-primary animate-pulse" />
+                <span className="size-1.5 rounded-full bg-primary animate-pulse" />
                 Verified Facts &amp; Quick Answers
               </span>
             </div>
 
-            <h2 className="mt-3 text-xl sm:text-2xl md:text-3xl font-semibold tracking-tight text-foreground">
+            <h2 className="mt-2.5 text-xl sm:text-2xl md:text-3xl font-semibold tracking-tight text-foreground">
               {faqHeader.title}
             </h2>
             <p className="mt-2 text-xs sm:text-sm text-muted-foreground leading-relaxed">
               {faqHeader.description}
             </p>
 
-            {/* Quick interactive preview chips */}
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <span className="text-xs text-muted-foreground font-medium">Quick preview:</span>
+            {/* Quick interactive preview rows (hairline-separated + tonal hover) */}
+            <div className="mt-4 divide-y divide-border/70 border-y border-border/70 max-w-xl">
               {faqs.slice(0, 2).map((item) => (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => openDrawerWithFaq(item.id)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-border/90 bg-secondary/60 hover:bg-secondary px-2.5 py-1 text-xs text-foreground/80 hover:text-foreground transition-colors cursor-pointer text-left"
+                  className="group flex w-full items-center justify-between gap-3 py-2.5 px-2 -mx-2 rounded-lg text-xs sm:text-[13px] text-foreground/85 hover:text-primary hover:bg-surface/65 dark:hover:bg-surface/40 transition-colors cursor-pointer text-left"
                 >
                   <span className="leading-snug">{item.question}</span>
-                  <ArrowRight className="size-3 text-primary shrink-0" aria-hidden="true" />
+                  <ArrowRight
+                    className="size-3.5 text-primary shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
+                    aria-hidden="true"
+                  />
                 </button>
               ))}
             </div>
           </div>
 
           {/* Action buttons */}
-          <div className="flex flex-col sm:flex-row lg:flex-col gap-3 shrink-0">
+          <div className="flex flex-wrap lg:flex-col items-center lg:items-stretch gap-3 shrink-0">
             <button
               type="button"
               onClick={() => setIsDrawerOpen(true)}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-xs sm:text-sm font-semibold text-primary-foreground hover:opacity-90 shadow-xs transition-all cursor-pointer group"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-xs sm:text-sm font-semibold text-primary-foreground hover:opacity-90 shadow-soft transition-[opacity,transform] cursor-pointer group"
             >
               <BookOpen className="size-4 shrink-0" aria-hidden="true" />
               <span>Explore Knowledge Base ({faqs.length} Q&amp;As)</span>
@@ -209,7 +205,7 @@ export function FAQ() {
             <button
               type="button"
               onClick={() => handleAskAI()}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-card hover:bg-secondary px-4 py-2.5 text-xs sm:text-sm font-medium text-foreground transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 py-2 text-xs sm:text-sm font-medium text-muted-foreground hover:text-primary hover:underline underline-offset-4 transition-colors cursor-pointer"
             >
               <MessageSquareText className="size-4 text-primary shrink-0" aria-hidden="true" />
               <span>Ask Custom Question to AI</span>
@@ -286,7 +282,7 @@ export function FAQ() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search questions or keywords (e.g. Java, SRMU, SIH)..."
-                className="w-full rounded-lg border border-border bg-card pl-9 pr-9 py-2 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary transition-all"
+                className="w-full rounded-lg border border-border bg-card pl-9 pr-9 py-2 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary transition-[border-color,box-shadow]"
               />
               {searchQuery && (
                 <button
@@ -325,12 +321,12 @@ export function FAQ() {
             </div>
           </div>
 
-          {/* Scrollable Accordion List (Microdata Schema for Crawlers) */}
+          {/* Scrollable Accordion List (Pure Hairline Dividers, Zero Nested Boxes) */}
           <div
             data-lenis-prevent=""
             itemScope
             itemType="https://schema.org/FAQPage"
-            className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 divide-y divide-border space-y-2 overscroll-contain"
+            className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 divide-y divide-border/70 overscroll-contain"
           >
             {filteredFaqs.length === 0 ? (
               <div className="py-12 text-center text-muted-foreground text-sm">
@@ -356,21 +352,21 @@ export function FAQ() {
                     itemScope
                     itemProp="mainEntity"
                     itemType="https://schema.org/Question"
-                    className="rounded-xl border border-border/70 bg-card/80 overflow-hidden transition-colors hover:border-primary/30"
+                    className="py-0.5"
                   >
                     <button
                       type="button"
                       onClick={() => toggleItem(faq.id)}
                       aria-expanded={isOpen}
-                      className="flex w-full items-start justify-between gap-3 p-3.5 sm:p-4 text-left cursor-pointer"
+                      className="flex w-full items-start justify-between gap-3 py-4 text-left cursor-pointer group"
                     >
-                      <div className="flex items-start gap-2.5">
-                        <span className="mt-0.5 inline-flex items-center rounded-md bg-secondary px-2 py-0.5 text-[10px] font-mono font-medium text-muted-foreground uppercase tracking-wider shrink-0">
+                      <div className="flex flex-col sm:flex-row sm:items-start gap-1.5 sm:gap-2.5">
+                        <span className="mt-0.5 font-mono text-[10px] font-semibold text-primary uppercase tracking-wider shrink-0">
                           {faq.category}
                         </span>
                         <h4
                           itemProp="name"
-                          className="text-xs sm:text-sm font-medium text-foreground leading-snug"
+                          className="text-xs sm:text-sm font-medium text-foreground leading-snug group-hover:text-primary transition-colors"
                         >
                           {faq.question}
                         </h4>
@@ -389,7 +385,7 @@ export function FAQ() {
                         itemScope
                         itemProp="acceptedAnswer"
                         itemType="https://schema.org/Answer"
-                        className="px-3.5 pb-4 sm:px-4 sm:pb-5 pt-0 text-xs sm:text-sm leading-relaxed text-muted-foreground"
+                        className="pb-4 pt-0 text-xs sm:text-sm leading-relaxed text-muted-foreground"
                       >
                         <div
                           itemProp="text"
@@ -426,7 +422,7 @@ export function FAQ() {
             <button
               type="button"
               onClick={() => handleAskAI()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-primary/30 bg-primary/10 px-3.5 py-1.5 text-xs font-medium text-primary hover:bg-primary/20 transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-primary/30 bg-primary/10 px-3.5 py-1.5 text-xs font-medium text-primary hover:bg-primary/20 transition-colors cursor-pointer"
             >
               <MessageSquareText className="size-3.5" aria-hidden="true" />
               <span>Ask Custom Question to AI</span>

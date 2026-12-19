@@ -38,9 +38,10 @@ export function useGitHubStats(username?: string, period = "Current") {
     queryKey: ["github-stats", targetUsername, period],
     queryFn: () => fetchGitHub(targetUsername, period),
     placeholderData: FALLBACK_GITHUB_STATS,
-    staleTime: 60 * 1000,
-    refetchInterval: 5 * 60 * 1000,
-    refetchOnWindowFocus: true,
+    staleTime: 5 * 60 * 1000,
+    refetchInterval: 15 * 60 * 1000,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: false,
   });
 
   const stats = data ?? FALLBACK_GITHUB_STATS;

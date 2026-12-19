@@ -29,7 +29,7 @@ export function ThemeToggleButton({
       title={accessibleLabel}
       aria-label={accessibleLabel}
       className={cn(
-        "inline-flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer",
+        "inline-flex items-center justify-center gap-1.5 transition-[background-color,border-color,color,transform] active:scale-95 cursor-pointer",
         className,
       )}
     >

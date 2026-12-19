@@ -107,7 +107,7 @@ export const Section = forwardRef<
       ref={ref}
       id={id}
       className={cn(
-        "section-hairline scroll-mt-20 sm:scroll-mt-24 py-12 sm:py-18 lg:py-24",
+        "section-hairline scroll-mt-20 sm:scroll-mt-24 py-10 sm:py-14 lg:py-18",
         className,
       )}
     >

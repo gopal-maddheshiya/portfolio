@@ -242,11 +242,11 @@ export function CutoutPortrait({
 
         {/* ── Synchronized Portrait Core: Layer 1 (Blob) + Layer 3 (Opaque Subject Cutout) ── */}
         <div className="portrait-core-entrance relative z-20 size-full flex items-center justify-center isolate">
-          {/* Layer 1: Large Organic Orange Abstract Blob with Soft Shadow */}
-          <div className="absolute inset-0 size-[92%] sm:size-[90%] m-auto pointer-events-none z-10 flex items-center justify-center">
+          {/* Layer 1: Large Organic Orange Abstract Blob with Soft Shadow on Static Wrapper (Avoids Animated Filter Repaints) */}
+          <div className="absolute inset-0 size-[92%] sm:size-[90%] m-auto pointer-events-none z-10 flex items-center justify-center drop-shadow-[0_8px_18px_rgba(234,88,12,0.16)]">
             <svg
               viewBox="0 0 500 500"
-              className="size-full cutout-blob-floating drop-shadow-[0_8px_18px_rgba(234,88,12,0.16)]"
+              className="size-full cutout-blob-floating will-change-transform"
               xmlns="http://www.w3.org/2000/svg"
               aria-hidden="true"
             >

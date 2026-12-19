@@ -427,15 +427,18 @@ export function clearAdminDraftPortfolioData(): void {
 
 let cachedPortfolioData: PortfolioData | null = null;
 let lastPortfolioFetchTime = 0;
+let inFlightPortfolioFetch: Promise<PortfolioData> | null = null;
 const PORTFOLIO_CACHE_TTL_MS = 2 * 60 * 1000; // 2 minutes in-memory cache
 
 export function invalidatePortfolioCache(): void {
   cachedPortfolioData = null;
   lastPortfolioFetchTime = 0;
+  inFlightPortfolioFetch = null;
 }
 
 /**
  * Fetch portfolio data from Supabase (authoritative live source) with safe fallbacks.
+ * Coalesces concurrent non-forced fetches so __root and index loaders share one round-trip.
  * Only hydrates unsaved Admin drafts when active inside `/admin`.
  */
 export async function fetchPortfolioData(forceFresh = false): Promise<PortfolioData> {
@@ -450,37 +453,53 @@ export async function fetchPortfolioData(forceFresh = false): Promise<PortfolioD
     return draftData || cachedPortfolioData;
   }
 
-  try {
-    const { data, error } = await supabase
-      .from(TABLE_NAME)
-      .select("content, updated_at")
-      .eq("id", RECORD_ID)
-      .maybeSingle();
-
-    if (error) {
-      console.warn("Supabase fetch warning (using fallback cache):", error.message);
-      const fallback = draftData || cachedPortfolioData || DEFAULT_PORTFOLIO_DATA;
-      cachedPortfolioData = fallback;
-      return fallback;
-    }
-
-    if (data && data.content) {
-      const remoteParsed = parsePortfolioContent(data.content, data.updated_at);
-      cachedPortfolioData = remoteParsed;
-      lastPortfolioFetchTime = now;
-
-      if (draftData) {
-        return draftData;
-      }
-      return remoteParsed;
-    }
-  } catch (err) {
-    console.warn("Network / Supabase error (using fallback):", err);
+  if (!forceFresh && inFlightPortfolioFetch) {
+    const shared = await inFlightPortfolioFetch;
+    return draftData || shared;
   }
 
-  const fallback = draftData || cachedPortfolioData || DEFAULT_PORTFOLIO_DATA;
-  cachedPortfolioData = fallback;
-  return fallback;
+  const requestPromise = (async (): Promise<PortfolioData> => {
+    try {
+      const { data, error } = await supabase
+        .from(TABLE_NAME)
+        .select("content, updated_at")
+        .eq("id", RECORD_ID)
+        .maybeSingle();
+
+      if (error) {
+        console.warn("Supabase fetch warning (using fallback cache):", error.message);
+        const fallback = cachedPortfolioData || DEFAULT_PORTFOLIO_DATA;
+        cachedPortfolioData = fallback;
+        return fallback;
+      }
+
+      if (data && data.content) {
+        const remoteParsed = parsePortfolioContent(data.content, data.updated_at);
+        cachedPortfolioData = remoteParsed;
+        lastPortfolioFetchTime = Date.now();
+        return remoteParsed;
+      }
+    } catch (err) {
+      console.warn("Network / Supabase error (using fallback):", err);
+    }
+
+    const fallback = cachedPortfolioData || DEFAULT_PORTFOLIO_DATA;
+    cachedPortfolioData = fallback;
+    return fallback;
+  })();
+
+  if (!forceFresh) {
+    inFlightPortfolioFetch = requestPromise;
+  }
+
+  try {
+    const result = await requestPromise;
+    return draftData || result;
+  } finally {
+    if (inFlightPortfolioFetch === requestPromise) {
+      inFlightPortfolioFetch = null;
+    }
+  }
 }
 
 /**
@@ -492,9 +511,6 @@ export async function savePortfolioData(
 ): Promise<{ success: boolean; error?: string; savedLocally?: boolean }> {
   const updatedAt = new Date().toISOString();
   const dataToPersist: PortfolioData = { ...content, updatedAt };
-
-  cachedPortfolioData = dataToPersist;
-  lastPortfolioFetchTime = Date.now();
 
   try {
     try {
@@ -521,6 +537,8 @@ export async function savePortfolioData(
       return { success: false, error: error.message, savedLocally: true };
     }
 
+    cachedPortfolioData = dataToPersist;
+    lastPortfolioFetchTime = Date.now();
     clearAdminDraftPortfolioData();
     clearLegacyPublicCache();
     return { success: true, savedLocally: false };

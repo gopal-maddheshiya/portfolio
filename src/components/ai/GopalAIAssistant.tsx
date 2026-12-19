@@ -56,9 +56,14 @@ export function GopalAIAssistant() {
     };
   }, []);
 
-  // Scroll-aware auto-hide: hides when scrolling down to free screen space, reappears on scroll up or 1s idle
+  // Scroll-aware auto-hide with flip guard so BackToTop never gets spammed per scroll pixel
+  const isVisibleRef = useRef(true);
   useEffect(() => {
+    let rafId: number | null = null;
+
     const updateVisibility = (visible: boolean) => {
+      if (isVisibleRef.current === visible) return;
+      isVisibleRef.current = visible;
       setIsVisible(visible);
       if (typeof window !== "undefined") {
         window.dispatchEvent(
@@ -67,7 +72,8 @@ export function GopalAIAssistant() {
       }
     };
 
-    const handleScroll = () => {
+    const evaluateScroll = () => {
+      rafId = null;
       if (typeof window === "undefined") return;
       const currentScrollY = window.__lenis
         ? window.__lenis.scroll
@@ -75,29 +81,29 @@ export function GopalAIAssistant() {
       const prevScrollY = lastScrollYRef.current;
       const delta = currentScrollY - prevScrollY;
 
-      // Reset any pending idle timer
       if (scrollStopTimerRef.current) {
         clearTimeout(scrollStopTimerRef.current);
       }
 
       if (currentScrollY <= 80) {
-        // Near top of page, always show
         updateVisibility(true);
       } else if (delta > 8) {
-        // Scrolling down -> hide immediately to keep screen unobstructed
         updateVisibility(false);
-        setShowDiscoveryCue(false);
+        setShowDiscoveryCue((prev) => (prev ? false : prev));
       } else if (delta < -8) {
-        // Scrolling up -> reveal immediately
         updateVisibility(true);
       }
 
-      // Restore button immediately as soon as user stops scrolling (180ms debounce)
       scrollStopTimerRef.current = setTimeout(() => {
         updateVisibility(true);
       }, 180);
 
       lastScrollYRef.current = currentScrollY;
+    };
+
+    const handleScroll = () => {
+      if (rafId !== null) return;
+      rafId = requestAnimationFrame(evaluateScroll);
     };
 
     const handleScrollEnd = () => {
@@ -107,10 +113,17 @@ export function GopalAIAssistant() {
       updateVisibility(true);
     };
 
-    // Attach to Lenis immediately or upon lenis:ready (zero polling interval)
     let lenisAttached = false;
+    let nativeAttached = false;
+    const detachNative = () => {
+      if (nativeAttached) {
+        window.removeEventListener("scroll", handleScroll);
+        nativeAttached = false;
+      }
+    };
     const attachLenis = () => {
       if (window.__lenis && !lenisAttached) {
+        detachNative();
         window.__lenis.on("scroll", handleScroll);
         lenisAttached = true;
         return true;
@@ -119,14 +132,16 @@ export function GopalAIAssistant() {
     };
 
     if (!attachLenis()) {
+      window.addEventListener("scroll", handleScroll, { passive: true });
+      nativeAttached = true;
       window.addEventListener("lenis:ready", attachLenis, { once: true });
     }
 
-    window.addEventListener("scroll", handleScroll, { passive: true });
     window.addEventListener("scrollend", handleScrollEnd, { passive: true });
     return () => {
+      if (rafId !== null) cancelAnimationFrame(rafId);
       window.removeEventListener("lenis:ready", attachLenis);
-      window.removeEventListener("scroll", handleScroll);
+      detachNative();
       window.removeEventListener("scrollend", handleScrollEnd);
       if (window.__lenis && lenisAttached) {
         window.__lenis.off("scroll", handleScroll);
@@ -491,7 +506,7 @@ export function GopalAIAssistant() {
           {/* Scroll-aware animated wrapper: slides down immediately when scrolling down; when reappearing, delays slightly (150ms) so the BackToTop arrow has already lifted out of the way */}
           <div
             className={cn(
-              "transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
+              "transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
               isVisible
                 ? "translate-y-0 opacity-100 pointer-events-auto delay-100"
                 : "translate-y-24 opacity-0 pointer-events-none delay-0",
@@ -515,7 +530,7 @@ export function GopalAIAssistant() {
                   setIsOpen(true);
                 }}
                 aria-label="Open Ask Gopal AI Portfolio Assistant"
-                className="group relative flex items-center justify-center sm:justify-start gap-2.5 rounded-full border border-primary/35 hover:border-primary bg-card/95 p-2 sm:px-3.5 sm:py-2 text-foreground shadow-[0_8px_30px_rgba(0,0,0,0.45)] ring-1 ring-white/10 hover:ring-primary/40 backdrop-blur-xl transition-all duration-300 hover:shadow-[0_8px_30px_rgba(0,0,0,0.55),0_0_24px_rgba(249,115,22,0.18)] hover:scale-105 active:scale-95 cursor-pointer size-[44px] sm:size-auto"
+                className="group relative flex items-center justify-center sm:justify-start gap-2.5 rounded-full border border-primary/35 hover:border-primary bg-card/95 p-2 sm:px-3.5 sm:py-2 text-foreground shadow-[0_8px_30px_rgba(0,0,0,0.45)] ring-1 ring-white/10 hover:ring-primary/40 backdrop-blur-xl transition-[transform,border-color,box-shadow] duration-300 hover:shadow-[0_8px_30px_rgba(0,0,0,0.55),0_0_24px_rgba(249,115,22,0.18)] hover:scale-105 active:scale-95 cursor-pointer size-[44px] sm:size-auto"
               >
                 {/* Bot Avatar */}
                 <div className="flex size-7.5 sm:size-7 items-center justify-center rounded-full bg-primary font-mono text-xs font-bold text-primary-foreground shadow-sm shadow-primary/30 shrink-0">
@@ -544,7 +559,7 @@ export function GopalAIAssistant() {
           data-lenis-prevent="true"
           aria-label="Ask Gopal Portfolio Assistant Chat Window"
           className={cn(
-            "fixed z-50 flex flex-col border border-primary/30 bg-background/98 backdrop-blur-2xl shadow-2xl ring-1 ring-white/10 transition-all duration-300 overscroll-contain touch-pan-y",
+            "fixed z-50 flex flex-col border border-primary/30 bg-background/98 backdrop-blur-2xl shadow-2xl ring-1 ring-white/10 transition-[width,height] duration-300 overscroll-contain touch-pan-y",
             // Mobile full screen drawer or fixed widget
             "inset-x-2 bottom-2 top-14 sm:inset-auto sm:right-6 sm:bottom-6 rounded-3xl overflow-hidden",
             isExpanded ? "sm:w-[44rem] sm:h-[44rem]" : "sm:w-[28rem] sm:h-[38rem]",

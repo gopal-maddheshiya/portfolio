@@ -80,8 +80,16 @@ export function Navbar() {
     onScroll();
 
     let lenisAttached = false;
+    let nativeAttached = false;
+    const detachNative = () => {
+      if (nativeAttached) {
+        window.removeEventListener("scroll", onScroll);
+        nativeAttached = false;
+      }
+    };
     const attachLenis = () => {
       if (window.__lenis && !lenisAttached) {
+        detachNative();
         window.__lenis.on("scroll", onScroll);
         lenisAttached = true;
         return true;
@@ -90,14 +98,14 @@ export function Navbar() {
     };
 
     if (!attachLenis()) {
+      window.addEventListener("scroll", onScroll, { passive: true });
+      nativeAttached = true;
       window.addEventListener("lenis:ready", attachLenis, { once: true });
     }
 
-    window.addEventListener("scroll", onScroll, { passive: true });
-
     return () => {
       window.removeEventListener("lenis:ready", attachLenis);
-      window.removeEventListener("scroll", onScroll);
+      detachNative();
       if (window.__lenis && lenisAttached) {
         window.__lenis.off("scroll", onScroll);
       }

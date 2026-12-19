@@ -1,9 +1,5 @@
-import { ArrowUpRight, FolderGit2, RefreshCw } from "lucide-react";
-import {
-  GITHUB_LANGUAGE_COLORS,
-  type GitHubLanguageStat,
-  type GitHubRepoSummary,
-} from "@/lib/github-shared";
+import { ArrowUpRight, RefreshCw } from "lucide-react";
+import { GITHUB_LANGUAGE_COLORS, type GitHubLanguageStat } from "@/lib/github-shared";
 
 interface GitHubSummaryCardProps {
   username: string;
@@ -14,7 +10,6 @@ interface GitHubSummaryCardProps {
   maxStreak: number;
   activeDays: number;
   topLanguages: GitHubLanguageStat[];
-  recentRepos: GitHubRepoSummary[];
   isLive: boolean;
   isFetching: boolean;
   onRefresh: () => void;
@@ -30,33 +25,26 @@ export function GitHubSummaryCard({
   maxStreak,
   activeDays,
   topLanguages,
-  recentRepos,
   isLive,
   isFetching,
   onRefresh,
 }: GitHubSummaryCardProps) {
   const formattedTotal = new Intl.NumberFormat("en-US").format(totalContributions);
   const displayedLangs = topLanguages.slice(0, 5);
-  const quickRepos = recentRepos.slice(0, 3);
 
   return (
-    <div className="h-full rounded-2xl border border-border bg-card p-4 sm:p-5 text-card-foreground shadow-soft flex flex-col justify-between transition-colors hover:border-border-strong relative overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-primary/35 before:to-transparent">
+    <div className="h-full rounded-2xl border border-border/80 bg-card p-4 sm:p-5 text-card-foreground shadow-xs flex flex-col justify-between transition-colors hover:border-border-strong">
       <div>
         {/* Clean Minimal Header */}
         <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-border/70">
           <div className="flex items-center gap-2 min-w-0">
-            <span
-              className={`size-2 rounded-full shrink-0 ${
-                isFetching
-                  ? "bg-amber-500 animate-pulse"
-                  : isLive
-                    ? "bg-emerald-500"
-                    : "bg-muted-foreground/60"
-              }`}
-              title={isFetching ? "Syncing" : isLive ? "Live Synced" : "Cached Snapshot"}
-            />
             <span className="font-display text-sm font-bold text-foreground">GitHub</span>
             <span className="text-xs text-muted-foreground font-mono truncate">@{username}</span>
+            {isFetching ? (
+              <span className="font-mono text-[10px] text-primary">Syncing…</span>
+            ) : !isLive ? (
+              <span className="font-mono text-[10px] text-muted-foreground/70">Snapshot</span>
+            ) : null}
           </div>
 
           <div className="flex items-center gap-1 shrink-0">
@@ -146,26 +134,19 @@ export function GitHubSummaryCard({
         </div>
       </div>
 
-      {/* Single Clean Hairline Footer: Quick Repo Links + Active Days */}
-      <div className="mt-4 pt-3 border-t border-border/70 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-          <FolderGit2 className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
-          {quickRepos.map((repo) => (
-            <a
-              key={repo.name}
-              href={repo.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="rounded-md bg-secondary/70 hover:bg-secondary border border-border/60 px-2 py-0.5 text-[11px] font-mono text-muted-foreground hover:text-primary transition-colors whitespace-nowrap"
-            >
-              {repo.name}
-            </a>
-          ))}
-        </div>
+      {/* Single Clean Hairline Footer Matching LeetCodeSummaryCard */}
+      <div className="mt-4 pt-3 border-t border-border/70 flex items-center justify-between gap-2 text-xs font-mono text-muted-foreground">
+        <span className="truncate">Top {displayedLangs.length} Languages</span>
 
-        <span className="font-mono text-[11px] text-muted-foreground shrink-0">
-          Active <strong className="text-foreground">{activeDays}d</strong>
-        </span>
+        <div className="flex items-center gap-3 text-[11px] shrink-0">
+          <span>
+            Streak <strong className="text-emerald-600 dark:text-emerald-400">{maxStreak}d</strong>
+          </span>
+          <span className="opacity-40">•</span>
+          <span>
+            Active <strong className="text-foreground">{activeDays}d</strong>
+          </span>
+        </div>
       </div>
     </div>
   );

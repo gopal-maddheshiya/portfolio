@@ -105,20 +105,6 @@ export function About() {
     6,
   );
 
-  // Pointer-following warm ember radial spotlight
-  const handlePointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    e.currentTarget.style.setProperty("--mouse-x", `${x}px`);
-    e.currentTarget.style.setProperty("--mouse-y", `${y}px`);
-  }, []);
-
-  const handlePointerLeave = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
-    e.currentTarget.style.setProperty("--mouse-x", "-500px");
-    e.currentTarget.style.setProperty("--mouse-y", "-500px");
-  }, []);
-
   const handleTabKeyDown = useCallback((e: React.KeyboardEvent<HTMLButtonElement>, idx: number) => {
     const order: AboutTab[] = ["pillars", "education"];
     let nextIdx: number | null = null;
@@ -213,7 +199,7 @@ export function About() {
   }, [activeTab]);
 
   return (
-    <Section id="about" ref={sectionRef} className="py-12 sm:py-16 lg:py-20">
+    <Section id="about" ref={sectionRef} className="py-10 sm:py-14 lg:py-16">
       {/* ── Crisp Compact Editorial Heading (Zero Duplicate Blurb) ── */}
       <div className="about-anim-heading max-w-2xl">
         <p className="font-mono text-xs uppercase tracking-[0.18em] text-primary">
@@ -224,28 +210,20 @@ export function About() {
         </h2>
       </div>
 
-      {/* ── Balanced 2-Column Editorial Bento (7 : 5 Split) ── */}
-      <div className="about-layout-grid mt-6 sm:mt-8 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-stretch">
-        {/* ── Left Column (7 Cols): Profile Story & Accurate Snapshot ── */}
-        <div className="about-anim-col lg:col-span-7 flex flex-col">
-          <div
-            onPointerMove={handlePointerMove}
-            onPointerLeave={handlePointerLeave}
-            className="relative flex flex-col justify-between h-full overflow-hidden rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-xs before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-primary/45 before:to-transparent transition-colors hover:border-border-strong"
-            style={{
-              backgroundImage:
-                "radial-gradient(420px circle at var(--mouse-x, -500px) var(--mouse-y, -500px), oklch(0.72 0.15 52 / 0.07), transparent 75%)",
-            }}
-          >
+      {/* ── Balanced Open 2-Column Editorial Layout (7 : 5 Split, Zero Outer Boxes) ── */}
+      <div className="about-layout-grid mt-6 sm:mt-7 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-0 items-stretch">
+        {/* ── Left Column (7 Cols): Profile Story & Open Metric Strip ── */}
+        <div className="about-anim-col lg:col-span-7 lg:pr-7 xl:pr-10 flex flex-col">
+          <div className="flex flex-col justify-between h-full">
             <div>
               {/* Clean Status Header */}
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5 border-b border-border/70">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5 border-b border-border/65">
                 <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
                   <MapPin className="size-3.5 text-primary shrink-0" aria-hidden="true" />
                   <span>{info.location}</span>
                 </span>
 
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-2.5 py-0.5 font-mono text-[10.5px] font-medium text-primary">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium text-primary">
                   <span className="relative flex size-1.5 shrink-0" aria-hidden="true">
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-65" />
                     <span className="relative inline-flex size-1.5 rounded-full bg-primary" />
@@ -259,37 +237,37 @@ export function About() {
               </div>
 
               {/* Concise Editorial Headline & Single Crisp Paragraph */}
-              <h3 className="mt-4 font-display text-lg sm:text-xl font-semibold text-foreground leading-snug">
+              <h3 className="mt-5 font-display text-lg sm:text-xl font-semibold text-foreground leading-snug">
                 {about.storyTitle || "A developer who learns by building, solving, and iterating."}
               </h3>
 
-              <p className="mt-2.5 text-xs sm:text-sm leading-relaxed text-muted-foreground">
+              <p className="mt-2.5 text-sm sm:text-[15px] leading-relaxed text-muted-foreground">
                 {about.storyParagraphs?.[0] ||
                   "I'm a Computer Science Engineering student at Shri Ramswaroop Memorial University, actively preparing for software engineering roles through Java algorithmic problem-solving and full-stack MERN development."}
               </p>
 
-              {/* 3 Bug-Free Credential Snapshot Tiles */}
-              <div className="mt-5 grid grid-cols-3 gap-2.5 sm:gap-3">
-                <div className="rounded-xl border border-border/75 bg-surface/55 p-2.5 sm:p-3 text-center">
+              {/* 3 Open Hairline-Divided Credential Metrics */}
+              <div className="mt-5 grid grid-cols-3 divide-x divide-border/75 border-y border-border/75 py-3.5">
+                <div className="pr-3 sm:pr-4">
                   <span className="block font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
                     Degree
                   </span>
-                  <span className="mt-0.5 block font-display text-xs sm:text-sm font-bold text-foreground truncate">
+                  <span className="mt-1 block font-display text-sm sm:text-base font-bold text-foreground truncate">
                     {about.snapshot?.degree || "B.Tech CSE"}
                   </span>
-                  <span className="block font-mono text-[9.5px] sm:text-[10px] text-muted-foreground/80 mt-0.5 whitespace-nowrap">
+                  <span className="block font-mono text-[10px] text-muted-foreground/80 mt-0.5 whitespace-nowrap">
                     Class of {batchDisplay}
                   </span>
                 </div>
 
-                <div className="rounded-xl border border-border/75 bg-surface/55 p-2.5 sm:p-3 text-center">
+                <div className="px-3 sm:px-5">
                   <span className="block font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
                     CGPA
                   </span>
-                  <span className="mt-0.5 block font-display text-base sm:text-lg font-bold text-primary">
+                  <span className="mt-1 block font-display text-xl sm:text-2xl font-bold tabular-nums text-primary leading-none">
                     {cleanCgpa}
                   </span>
-                  <span className="block font-mono text-[10px] text-muted-foreground/80 mt-0.5 truncate">
+                  <span className="block font-mono text-[10px] text-muted-foreground/80 mt-1 truncate">
                     {(info.universityShort?.split("·")[0]?.trim() || "SRMU") + " Scale"}
                   </span>
                 </div>
@@ -297,16 +275,16 @@ export function About() {
                 <button
                   type="button"
                   onClick={() => scrollToId("dsa")}
-                  className="group/stat rounded-xl border border-border/75 bg-surface/55 p-2.5 sm:p-3 text-center transition-colors hover:border-primary/45 hover:bg-surface cursor-pointer"
+                  className="group/stat pl-3 sm:pl-5 -my-2 py-2 -mr-2 pr-2 rounded-r-lg text-left transition-colors hover:bg-surface/65 dark:hover:bg-surface/40 cursor-pointer"
                 >
-                  <span className="inline-flex items-center justify-center gap-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground group-hover/stat:text-primary transition-colors">
+                  <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground group-hover/stat:text-primary transition-colors">
                     <Flame className="size-3 text-primary" aria-hidden="true" />
                     <span>LeetCode</span>
                   </span>
-                  <span className="mt-0.5 block font-display text-base sm:text-lg font-bold text-foreground">
+                  <span className="mt-1 block font-display text-xl sm:text-2xl font-bold tabular-nums text-foreground group-hover/stat:text-primary transition-colors leading-none">
                     {dsaSolvedNumber}+
                   </span>
-                  <span className="inline-flex items-center gap-0.5 font-mono text-[10px] text-muted-foreground/80 mt-0.5">
+                  <span className="inline-flex items-center gap-0.5 font-mono text-[10px] text-muted-foreground/80 mt-1 group-hover/stat:text-foreground transition-colors">
                     <span>Solved</span>
                     <ArrowUpRight className="size-2.5" aria-hidden="true" />
                   </span>
@@ -315,7 +293,7 @@ export function About() {
             </div>
 
             {/* Clean Navigation Footer */}
-            <div className="mt-5 pt-3.5 border-t border-border/70 flex flex-wrap items-center justify-between gap-3">
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
               <button
                 type="button"
                 onClick={() => scrollToId("projects")}
@@ -337,23 +315,15 @@ export function About() {
           </div>
         </div>
 
-        {/* ── Right Column (5 Cols): Streamlined 2-Tab Dossier (Zero Duplicate Story) ── */}
-        <div className="about-anim-col lg:col-span-5 flex flex-col">
-          <div
-            onPointerMove={handlePointerMove}
-            onPointerLeave={handlePointerLeave}
-            className="relative flex flex-col justify-between h-full overflow-hidden rounded-2xl border border-border bg-card shadow-xs before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-primary/45 before:to-transparent transition-colors hover:border-border-strong"
-            style={{
-              backgroundImage:
-                "radial-gradient(360px circle at var(--mouse-x, -500px) var(--mouse-y, -500px), oklch(0.72 0.15 52 / 0.07), transparent 75%)",
-            }}
-          >
-            {/* Clean Segmented WAI-ARIA Tab Bar (No Fake macOS Dots) */}
-            <div className="border-b border-border/80 bg-surface/40 px-4 sm:px-5 pt-2.5">
+        {/* ── Right Column (5 Cols): Open 2-Tab Dossier (Hairline Separated) ── */}
+        <div className="about-anim-col lg:col-span-5 flex flex-col max-lg:border-t max-lg:border-border/70 max-lg:pt-6 lg:border-l lg:border-border/70 lg:pl-7 xl:pl-9">
+          <div className="flex flex-col justify-between h-full">
+            {/* Clean Underline WAI-ARIA Tab Bar directly on canvas */}
+            <div className="border-b border-border/70">
               <div
                 role="tablist"
                 aria-label="About details switcher"
-                className="about-tablist flex items-center gap-1 pb-2"
+                className="about-tablist flex items-center gap-2 pb-2"
               >
                 <button
                   ref={(el) => {
@@ -367,7 +337,7 @@ export function About() {
                   onClick={() => setActiveTab("pillars")}
                   onKeyDown={(e) => handleTabKeyDown(e, 0)}
                   className={cn(
-                    "about-tab-item inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-mono text-xs transition-colors cursor-pointer",
+                    "about-tab-item inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-mono text-xs transition-colors cursor-pointer",
                     activeTab === "pillars"
                       ? "text-foreground font-semibold"
                       : "text-muted-foreground hover:text-foreground",
@@ -389,7 +359,7 @@ export function About() {
                   onClick={() => setActiveTab("education")}
                   onKeyDown={(e) => handleTabKeyDown(e, 1)}
                   className={cn(
-                    "about-tab-item inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-mono text-xs transition-colors cursor-pointer",
+                    "about-tab-item inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-mono text-xs transition-colors cursor-pointer",
                     activeTab === "education"
                       ? "text-foreground font-semibold"
                       : "text-muted-foreground hover:text-foreground",
@@ -408,26 +378,26 @@ export function About() {
               aria-labelledby={
                 activeTab === "pillars" ? "about-tab-pillars" : "about-tab-education"
               }
-              className="p-4 sm:p-5 flex-1 flex flex-col justify-between"
+              className="pt-4 flex-1 flex flex-col justify-between"
             >
               {activeTab === "pillars" ? (
                 <div className="flex flex-col justify-between h-full gap-4">
-                  <div className="space-y-2.5">
+                  <div className="divide-y divide-border/60">
                     {principles.map((item) => {
                       const Icon = PRINCIPLE_ICONS[item.icon] || Code2;
                       return (
                         <div
                           key={item.title}
-                          className="tab-item skill-card-aurora flex items-start gap-3 rounded-xl border border-border/80 bg-surface/45 p-3 transition-colors hover:bg-surface/75"
+                          className="tab-item flex items-start gap-3 py-3 px-2 -mx-2 rounded-lg transition-colors hover:bg-surface/55 dark:hover:bg-surface/35"
                         >
-                          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/80 bg-card text-primary mt-0.5">
-                            <Icon className="size-4" aria-hidden="true" />
-                          </div>
+                          <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary mt-0.5">
+                            <Icon className="size-3.5" aria-hidden="true" />
+                          </span>
                           <div className="min-w-0">
-                            <h4 className="font-display text-xs sm:text-[13px] font-semibold text-foreground">
+                            <h4 className="font-display text-sm font-semibold text-foreground">
                               {item.title}
                             </h4>
-                            <p className="mt-0.5 text-[11px] sm:text-xs text-muted-foreground leading-snug">
+                            <p className="mt-0.5 text-xs text-muted-foreground leading-relaxed">
                               {item.description}
                             </p>
                           </div>
@@ -436,7 +406,7 @@ export function About() {
                     })}
                   </div>
 
-                  <div className="pt-3 border-t border-border/70 flex items-center justify-between">
+                  <div className="pt-3.5 border-t border-border/65 flex items-center justify-between">
                     <span className="font-mono text-[11px] text-muted-foreground">
                       Stack &amp; tooling overview
                     </span>
@@ -452,33 +422,33 @@ export function About() {
                 </div>
               ) : (
                 <div className="flex flex-col justify-between h-full gap-4">
-                  <div className="space-y-3.5">
-                    <div className="tab-item rounded-xl border border-border/80 bg-surface/45 p-3.5">
+                  <div className="space-y-4">
+                    <div className="tab-item pb-3.5 border-b border-border/60">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-mono text-[10.5px] text-muted-foreground">
+                        <span className="font-mono text-[11px] text-muted-foreground">
                           {currentEducation.period}
                         </span>
-                        <span className="inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-primary">
-                          <Award className="size-2.5" aria-hidden="true" />
+                        <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-primary">
+                          <Award className="size-3" aria-hidden="true" />
                           <span>CGPA {cleanCgpa}</span>
                         </span>
                       </div>
 
-                      <h4 className="mt-1.5 font-display text-sm sm:text-base font-semibold text-foreground leading-snug">
+                      <h4 className="mt-1.5 font-display text-base font-semibold text-foreground leading-snug">
                         {currentEducation.title}
                       </h4>
                       <p className="mt-1 text-xs font-medium text-primary">{universityShortName}</p>
                     </div>
 
                     <div className="tab-item">
-                      <span className="font-mono text-[10.5px] uppercase tracking-wider text-muted-foreground block mb-2">
+                      <span className="font-mono text-[10.5px] uppercase tracking-wider text-muted-foreground block mb-2.5">
                         Core Coursework
                       </span>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
                         {coursework.map((course) => (
                           <div
                             key={course}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-border/70 bg-surface/50 px-2.5 py-1.5 font-mono text-[11px] text-muted-foreground"
+                            className="inline-flex items-center gap-2 font-mono text-[11.5px] text-muted-foreground"
                           >
                             <BookOpen className="size-3 shrink-0 text-primary" aria-hidden="true" />
                             <span className="truncate">{course}</span>
@@ -488,7 +458,7 @@ export function About() {
                     </div>
                   </div>
 
-                  <div className="pt-3 border-t border-border/70 flex items-center justify-between">
+                  <div className="pt-3.5 border-t border-border/65 flex items-center justify-between">
                     <span className="font-mono text-[11px] text-muted-foreground">
                       Campus milestones &amp; photos
                     </span>

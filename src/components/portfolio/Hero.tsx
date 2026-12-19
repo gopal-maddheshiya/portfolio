@@ -348,7 +348,7 @@ export function Hero() {
 
           {/* Staggered Social Profiles */}
           <ul
-            className="mt-7 sm:mt-8 flex flex-wrap items-center gap-3.5 sm:gap-5"
+            className="mt-7 sm:mt-8 flex flex-wrap items-center gap-5 sm:gap-6"
             aria-label="Social profiles"
           >
             {socialLinks.map(({ label, href, ariaLabel, Icon }, idx) => (
@@ -358,13 +358,13 @@ export function Hero() {
                 className="ssr-hero-enter"
               >
                 <a
-                  className="inline-flex items-center gap-2 rounded-md border border-border bg-card px-3 py-1.5 text-xs sm:text-sm text-muted-foreground transition-[transform,color,background-color,border-color] duration-150 ease-out hover:-translate-y-0.5 hover:border-border-strong hover:bg-secondary hover:text-foreground active:scale-[0.97] motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100"
+                  className="inline-flex items-center gap-2 py-1 text-xs sm:text-sm font-medium text-muted-foreground transition-[transform,color] duration-150 ease-out hover:-translate-y-0.5 hover:text-foreground hover:underline underline-offset-4 decoration-primary/75 active:scale-[0.97] motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100"
                   href={href}
                   target="_blank"
                   rel="noopener noreferrer me"
                   aria-label={ariaLabel}
                 >
-                  <Icon className="size-4 shrink-0" aria-hidden="true" />
+                  <Icon className="size-4 shrink-0 text-primary/85" aria-hidden="true" />
                   <span>{label}</span>
                 </a>
               </li>

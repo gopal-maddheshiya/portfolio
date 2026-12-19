@@ -107,27 +107,24 @@ function HighlightCard({
       }}
       style={{
         backgroundImage: isOpportunity
-          ? "radial-gradient(200px circle at var(--spot-x, -300px) var(--spot-y, -300px), oklch(0.68 0.17 155 / 0.11), transparent 72%)"
-          : "radial-gradient(200px circle at var(--spot-x, -300px) var(--spot-y, -300px), oklch(0.72 0.15 52 / 0.10), transparent 72%)",
+          ? "radial-gradient(180px circle at var(--spot-x, -300px) var(--spot-y, -300px), oklch(0.68 0.17 155 / 0.10), transparent 72%)"
+          : "radial-gradient(180px circle at var(--spot-x, -300px) var(--spot-y, -300px), oklch(0.72 0.15 52 / 0.09), transparent 72%)",
       }}
       className={cn(
-        "group relative inline-flex items-center gap-2.5 sm:gap-3 overflow-hidden rounded-xl border border-border/75 bg-card/85 dark:bg-card/70 px-3.5 py-2 sm:px-4 sm:py-2.5 shadow-2xs transition-[transform,border-color,background-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:bg-card hover:shadow-soft active:scale-[0.97]",
+        "group relative inline-flex items-center gap-2.5 sm:gap-3 rounded-lg px-2.5 py-2 sm:px-3.5 sm:py-2 transition-[transform,background-color] duration-200 hover:bg-surface/65 dark:hover:bg-surface/40 active:scale-[0.98]",
+        "after:pointer-events-none after:absolute after:-right-1 sm:after:-right-1.5 after:top-1/2 after:-translate-y-1/2 after:h-5 after:w-px after:bg-border/75",
         "focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-2px]",
-        "before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:to-transparent before:opacity-0 group-hover:before:opacity-100 group-focus-visible:before:opacity-100 before:transition-opacity",
-        isOpportunity
-          ? "hover:border-emerald-500/45 focus-visible:border-emerald-500/45 before:via-emerald-500/55"
-          : "hover:border-primary/45 focus-visible:border-primary/45 before:via-primary/50",
       )}
     >
       <span
         className={cn(
-          "flex size-8 sm:size-9 shrink-0 items-center justify-center rounded-lg transition-transform duration-200 group-hover:scale-105 group-focus-visible:scale-105",
+          "flex size-7 sm:size-8 shrink-0 items-center justify-center rounded-full transition-transform duration-200 group-hover:scale-105 group-focus-visible:scale-105",
           isOpportunity
             ? "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400"
             : "bg-primary/10 text-primary",
         )}
       >
-        <Icon className="size-4 sm:size-[18px] shrink-0" aria-hidden="true" />
+        <Icon className="size-3.5 sm:size-4 shrink-0" aria-hidden="true" />
       </span>
 
       <div className="min-w-0">
@@ -220,14 +217,18 @@ export function Highlights() {
     }
   }, [reducedMotion]);
 
-  // Pause RAF when ticker leaves viewport to save GPU & battery frames
+  const wakeLoopRef = useRef<(() => void) | null>(null);
+
+  // Pause RAF completely when ticker leaves viewport to save GPU & battery frames
   useEffect(() => {
     const el = containerRef.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
     const observer = new IntersectionObserver(
       (entries) => {
         const entry = entries[0];
-        if (entry) isInViewRef.current = entry.isIntersecting;
+        if (!entry) return;
+        isInViewRef.current = entry.isIntersecting;
+        if (entry.isIntersecting) wakeLoopRef.current?.();
       },
       { rootMargin: "120px" },
     );
@@ -235,7 +236,7 @@ export function Highlights() {
     return () => observer.disconnect();
   }, []);
 
-  // Subtle unidirectional forward glide boost on vertical page scroll
+  // Subtle unidirectional forward glide boost on vertical page scroll (single Lenis/native listener)
   useEffect(() => {
     if (reducedMotion) return;
     let scrollTimer: ReturnType<typeof setTimeout>;
@@ -248,6 +249,7 @@ export function Highlights() {
 
       if (Math.abs(delta) > 0.5) {
         scrollBoostRef.current = -Math.min(Math.abs(delta) * 0.12, 2.2);
+        wakeLoopRef.current?.();
       }
 
       clearTimeout(scrollTimer);
@@ -256,52 +258,112 @@ export function Highlights() {
       }, 140);
     };
 
-    window.addEventListener("scroll", onScroll, { passive: true });
+    let lenisAttached = false;
+    let nativeAttached = false;
+    const detachNative = () => {
+      if (nativeAttached) {
+        window.removeEventListener("scroll", onScroll);
+        nativeAttached = false;
+      }
+    };
+    const attachLenis = () => {
+      if (window.__lenis && !lenisAttached) {
+        detachNative();
+        window.__lenis.on("scroll", onScroll);
+        lenisAttached = true;
+        return true;
+      }
+      return false;
+    };
+
+    if (!attachLenis()) {
+      window.addEventListener("scroll", onScroll, { passive: true });
+      nativeAttached = true;
+      window.addEventListener("lenis:ready", attachLenis, { once: true });
+    }
+
     return () => {
-      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("lenis:ready", attachLenis);
+      detachNative();
+      if (window.__lenis && lenisAttached) {
+        window.__lenis.off("scroll", onScroll);
+      }
       clearTimeout(scrollTimer);
     };
   }, [reducedMotion]);
 
+  // On-demand RAF loop: sleeps completely when off-screen, hidden, dragging, or settled at 0 speed
   useEffect(() => {
-    if (reducedMotion) return;
+    if (reducedMotion) {
+      wakeLoopRef.current = null;
+      return;
+    }
+
     let animId = 0;
     let lastTime = performance.now();
 
     const animate = (now: number) => {
+      animId = 0;
       const dt = Math.min(Math.max((now - lastTime) / 16.6667, 0.1), 2.5);
       lastTime = now;
 
       const track = trackRef.current;
-      if (track && !isDragging && isInViewRef.current && !document.hidden) {
-        const isInteracting = isHovered || isFocusedWithin;
-        const targetSpeed = isInteracting ? 0 : BASE_DRIFT_SPEED;
-        const smoothFactor = 1 - Math.exp(-0.14 * dt);
-        currentSpeedRef.current += (targetSpeed - currentSpeedRef.current) * smoothFactor;
-        if (isInteracting && Math.abs(currentSpeedRef.current) < 0.01) {
-          currentSpeedRef.current = 0;
-        }
-
-        const damp = Math.pow(0.94, dt);
-        scrollBoostRef.current *= damp;
-        if (Math.abs(scrollBoostRef.current) < 0.01) scrollBoostRef.current = 0;
-
-        flingVelocityRef.current *= damp;
-        if (Math.abs(flingVelocityRef.current) < 0.02) flingVelocityRef.current = 0;
-
-        const step =
-          (currentSpeedRef.current + scrollBoostRef.current + flingVelocityRef.current) * dt;
-        if (Math.abs(step) > 0.001) {
-          posRef.current = normalizeLoopOffset(posRef.current + step, track.scrollWidth / 2);
-          track.style.transform = `translate3d(${posRef.current.toFixed(2)}px, 0, 0)`;
-        }
+      if (!track || isDragging || !isInViewRef.current || document.hidden) {
+        return;
       }
 
+      const isInteracting = isHovered || isFocusedWithin;
+      const targetSpeed = isInteracting ? 0 : BASE_DRIFT_SPEED;
+      const smoothFactor = 1 - Math.exp(-0.14 * dt);
+      currentSpeedRef.current += (targetSpeed - currentSpeedRef.current) * smoothFactor;
+      if (isInteracting && Math.abs(currentSpeedRef.current) < 0.01) {
+        currentSpeedRef.current = 0;
+      }
+
+      const damp = Math.pow(0.94, dt);
+      scrollBoostRef.current *= damp;
+      if (Math.abs(scrollBoostRef.current) < 0.01) scrollBoostRef.current = 0;
+
+      flingVelocityRef.current *= damp;
+      if (Math.abs(flingVelocityRef.current) < 0.02) flingVelocityRef.current = 0;
+
+      const step =
+        (currentSpeedRef.current + scrollBoostRef.current + flingVelocityRef.current) * dt;
+      if (Math.abs(step) > 0.001) {
+        posRef.current = normalizeLoopOffset(posRef.current + step, track.scrollWidth / 2);
+        track.style.transform = `translate3d(${posRef.current.toFixed(2)}px, 0, 0)`;
+      }
+
+      const isSettled =
+        isInteracting &&
+        currentSpeedRef.current === 0 &&
+        scrollBoostRef.current === 0 &&
+        flingVelocityRef.current === 0;
+      if (!isSettled) {
+        animId = requestAnimationFrame(animate);
+      }
+    };
+
+    const startLoop = () => {
+      if (animId !== 0 || isDragging || !isInViewRef.current || document.hidden) return;
+      lastTime = performance.now();
       animId = requestAnimationFrame(animate);
     };
 
-    animId = requestAnimationFrame(animate);
-    return () => cancelAnimationFrame(animId);
+    wakeLoopRef.current = startLoop;
+
+    const onVisibility = () => {
+      if (!document.hidden) startLoop();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
+    startLoop();
+
+    return () => {
+      wakeLoopRef.current = null;
+      document.removeEventListener("visibilitychange", onVisibility);
+      if (animId !== 0) cancelAnimationFrame(animId);
+    };
   }, [isHovered, isFocusedWithin, isDragging, reducedMotion]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -414,7 +476,7 @@ export function Highlights() {
         <div
           ref={trackRef}
           className={cn(
-            "flex items-center gap-2.5 sm:gap-3.5 py-0.5",
+            "flex items-center gap-2 sm:gap-3 py-0.5",
             reducedMotion ? "flex-wrap justify-center" : "whitespace-nowrap will-change-transform",
           )}
         >

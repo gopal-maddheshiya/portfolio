@@ -314,7 +314,7 @@ export function Contact() {
               <button
                 type="submit"
                 disabled={sending || cooldown > 0}
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded-md bg-primary px-5 py-3 text-xs sm:text-sm font-medium text-primary-foreground transition-all hover:opacity-90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 shadow-soft cursor-pointer"
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-md bg-primary px-5 py-3 text-xs sm:text-sm font-medium text-primary-foreground transition-[opacity,transform] hover:opacity-90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 shadow-soft cursor-pointer"
               >
                 {sending ? (
                   <>
@@ -339,7 +339,7 @@ export function Contact() {
                 type="button"
                 onClick={() => handleWhatsApp()}
                 disabled={sending}
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded-md border border-border-strong bg-secondary/60 px-5 py-3 text-xs sm:text-sm font-medium transition-all hover:bg-secondary active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-md border border-border-strong bg-secondary/60 px-5 py-3 text-xs sm:text-sm font-medium transition-[background-color,transform] hover:bg-secondary active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
               >
                 <MessageCircle className="size-4 shrink-0 text-primary" aria-hidden="true" />
                 <span>Send via WhatsApp</span>
@@ -353,25 +353,23 @@ export function Contact() {
           </form>
         </Reveal>
 
-        {/* Direct Contact */}
-        <Reveal
-          delay={80}
-          className="rounded-xl border border-border bg-card p-4 sm:p-6 md:p-8 flex flex-col justify-between"
-        >
+        {/* Direct Contact (Open Canvas Column beside boxed form) */}
+        <Reveal delay={80} className="py-1 lg:pl-4 flex flex-col justify-between">
           <div>
-            <h3 className="font-display text-base sm:text-lg font-semibold">
+            <h3 className="font-display text-lg sm:text-xl font-semibold text-foreground">
               {contact.directHeading || "Direct contact"}
             </h3>
 
-            <ul className="mt-4 sm:mt-5 space-y-3.5 sm:space-y-4 text-xs sm:text-sm">
+            <ul className="mt-5 sm:mt-6 space-y-3.5 text-xs sm:text-sm">
               {/* Email */}
               <li>
                 <a
-                  className="inline-flex items-center gap-2.5 sm:gap-3 text-muted-foreground transition-colors hover:text-foreground break-all"
+                  className="group inline-flex items-center gap-3 text-muted-foreground transition-colors hover:text-foreground hover:underline underline-offset-4 break-all"
                   href={`mailto:${info.email}`}
                 >
-                  <Mail className="size-4 text-primary shrink-0" aria-hidden="true" />
-
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary transition-transform duration-200 group-hover:scale-105">
+                    <Mail className="size-4" aria-hidden="true" />
+                  </span>
                   <span>{info.email}</span>
                 </a>
               </li>
@@ -379,73 +377,72 @@ export function Contact() {
               {/* WhatsApp / Phone */}
               <li>
                 <a
-                  className="inline-flex items-center gap-2.5 sm:gap-3 text-muted-foreground transition-colors hover:text-foreground"
+                  className="group inline-flex items-center gap-3 text-muted-foreground transition-colors hover:text-foreground hover:underline underline-offset-4"
                   href={`https://wa.me/${info.whatsapp}`}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  <Phone className="size-4 text-primary shrink-0" aria-hidden="true" />
-
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary transition-transform duration-200 group-hover:scale-105">
+                    <Phone className="size-4" aria-hidden="true" />
+                  </span>
                   <span>{info.phone}</span>
                 </a>
               </li>
 
               {/* Location */}
-              <li className="inline-flex items-center gap-2.5 sm:gap-3 text-muted-foreground">
-                <MapPin className="size-4 text-primary shrink-0" aria-hidden="true" />
-
+              <li className="inline-flex items-center gap-3 text-muted-foreground">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                  <MapPin className="size-4" aria-hidden="true" />
+                </span>
                 <span>{info.location}</span>
               </li>
             </ul>
 
-            {/* Trust & Credibility Signals */}
-            <div className="mt-5 rounded-lg border border-border/80 bg-surface/60 p-3 sm:p-3.5 space-y-1.5">
+            {/* Trust & Credibility Signals (Clean Top Hairline, Zero Nested Box) */}
+            <div className="mt-7 pt-5 border-t border-border/65 space-y-1.5">
               <div className="flex items-center gap-2">
                 <span className="flex size-2 rounded-full bg-primary" aria-hidden="true" />
                 <span className="font-mono text-xs font-semibold text-foreground">
                   {contact.availabilityTitle || "Open for Internship & Full-Time Roles"}
                 </span>
               </div>
-              <p className="text-[11px] sm:text-xs text-muted-foreground leading-normal">
+              <p className="text-xs sm:text-[13px] text-muted-foreground leading-relaxed">
                 {contact.availabilitySubtitle ||
                   "B.Tech CSE at SRMU · Verified DSA & Full-Stack track record · Typical response within 24 hours."}
               </p>
             </div>
           </div>
 
-          {/* Social Links */}
-          <div className="mt-6 sm:mt-8 flex gap-2">
-            {/* GitHub */}
+          {/* Open Borderless Social Links */}
+          <div className="mt-7 sm:mt-8 flex items-center gap-2">
             <a
               href={info.github}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Visit Gopal's GitHub profile"
-              className="flex size-10 sm:size-11 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+              className="flex size-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary/80 hover:text-primary"
             >
-              <Github className="size-4 shrink-0" aria-hidden="true" />
+              <Github className="size-4.5 shrink-0" aria-hidden="true" />
             </a>
 
-            {/* LinkedIn */}
             <a
               href={info.linkedin}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Visit Gopal's LinkedIn profile"
-              className="flex size-10 sm:size-11 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+              className="flex size-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary/80 hover:text-primary"
             >
-              <Linkedin className="size-4 shrink-0" aria-hidden="true" />
+              <Linkedin className="size-4.5 shrink-0" aria-hidden="true" />
             </a>
 
-            {/* LeetCode */}
             <a
               href={info.leetcode}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Visit Gopal's LeetCode profile"
-              className="flex size-10 sm:size-11 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+              className="flex size-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary/80 hover:text-primary"
             >
-              <Code2 className="size-4 shrink-0" aria-hidden="true" />
+              <Code2 className="size-4.5 shrink-0" aria-hidden="true" />
             </a>
           </div>
         </Reveal>

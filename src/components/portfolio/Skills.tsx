@@ -209,20 +209,20 @@ function AnimatedSkillCard({
         data-active={isSelected}
         title={item.name}
         className={cn(
-          "skill-card-aurora group flex h-full w-full items-center gap-3 rounded-xl border p-3 sm:p-3.5 text-left transition-[background-color,border-color,box-shadow] duration-200 cursor-pointer active:scale-[0.97]",
+          "group flex h-full w-full items-center gap-3 border-b px-2.5 py-2.5 sm:px-3 sm:py-3 text-left transition-[background-color,border-color,box-shadow] duration-200 cursor-pointer active:scale-[0.98]",
           "focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2",
           isSelected
-            ? "border-transparent bg-card shadow-soft"
-            : "border-border bg-card hover:bg-surface/80 hover:shadow-xs",
+            ? "rounded-lg border-primary/70 bg-primary/10 dark:bg-primary/14 shadow-2xs"
+            : "rounded-t-lg border-border/75 bg-transparent hover:border-primary/45 hover:bg-surface/75 dark:hover:bg-surface/45",
         )}
         style={{
           backgroundImage:
-            "radial-gradient(220px circle at var(--spot-x, -300px) var(--spot-y, -300px), oklch(0.72 0.15 52 / 0.09), transparent 72%)",
+            "radial-gradient(200px circle at var(--spot-x, -300px) var(--spot-y, -300px), oklch(0.72 0.15 52 / 0.08), transparent 72%)",
         }}
       >
         <span
           className={cn(
-            "flex size-9 sm:size-10 shrink-0 items-center justify-center rounded-lg border border-border/80 bg-surface transition-transform duration-200 group-hover:scale-105",
+            "flex size-8 sm:size-9 shrink-0 items-center justify-center rounded-full bg-surface/85 dark:bg-surface/55 transition-transform duration-200 group-hover:scale-105",
             toneClass,
           )}
         >
@@ -437,7 +437,7 @@ export function Skills() {
   };
 
   return (
-    <Section id="skills" ref={sectionRef} className="py-12 sm:py-16 lg:py-18">
+    <Section id="skills" ref={sectionRef} className="py-10 sm:py-14 lg:py-16">
       {/* ── Ultra-Clean Compact Header + Inline Tabs ── */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
@@ -515,13 +515,13 @@ export function Skills() {
         </div>
       </div>
 
-      {/* ── Compact Animated Bento Card Grid ── */}
+      {/* ── Compact Open Grid (Tightly Grouped, Clear Column Separation) ── */}
       <div
         ref={gridRef}
         role="tabpanel"
         aria-labelledby={activeTabDomId}
         className={cn(
-          "mt-5 sm:mt-6 grid gap-2.5 sm:gap-3.5",
+          "mt-5 grid gap-x-3.5 gap-y-2 sm:gap-x-5 sm:gap-y-2.5",
           getSymmetricGridClasses(visibleCards.length),
         )}
       >
@@ -541,7 +541,7 @@ export function Skills() {
       </div>
 
       {/* ── Minimal Contextual Project Evidence Strip ── */}
-      <div className="mt-4 pt-3.5 border-t border-border/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+      <div className="mt-5 pt-3.5 border-t border-border/55 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-muted-foreground">
           {selectedSkill ? (
             <>
@@ -554,34 +554,43 @@ export function Skills() {
                 type="button"
                 onClick={() => setSelectedSkill(null)}
                 aria-label="Clear selected skill"
-                className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-1.5 py-0.5 text-[10px] text-muted-foreground hover:text-foreground cursor-pointer"
+                className="inline-flex items-center gap-1 font-mono text-[11px] text-primary hover:underline cursor-pointer"
               >
-                <X className="size-2.5" aria-hidden="true" />
+                <X className="size-3" aria-hidden="true" />
                 <span>Reset</span>
               </button>
             </>
           ) : (
-            <span>Tap a card to filter related work:</span>
+            <span>Tap a skill to filter related work:</span>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
           {footerProjects.length > 0 ? (
-            footerProjects.slice(0, 3).map((proj) => (
-              <a
-                key={proj.title}
-                href={proj.liveUrl || proj.githubUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1 font-mono text-[11px] text-foreground transition-colors hover:border-primary/50 hover:text-primary"
-              >
-                <FolderGit2 className="size-3 shrink-0 text-primary" aria-hidden="true" />
-                <span>{proj.title.split("—")[0]?.trim()}</span>
-                <ExternalLink
-                  className="size-2.5 shrink-0 text-muted-foreground"
-                  aria-hidden="true"
-                />
-              </a>
+            footerProjects.slice(0, 3).map((proj, idx) => (
+              <span key={proj.title} className="inline-flex items-center gap-3">
+                {idx > 0 ? (
+                  <span
+                    aria-hidden="true"
+                    className="text-muted-foreground/35 font-mono text-[10px]"
+                  >
+                    &middot;
+                  </span>
+                ) : null}
+                <a
+                  href={proj.liveUrl || proj.githubUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium text-foreground hover:text-primary hover:underline underline-offset-4 transition-colors"
+                >
+                  <FolderGit2 className="size-3 shrink-0 text-primary" aria-hidden="true" />
+                  <span>{proj.title.split("—")[0]?.trim()}</span>
+                  <ExternalLink
+                    className="size-2.5 shrink-0 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                </a>
+              </span>
             ))
           ) : (
             <span className="font-mono text-[11px] text-muted-foreground">

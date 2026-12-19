@@ -1,13 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  Check,
-  CheckCircle2,
-  ChevronDown,
-  Code2,
-  ExternalLink,
-  FolderGit2,
-  Github,
-} from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Check, ChevronDown, Code2, Github } from "lucide-react";
 
 import { usePortfolio } from "@/context/PortfolioContext";
 import { DEFAULT_SECTION_HEADERS, DSA_INFO, PERSONAL_INFO } from "@/data/profile";
@@ -32,23 +24,81 @@ export function DSA() {
   const [viewMode, setViewMode] = useState<ActivityViewMode>("both");
   const [selectedPeriod, setSelectedPeriod] = useState<string>("Current");
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [hoveredInfo, setHoveredInfo] = useState<string | null>(null);
   const [isHeatmapMounted, setIsHeatmapMounted] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const hoverReadoutRef = useRef<HTMLSpanElement>(null);
+
+  const defaultDesktopReadout =
+    selectedPeriod === "Current"
+      ? "Hover any square to inspect daily commit or submission count"
+      : `Showing verified ${selectedPeriod} activity timeline`;
+  const defaultReadoutRef = useRef(defaultDesktopReadout);
+  defaultReadoutRef.current = defaultDesktopReadout;
+
+  useEffect(() => {
+    if (hoverReadoutRef.current) {
+      hoverReadoutRef.current.textContent = defaultDesktopReadout;
+      hoverReadoutRef.current.classList.remove("text-foreground/90");
+    }
+  }, [defaultDesktopReadout]);
+
+  const setHoverReadout = useCallback((text: string | null) => {
+    const el = hoverReadoutRef.current;
+    if (!el) return;
+    if (text) {
+      el.textContent = text;
+      el.classList.add("text-foreground/90");
+    } else {
+      el.textContent = defaultReadoutRef.current;
+      el.classList.remove("text-foreground/90");
+    }
+  }, []);
+
+  const handleGitHubHover = useCallback(
+    (cell: { date: string; count: number } | null) => {
+      setHoverReadout(
+        cell
+          ? `GitHub: ${cell.count} contribution${cell.count === 1 ? "" : "s"} on ${cell.date}`
+          : null,
+      );
+    },
+    [setHoverReadout],
+  );
+
+  const handleLeetCodeHover = useCallback(
+    (cell: { date: string; count: number } | null) => {
+      setHoverReadout(
+        cell
+          ? `LeetCode: ${cell.count} submission${cell.count === 1 ? "" : "s"} on ${cell.date}`
+          : null,
+      );
+    },
+    [setHoverReadout],
+  );
 
   useEffect(() => {
     setIsHeatmapMounted(true);
   }, []);
 
   useEffect(() => {
+    if (!isDropdownOpen) return;
     function handleClickOutside(e: MouseEvent) {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
         setIsDropdownOpen(false);
       }
     }
+    function handleEscape(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setIsDropdownOpen(false);
+      }
+    }
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [isDropdownOpen]);
 
   const {
     total,
@@ -64,7 +114,6 @@ export function DSA() {
     maxStreak: lcMaxStreak,
     totalSubmissions: lcTotalSubmissions,
     submissionCalendar: lcCalendar,
-    recentSubmissions,
     isLive: isLcLive,
     isFetching: isLcFetching,
     refetch: refetchLc,
@@ -79,7 +128,6 @@ export function DSA() {
     topLanguages: ghTopLanguages,
     calendar: ghCalendar,
     submissionCalendar: ghSubmissionCalendar,
-    recentRepos: ghRecentRepos,
     isLive: isGhLive,
     isFetching: isGhFetching,
     refetch: refetchGh,
@@ -223,7 +271,6 @@ export function DSA() {
                 maxStreak={ghMaxStreak}
                 activeDays={ghActiveDays}
                 topLanguages={ghTopLanguages}
-                recentRepos={ghRecentRepos}
                 isLive={isGhLive}
                 isFetching={isGhFetching}
                 onRefresh={() => refetchGh()}
@@ -233,13 +280,13 @@ export function DSA() {
 
           {/* Row 2: Single Unified Activity Heatmap Card */}
           <Reveal delay={60}>
-            <div className="rounded-2xl border border-border bg-card p-4 sm:p-5 text-card-foreground shadow-soft transition-colors hover:border-border-strong space-y-4">
-              {/* Compact Unified Header Controls (single row on >=360px mobile & desktop) */}
-              <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 pb-3 border-b border-border/70">
+            <div className="rounded-2xl border border-border/80 bg-card p-4 sm:p-5 text-card-foreground shadow-xs transition-colors hover:border-border-strong space-y-4">
+              {/* Compact Unified Header Controls: Underline Tabs + Legend + Minimal Year Picker */}
+              <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 border-b border-border/70">
                 <div
                   role="tablist"
                   aria-label="Filter contribution heatmaps"
-                  className="inline-flex items-center rounded-lg border border-border bg-surface/60 p-0.5"
+                  className="inline-flex items-center gap-1"
                 >
                   {(
                     [
@@ -256,9 +303,9 @@ export function DSA() {
                         role="tab"
                         aria-selected={selected}
                         onClick={() => setViewMode(tab.id)}
-                        className={`rounded-md px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-mono transition-colors cursor-pointer whitespace-nowrap ${
+                        className={`relative px-2 sm:px-2.5 pb-2.5 pt-0.5 text-[11px] sm:text-xs font-mono transition-colors cursor-pointer whitespace-nowrap ${
                           selected
-                            ? "bg-primary text-primary-foreground font-semibold shadow-2xs"
+                            ? "text-foreground font-semibold after:absolute after:inset-x-1.5 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary"
                             : "text-muted-foreground hover:text-foreground"
                         }`}
                       >
@@ -268,7 +315,7 @@ export function DSA() {
                   })}
                 </div>
 
-                <div className="flex items-center gap-3 ml-auto">
+                <div className="flex items-center gap-3 ml-auto pb-2">
                   {/* Single Shared Legend */}
                   <div className="hidden sm:flex items-center gap-1 text-[10px] font-mono text-muted-foreground">
                     <span>Less</span>
@@ -285,7 +332,7 @@ export function DSA() {
                     <button
                       type="button"
                       onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                      className="flex items-center gap-1 rounded-lg bg-secondary hover:bg-secondary/80 border border-border px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-mono text-foreground transition-colors cursor-pointer whitespace-nowrap"
+                      className="flex items-center gap-1 rounded-lg bg-transparent hover:bg-secondary/70 border border-border/75 px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-mono text-foreground transition-colors cursor-pointer whitespace-nowrap"
                       aria-haspopup="listbox"
                       aria-expanded={isDropdownOpen}
                       aria-label="Select contribution year"
@@ -316,14 +363,12 @@ export function DSA() {
                             }}
                             className={`flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs font-mono transition-colors text-left cursor-pointer ${
                               selectedPeriod === period
-                                ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-semibold"
+                                ? "bg-primary/12 text-primary font-semibold"
                                 : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                             }`}
                           >
                             <span>{period}</span>
-                            {selectedPeriod === period && (
-                              <Check className="size-3 text-emerald-600 dark:text-emerald-400" />
-                            )}
+                            {selectedPeriod === period && <Check className="size-3 text-primary" />}
                           </button>
                         ))}
                       </div>
@@ -338,10 +383,7 @@ export function DSA() {
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-xs">
                     <div className="flex items-center justify-between gap-2">
                       <div className="inline-flex items-center gap-1.5 font-medium text-foreground">
-                        <Github
-                          className="size-3.5 text-emerald-600 dark:text-emerald-400 shrink-0"
-                          aria-hidden="true"
-                        />
+                        <Github className="size-3.5 text-primary shrink-0" aria-hidden="true" />
                         <span>GitHub</span>
                         <span className="hidden sm:inline text-muted-foreground font-mono">
                           • {ghLabel}
@@ -365,13 +407,7 @@ export function DSA() {
                     ariaLabel={`GitHub activity: ${ghLabel}`}
                     isMounted={isHeatmapMounted}
                     isFetching={isGhFetching}
-                    onHoverChange={(cell) =>
-                      setHoveredInfo(
-                        cell
-                          ? `GitHub: ${cell.count} contribution${cell.count === 1 ? "" : "s"} on ${cell.date}`
-                          : null,
-                      )
-                    }
+                    onHoverChange={handleGitHubHover}
                   />
                 </div>
               )}
@@ -384,10 +420,7 @@ export function DSA() {
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-xs">
                     <div className="flex items-center justify-between gap-2">
                       <div className="inline-flex items-center gap-1.5 font-medium text-foreground">
-                        <Code2
-                          className="size-3.5 text-emerald-600 dark:text-[#00b8a3] shrink-0"
-                          aria-hidden="true"
-                        />
+                        <Code2 className="size-3.5 text-primary shrink-0" aria-hidden="true" />
                         <span>LeetCode</span>
                         <span className="hidden sm:inline text-muted-foreground font-mono">
                           • {lcPeriodStats.label}
@@ -411,69 +444,22 @@ export function DSA() {
                     isMounted={isHeatmapMounted}
                     isFetching={isLcFetching}
                     enable2025LeetCodeFallback
-                    onHoverChange={(cell) =>
-                      setHoveredInfo(
-                        cell
-                          ? `LeetCode: ${cell.count} submission${cell.count === 1 ? "" : "s"} on ${cell.date}`
-                          : null,
-                      )
-                    }
+                    onHoverChange={handleLeetCodeHover}
                   />
-
-                  {/* Compact Single-Line Recent Java Solutions Strip */}
-                  {recentSubmissions && recentSubmissions.length > 0 && (
-                    <div className="pt-2 flex flex-wrap items-center gap-1.5">
-                      <span className="text-[11px] font-mono text-muted-foreground mr-1">
-                        Recent {dsa.language || "Java"}:
-                      </span>
-                      {recentSubmissions.map((sub, idx) => (
-                        <a
-                          key={idx}
-                          href={`https://leetcode.com/problems/${sub.titleSlug}/`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-surface/80 dark:bg-secondary/35 border border-border/70 px-2 py-1 text-[11px] text-foreground hover:border-emerald-500/40 hover:text-primary transition-colors"
-                        >
-                          <CheckCircle2
-                            className="size-3 text-emerald-500 shrink-0"
-                            aria-hidden="true"
-                          />
-                          <span className="font-medium truncate max-w-[155px]">{sub.title}</span>
-                          <span className="text-[10px] font-mono text-muted-foreground">
-                            {sub.difficulty || "Easy"}
-                          </span>
-                        </a>
-                      ))}
-                    </div>
-                  )}
                 </div>
               )}
 
-              {/* Subtle Bottom Hover Readout */}
+              {/* Subtle Bottom Hover Readout (Zero Re-Render Direct DOM Ref) */}
               <div className="pt-2.5 border-t border-border/60 flex items-center justify-between gap-2 text-[11px] font-mono text-muted-foreground">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="inline-block size-1.5 rounded-full bg-emerald-500 shrink-0" />
-                  {hoveredInfo ? (
-                    <span className="truncate">{hoveredInfo}</span>
-                  ) : selectedPeriod === "Current" ? (
-                    <>
-                      <span className="hidden sm:inline">
-                        Hover any square to inspect daily commit or submission count
-                      </span>
-                      <span className="sm:hidden whitespace-nowrap">
-                        Tap a square for daily details
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <span className="hidden sm:inline">
-                        Showing verified {selectedPeriod} activity timeline
-                      </span>
-                      <span className="sm:hidden whitespace-nowrap">
-                        {selectedPeriod} verified activity
-                      </span>
-                    </>
-                  )}
+                <div className="min-w-0">
+                  <span ref={hoverReadoutRef} className="hidden sm:inline truncate">
+                    {defaultDesktopReadout}
+                  </span>
+                  <span className="sm:hidden whitespace-nowrap">
+                    {selectedPeriod === "Current"
+                      ? "Tap a square for daily details"
+                      : `${selectedPeriod} verified activity`}
+                  </span>
                 </div>
                 <div className="flex sm:hidden items-center gap-1 shrink-0">
                   <span>Less</span>
@@ -486,41 +472,12 @@ export function DSA() {
             </div>
           </Reveal>
 
-          {/* Compact Action Footer */}
-          <div className="pt-1 flex flex-col sm:flex-row flex-wrap items-center justify-between gap-2.5">
-            <div className="flex flex-col sm:flex-row w-full sm:w-auto items-center gap-2.5">
-              <a
-                href={info.leetcode || PERSONAL_INFO.leetcode}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2 text-xs sm:text-sm font-semibold text-primary-foreground shadow-soft transition-opacity hover:opacity-90 active:scale-[0.98]"
-              >
-                <span>LeetCode (@{leetCodeUser})</span>
-                <ExternalLink className="size-3.5 shrink-0" />
-              </a>
-
-              <a
-                href={info.github || PERSONAL_INFO.github}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-border-strong bg-card px-4 py-2 text-xs sm:text-sm font-medium text-foreground transition-colors hover:bg-secondary active:scale-[0.98]"
-              >
-                <Github className="size-3.5 shrink-0 text-emerald-500" />
-                <span>GitHub (@{gitHubUser})</span>
-              </a>
-            </div>
-
-            <a
-              href={dsa.repoUrl || DSA_INFO.repoUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-mono text-muted-foreground hover:text-primary transition-colors"
-            >
-              <FolderGit2 className="size-3.5 shrink-0" />
-              <span>Java Solutions Repository</span>
-              <ExternalLink className="size-3 shrink-0" />
-            </a>
-          </div>
+          {/* Quiet Sync Caption */}
+          <p className="text-center sm:text-left pt-1 font-mono text-[10.5px] sm:text-xs text-muted-foreground/80">
+            {isLcLive || isGhLive
+              ? "Synced live from LeetCode & GitHub"
+              : "Latest verified coding snapshot"}
+          </p>
         </div>
       </div>
     </Section>

@@ -30,35 +30,17 @@ import {
   resolveGallerySeoCaption,
   resolveRawGalleryPosterUrl,
 } from "@/lib/gallery-seo";
-import { canHoverFinePointer, prefersReducedMotion } from "@/lib/motion";
+import { prefersReducedMotion } from "@/lib/motion";
 import { scrollToId } from "@/lib/scroll";
 import { cn } from "@/lib/utils";
 import { Reveal } from "./Reveal";
 import { Section, SectionHeading } from "./Section";
 
 const MAX_DESKTOP_GRID_INITIAL = 6;
-const IDLE_SPOTLIGHT_POS = "-320px";
 
-const SPOTLIGHT_BG_STYLE = {
-  backgroundImage:
-    "radial-gradient(280px circle at var(--spot-x, -320px) var(--spot-y, -320px), oklch(0.72 0.15 52 / 0.08), transparent 72%)",
-} as const;
-
-function handleSpotlightMove(e: React.PointerEvent<HTMLElement>) {
-  if (!canHoverFinePointer()) return;
-  const rect = e.currentTarget.getBoundingClientRect();
-  e.currentTarget.style.setProperty("--spot-x", `${(e.clientX - rect.left).toFixed(1)}px`);
-  e.currentTarget.style.setProperty("--spot-y", `${(e.clientY - rect.top).toFixed(1)}px`);
-}
-
-function resetSpotlight(e: React.PointerEvent<HTMLElement>) {
-  e.currentTarget.style.setProperty("--spot-x", IDLE_SPOTLIGHT_POS);
-  e.currentTarget.style.setProperty("--spot-y", IDLE_SPOTLIGHT_POS);
-}
-
-/** Keeps desktop 2-col and 3-col bento rows balanced with zero orphan empty columns. */
+/** Keeps desktop 2-col and 3-col bento rows balanced with zero orphan empty slots or giant stretched images. */
 function getGalleryBentoSpanClass(index: number, total: number): string {
-  if (total === 1) return "md:col-span-2 lg:col-span-6 lg:max-w-2xl lg:mx-auto lg:w-full";
+  if (total === 1) return "md:col-span-2 lg:col-span-3";
   if (total === 2 || total === 4) return "md:col-span-1 lg:col-span-3";
 
   const remainder = total % 3;
@@ -190,7 +172,7 @@ function GalleryMediaScrim({ item }: { item: AcademicMediaItem }) {
           </div>
         </>
       ) : (
-        <div className="pointer-events-none absolute bottom-3 right-3 z-10 hidden sm:flex opacity-0 translate-y-1 transition-all duration-200 group-hover/card:opacity-100 group-hover/card:translate-y-0">
+        <div className="pointer-events-none absolute bottom-3 right-3 z-10 hidden sm:flex opacity-0 translate-y-1 transition-[opacity,transform] duration-200 group-hover/card:opacity-100 group-hover/card:translate-y-0">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-black/70 backdrop-blur-md px-3 py-1 font-mono text-[11px] font-medium text-white border border-white/20 shadow-sm">
             <Maximize2 className="size-3 text-primary" aria-hidden="true" />
             <span>Inspect</span>
@@ -213,35 +195,41 @@ function GallerySpotlightCard({
 }) {
   return (
     <Reveal>
-      <article
-        onPointerMove={handleSpotlightMove}
-        onPointerLeave={resetSpotlight}
-        style={SPOTLIGHT_BG_STYLE}
-        className="gallery-card-interactive group/card relative hidden md:grid md:grid-cols-12 overflow-hidden rounded-2xl border border-border bg-card shadow-xs hover:border-primary/45 hover:shadow-soft transition-[border-color,box-shadow] duration-200 before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:z-20 before:h-px before:bg-gradient-to-r before:from-transparent before:via-primary/50 before:to-transparent"
-      >
-        <figure className="relative md:col-span-7 aspect-[16/10] md:min-h-[360px] w-full overflow-hidden bg-surface">
+      <article className="gallery-card-interactive group/card relative hidden md:grid md:grid-cols-12 md:gap-6 lg:gap-8 items-stretch rounded-2xl">
+        <figure className="relative md:col-span-7 aspect-[16/10] max-h-[380px] w-full overflow-hidden rounded-2xl border border-border/75 bg-surface shadow-soft transition-[border-color,box-shadow] duration-200 group-hover/card:border-primary/45">
           <GalleryMediaVisual item={item} ownerName={ownerName} priority />
           <GalleryMediaScrim item={item} />
           <figcaption className="sr-only">{resolveGallerySeoCaption(item, ownerName)}</figcaption>
         </figure>
 
-        <div className="md:col-span-5 p-6 lg:p-8 flex flex-col justify-between gap-5">
-          <div className="space-y-3.5">
-            <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-muted-foreground">
-              <span className="inline-flex items-center rounded-full border border-primary/30 bg-primary/12 px-2.5 py-0.5 text-[10px] font-semibold text-primary">
-                Spotlight
+        <div className="md:col-span-5 flex flex-col justify-between gap-4 border-y border-border/70 py-4 lg:py-5">
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[10.5px] text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5 font-semibold uppercase tracking-wider text-primary">
+                <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
+                <span>Spotlight</span>
               </span>
               {item.category ? (
-                <span className="inline-flex items-center gap-1 rounded-md border border-border/80 bg-surface px-2.5 py-0.5 text-foreground/85 font-medium">
-                  <Tag className="size-3 text-primary" aria-hidden="true" />
-                  <span>{item.category}</span>
-                </span>
+                <>
+                  <span aria-hidden="true" className="opacity-40">
+                    &middot;
+                  </span>
+                  <span className="inline-flex items-center gap-1 font-medium text-foreground/85">
+                    <Tag className="size-3 text-primary" aria-hidden="true" />
+                    <span>{item.category}</span>
+                  </span>
+                </>
               ) : null}
               {item.date ? (
-                <span className="inline-flex items-center gap-1 rounded-md border border-border bg-secondary px-2.5 py-0.5">
-                  <Calendar className="size-3 text-primary" aria-hidden="true" />
-                  <span>{item.date}</span>
-                </span>
+                <>
+                  <span aria-hidden="true" className="opacity-40">
+                    &middot;
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <Calendar className="size-3 text-primary" aria-hidden="true" />
+                    <span>{item.date}</span>
+                  </span>
+                </>
               ) : null}
             </div>
 
@@ -255,13 +243,13 @@ function GallerySpotlightCard({
               </button>
             </h3>
 
-            <p className="text-sm leading-relaxed text-muted-foreground">
+            <p className="text-sm leading-relaxed text-muted-foreground line-clamp-5">
               {item.caption || "Academic milestone and university memory."}
             </p>
           </div>
 
-          <div className="pt-4 border-t border-border/70 flex items-center justify-between text-sm font-medium text-primary">
-            <span className="inline-flex items-center gap-2">
+          <div className="flex items-center justify-between pt-2 text-xs sm:text-sm font-medium text-primary">
+            <span className="inline-flex items-center gap-2 group-hover/card:underline underline-offset-4">
               {item.type === "video" ? (
                 <>
                   <Play className="size-4 fill-current" aria-hidden="true" />
@@ -269,7 +257,7 @@ function GallerySpotlightCard({
                 </>
               ) : (
                 <>
-                  <Maximize2 className="size-4" aria-hidden="true" />
+                  <Maximize2 className="size-3.5" aria-hidden="true" />
                   <span>Inspect Photo &amp; Story</span>
                 </>
               )}
@@ -285,62 +273,82 @@ function GallerySpotlightCard({
   );
 }
 
-/* ─────────────── Editorial Bento Gallery Card (Grid & Mobile Carousel) ─────────────── */
+/* ─────────────── Editorial Bento Gallery Card (Framed Photo, Crisp Baseline Text) ─────────────── */
 function GalleryCardItem({
   item,
   ownerName,
   priority = false,
+  isWideOrphan = false,
   onSelect,
 }: {
   item: AcademicMediaItem;
   ownerName: string;
   priority?: boolean;
+  isWideOrphan?: boolean;
   onSelect: () => void;
 }) {
   return (
     <article
-      onPointerMove={handleSpotlightMove}
-      onPointerLeave={resetSpotlight}
-      style={SPOTLIGHT_BG_STYLE}
-      className="gallery-card-interactive group/card gallery-snap-card relative flex h-full w-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-xs hover:border-primary/45 hover:shadow-soft transition-[border-color,box-shadow] duration-200 before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:z-20 before:h-px before:bg-gradient-to-r before:from-transparent before:via-primary/40 before:to-transparent"
+      className={cn(
+        "gallery-card-interactive group/card gallery-snap-card relative flex h-full w-full flex-col rounded-2xl border-b border-border/70 pb-3.5 transition-colors duration-200 hover:border-primary/60",
+        isWideOrphan && "lg:grid lg:grid-cols-12 lg:gap-7 lg:items-stretch lg:pb-0 lg:border-b-0",
+      )}
     >
-      {/* Clean unobstructed 4:3 visual viewport */}
-      <figure className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-surface">
+      {/* Crisp framed visual viewport (aspect capped on wide orphan so photos never stretch tall) */}
+      <figure
+        className={cn(
+          "gallery-snap-media relative w-full shrink-0 overflow-hidden rounded-2xl border border-border/70 bg-surface shadow-xs transition-[border-color,box-shadow] duration-200 group-hover/card:border-primary/45 group-hover/card:shadow-soft",
+          isWideOrphan
+            ? "aspect-[4/3] lg:col-span-7 lg:aspect-[16/9] lg:max-h-[300px]"
+            : "aspect-[4/3]",
+        )}
+      >
         <GalleryMediaVisual item={item} ownerName={ownerName} priority={priority} />
         <GalleryMediaScrim item={item} />
         <figcaption className="sr-only">{resolveGallerySeoCaption(item, ownerName)}</figcaption>
       </figure>
 
-      {/* Editorial Body */}
-      <div className="flex flex-1 flex-col gap-3 p-5 sm:p-6">
-        <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-muted-foreground">
-          <span className="inline-flex items-center gap-1 font-medium text-primary truncate">
-            <Tag className="size-3 shrink-0" aria-hidden="true" />
-            <span className="truncate">{item.category || "Moment"}</span>
-          </span>
-          {item.date ? (
-            <span className="rounded-md bg-secondary px-2 py-0.5 text-[11px] text-muted-foreground shrink-0">
-              {item.date}
+      {/* Open Editorial Body with crisp bottom baseline alignment */}
+      <div
+        className={cn(
+          "flex flex-1 flex-col gap-1.5 pt-3",
+          isWideOrphan &&
+            "lg:col-span-5 lg:justify-between lg:border-y lg:border-border/70 lg:py-4 lg:pt-4",
+        )}
+      >
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2 font-mono text-[10.5px] text-muted-foreground">
+            <span className="inline-flex items-center gap-1 font-semibold uppercase tracking-wider text-primary truncate">
+              <Tag className="size-3 shrink-0" aria-hidden="true" />
+              <span className="truncate">{item.category || "Moment"}</span>
             </span>
-          ) : null}
+            {item.date ? (
+              <span className="text-[11px] text-muted-foreground shrink-0">{item.date}</span>
+            ) : null}
+          </div>
+
+          <h3 className="font-display text-base sm:text-[17px] font-semibold text-foreground leading-snug line-clamp-2 group-hover/card:text-primary transition-colors">
+            <button
+              type="button"
+              onClick={onSelect}
+              className="gallery-card-trigger text-left cursor-pointer"
+            >
+              {item.title}
+            </button>
+          </h3>
+
+          <p
+            className={cn(
+              "text-xs sm:text-[13px] leading-relaxed text-muted-foreground",
+              isWideOrphan ? "line-clamp-4" : "line-clamp-2",
+            )}
+          >
+            {item.caption || "Academic milestone and university memory."}
+          </p>
         </div>
 
-        <h3 className="font-display text-base sm:text-lg font-semibold text-foreground leading-snug group-hover/card:text-primary transition-colors">
-          <button
-            type="button"
-            onClick={onSelect}
-            className="gallery-card-trigger text-left cursor-pointer"
-          >
-            {item.title}
-          </button>
-        </h3>
-
-        <p className="text-xs sm:text-sm leading-relaxed text-muted-foreground line-clamp-3">
-          {item.caption || "Academic milestone and university memory."}
-        </p>
-
-        <div className="mt-auto pt-3 border-t border-border/65 flex items-center justify-between text-xs font-medium text-primary">
-          <span className="inline-flex items-center gap-1.5">
+        <div className="mt-auto pt-2.5 flex items-center justify-between text-xs font-medium text-primary">
+          <span className="inline-flex items-center gap-1.5 group-hover/card:underline underline-offset-4">
             {item.type === "video" ? (
               <>
                 <Play className="size-3.5 fill-current" aria-hidden="true" />
@@ -348,7 +356,7 @@ function GalleryCardItem({
               </>
             ) : (
               <>
-                <Maximize2 className="size-3.5" aria-hidden="true" />
+                <Maximize2 className="size-3" aria-hidden="true" />
                 <span>Read Full Story</span>
               </>
             )}
@@ -572,7 +580,7 @@ function MobileGalleryCarousel({
             >
               <span
                 className={cn(
-                  "h-2 rounded-full transition-all duration-200",
+                  "h-2 rounded-full transition-[width,background-color] duration-200",
                   isCurrent ? "w-6 bg-primary" : "w-2 bg-border-strong",
                 )}
               />
@@ -839,7 +847,7 @@ function GalleryModalContent({
                     aria-label={`View moment ${idx + 1}: ${thumb.title}`}
                     onClick={() => onSelect(thumb)}
                     className={cn(
-                      "relative h-10 w-14 sm:h-11 sm:w-16 shrink-0 overflow-hidden rounded-lg border transition-all duration-200 cursor-pointer",
+                      "relative h-10 w-14 sm:h-11 sm:w-16 shrink-0 overflow-hidden rounded-lg border transition-[opacity,border-color,box-shadow] duration-200 cursor-pointer",
                       isCurrent
                         ? "border-primary ring-2 ring-primary/45 opacity-100"
                         : "border-white/15 opacity-50 hover:opacity-85",
@@ -1073,103 +1081,111 @@ export function AcademicGallery() {
         description={galleryHeader.description}
       />
 
-      <div className="mt-8 sm:mt-10 space-y-6 sm:space-y-8">
+      <div className="mt-6 sm:mt-7 space-y-5 sm:space-y-6">
         {/* Category Filter Strip */}
-        <div
-          role="tablist"
-          aria-label="Filter gallery media"
-          className="skills-edge-mask flex items-center gap-2 overflow-x-auto flex-nowrap sm:flex-wrap pb-2 pt-0.5 sm:pb-0 touch-pan-x [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden -mx-4 px-4 sm:mx-0 sm:px-0"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={selectedCategory === "all"}
-            onClick={() => {
-              setSelectedCategory("all");
-              setShowAllDesktop(false);
-            }}
-            className={cn(
-              "inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer shrink-0 whitespace-nowrap",
-              selectedCategory === "all"
-                ? "bg-primary text-primary-foreground shadow-sm"
-                : "bg-card border border-border text-muted-foreground hover:text-foreground hover:bg-secondary",
-            )}
+        <div className="border-b border-border/80">
+          <div
+            role="tablist"
+            aria-label="Filter gallery media"
+            className="skills-edge-mask flex items-center gap-1 overflow-x-auto flex-nowrap sm:flex-wrap pb-0.5 pt-0.5 touch-pan-x [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden -mx-4 px-4 sm:mx-0 sm:px-0"
           >
-            <Layers className="size-3.5" aria-hidden="true" />
-            <span>All Media ({galleryItems.length})</span>
-          </button>
-
-          {galleryItems.some((i) => i.type === "image") ? (
             <button
               type="button"
               role="tab"
-              aria-selected={selectedCategory === "photos"}
+              aria-selected={selectedCategory === "all"}
               onClick={() => {
-                setSelectedCategory("photos");
+                setSelectedCategory("all");
                 setShowAllDesktop(false);
               }}
               className={cn(
-                "inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer shrink-0 whitespace-nowrap",
-                selectedCategory === "photos"
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "bg-card border border-border text-muted-foreground hover:text-foreground hover:bg-secondary",
+                "relative inline-flex min-h-9 items-center gap-1.5 px-3 py-1.5 font-mono text-xs transition-colors cursor-pointer shrink-0 whitespace-nowrap",
+                selectedCategory === "all"
+                  ? "text-foreground font-semibold after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary"
+                  : "text-muted-foreground hover:text-foreground",
               )}
             >
-              <Camera className="size-3.5" aria-hidden="true" />
-              <span>Photos ({galleryItems.filter((i) => i.type === "image").length})</span>
+              <Layers className="size-3.5 text-primary/80" aria-hidden="true" />
+              <span>All Media</span>
+              <span className="text-[10px] text-muted-foreground/75">{galleryItems.length}</span>
             </button>
-          ) : null}
 
-          {galleryItems.some((i) => i.type === "video") ? (
-            <button
-              type="button"
-              role="tab"
-              aria-selected={selectedCategory === "videos"}
-              onClick={() => {
-                setSelectedCategory("videos");
-                setShowAllDesktop(false);
-              }}
-              className={cn(
-                "inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer shrink-0 whitespace-nowrap",
-                selectedCategory === "videos"
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "bg-card border border-border text-muted-foreground hover:text-foreground hover:bg-secondary",
-              )}
-            >
-              <Video className="size-3.5" aria-hidden="true" />
-              <span>Videos ({galleryItems.filter((i) => i.type === "video").length})</span>
-            </button>
-          ) : null}
-
-          {categories.map((cat) => {
-            const count = galleryItems.filter(
-              (i) => i.category?.toLowerCase() === cat.toLowerCase(),
-            ).length;
-            const active = selectedCategory === cat.toLowerCase();
-            return (
+            {galleryItems.some((i) => i.type === "image") ? (
               <button
-                key={cat}
                 type="button"
                 role="tab"
-                aria-selected={active}
+                aria-selected={selectedCategory === "photos"}
                 onClick={() => {
-                  setSelectedCategory(cat.toLowerCase());
+                  setSelectedCategory("photos");
                   setShowAllDesktop(false);
                 }}
                 className={cn(
-                  "inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer shrink-0 whitespace-nowrap",
-                  active
-                    ? "bg-primary text-primary-foreground shadow-sm"
-                    : "bg-card border border-border text-muted-foreground hover:text-foreground hover:bg-secondary",
+                  "relative inline-flex min-h-9 items-center gap-1.5 px-3 py-1.5 font-mono text-xs transition-colors cursor-pointer shrink-0 whitespace-nowrap",
+                  selectedCategory === "photos"
+                    ? "text-foreground font-semibold after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary"
+                    : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                <Tag className="size-3" aria-hidden="true" />
-                <span>
-                  {cat} ({count})
+                <Camera className="size-3.5 text-primary/80" aria-hidden="true" />
+                <span>Photos</span>
+                <span className="text-[10px] text-muted-foreground/75">
+                  {galleryItems.filter((i) => i.type === "image").length}
                 </span>
               </button>
-            );
-          })}
+            ) : null}
+
+            {galleryItems.some((i) => i.type === "video") ? (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={selectedCategory === "videos"}
+                onClick={() => {
+                  setSelectedCategory("videos");
+                  setShowAllDesktop(false);
+                }}
+                className={cn(
+                  "relative inline-flex min-h-9 items-center gap-1.5 px-3 py-1.5 font-mono text-xs transition-colors cursor-pointer shrink-0 whitespace-nowrap",
+                  selectedCategory === "videos"
+                    ? "text-foreground font-semibold after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <Video className="size-3.5 text-primary/80" aria-hidden="true" />
+                <span>Videos</span>
+                <span className="text-[10px] text-muted-foreground/75">
+                  {galleryItems.filter((i) => i.type === "video").length}
+                </span>
+              </button>
+            ) : null}
+
+            {categories.map((cat) => {
+              const count = galleryItems.filter(
+                (i) => i.category?.toLowerCase() === cat.toLowerCase(),
+              ).length;
+              const active = selectedCategory === cat.toLowerCase();
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => {
+                    setSelectedCategory(cat.toLowerCase());
+                    setShowAllDesktop(false);
+                  }}
+                  className={cn(
+                    "relative inline-flex min-h-9 items-center gap-1.5 px-3 py-1.5 font-mono text-xs transition-colors cursor-pointer shrink-0 whitespace-nowrap",
+                    active
+                      ? "text-foreground font-semibold after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <Tag className="size-3 text-primary/80" aria-hidden="true" />
+                  <span>{cat}</span>
+                  <span className="text-[10px] text-muted-foreground/75">{count}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Mobile (< 768px): Native CSS Scroll-Snap Carousel */}
@@ -1179,8 +1195,8 @@ export function AcademicGallery() {
           onSelectItem={(item) => setActiveItem(item)}
         />
 
-        {/* Desktop & Tablet (768px+): Curated Spotlight Hero + Balanced Editorial Bento Grid */}
-        <div className="hidden md:block space-y-6">
+        {/* Desktop & Tablet (768px+): Curated Spotlight Hero + Open Editorial Grid */}
+        <div className="hidden md:block space-y-7 lg:space-y-8">
           {spotlightItem ? (
             <GallerySpotlightCard
               item={spotlightItem}
@@ -1190,24 +1206,31 @@ export function AcademicGallery() {
           ) : null}
 
           {visibleDesktopGridItems.length > 0 ? (
-            <div className="grid gap-5 lg:gap-6 md:grid-cols-2 lg:grid-cols-6 items-stretch">
-              {visibleDesktopGridItems.map((item, idx) => (
-                <Reveal
-                  key={item.id || `${item.title}-${idx}`}
-                  delay={Math.min(idx, 5) * 45}
-                  className={cn(
-                    "h-full",
-                    getGalleryBentoSpanClass(idx, visibleDesktopGridItems.length),
-                  )}
-                >
-                  <GalleryCardItem
-                    item={item}
-                    ownerName={ownerName}
-                    priority={idx < 3}
-                    onSelect={() => setActiveItem(item)}
-                  />
-                </Reveal>
-              ))}
+            <div className="grid gap-x-5 lg:gap-x-6 gap-y-6 lg:gap-y-7 md:grid-cols-2 lg:grid-cols-6 items-stretch">
+              {visibleDesktopGridItems.map((item, idx) => {
+                const isWideOrphan =
+                  visibleDesktopGridItems.length > 1 &&
+                  visibleDesktopGridItems.length % 3 === 1 &&
+                  idx === visibleDesktopGridItems.length - 1;
+                return (
+                  <Reveal
+                    key={item.id || `${item.title}-${idx}`}
+                    delay={Math.min(idx, 5) * 45}
+                    className={cn(
+                      "h-full",
+                      getGalleryBentoSpanClass(idx, visibleDesktopGridItems.length),
+                    )}
+                  >
+                    <GalleryCardItem
+                      item={item}
+                      ownerName={ownerName}
+                      priority={idx < 3}
+                      isWideOrphan={isWideOrphan}
+                      onSelect={() => setActiveItem(item)}
+                    />
+                  </Reveal>
+                );
+              })}
             </div>
           ) : null}
 

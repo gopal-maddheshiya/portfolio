@@ -986,6 +986,24 @@
     scroll-behavior: smooth;
   }
 
+  @keyframes gallery-stage-fade-in {
+    from {
+      opacity: 0;
+      transform: scale(0.988);
+    }
+
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .gallery-stage-fade {
+      animation: gallery-stage-fade-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+  }
+
   .gallery-card-interactive .gallery-card-trigger::after {
     content: "";
     position: absolute;
@@ -1009,7 +1027,7 @@
       container-type: scroll-state;
     }
 
-    .gallery-snap-card {
+    .gallery-snap-media {
       transition:
         border-color 0.3s ease,
         box-shadow 0.3s ease,
@@ -1018,8 +1036,8 @@
 
     @media (prefers-reduced-motion: no-preference) {
       @container scroll-state(snapped: x) {
-        .gallery-snap-card {
-          border-color: color-mix(in oklch, var(--color-primary) 42%, var(--color-border));
+        .gallery-snap-media {
+          border-color: color-mix(in oklch, var(--color-primary) 45%, var(--color-border));
           box-shadow: var(--shadow-soft-value);
         }
       }
@@ -1031,7 +1049,7 @@
       scroll-behavior: auto;
     }
 
-    .gallery-snap-card {
+    .gallery-snap-media {
       transition: none !important;
       scale: 1 !important;
     }
@@ -1061,8 +1079,17 @@
   .portrait-badge-right-entrance,
   .animate-ping,
   .animate-pulse,
+  .animate-bounce,
+  .animate-float-slow,
   .animate-ambient-glow,
-  .animate-mouse-wheel {
+  .animate-mouse-wheel,
+  .aurora-badge-wrapper,
+  .aurora-badge-wrapper::after,
+  .cutout-blob-floating,
+  .cutout-orbit-clockwise,
+  .cutout-orbit-counter,
+  .cutout-shimmer,
+  .gallery-stage-fade {
     opacity: 1 !important;
     transform: none !important;
     clip-path: none !important;

@@ -20,27 +20,10 @@ import { Reveal } from "./Reveal";
 import { Section, SectionHeading } from "./Section";
 
 const MAX_VISIBLE_INITIAL = 6;
-const MAX_CARD_SKILLS = 4;
+const MAX_ROW_SKILLS = 4;
 
 function isPdfDocument(url: string): boolean {
   return /\.pdf($|[?#])/i.test(url);
-}
-
-/** Keeps 2-col tablet and 3-col desktop grids balanced with zero orphan empty slots. */
-function getCertCardSpanClass(index: number, total: number): string {
-  const smSpan = total % 2 === 1 && index === total - 1 ? "sm:col-span-2" : "";
-
-  if (total === 1) return `${smSpan} lg:col-span-6 lg:max-w-xl lg:mx-auto lg:w-full`;
-  if (total === 2 || total === 4) return `${smSpan} lg:col-span-3`;
-
-  const remainder = total % 3;
-  if (remainder === 2 && index >= total - 2) {
-    return "sm:col-span-1 lg:col-span-3";
-  }
-  if (remainder === 1 && index === total - 1) {
-    return `${smSpan} lg:col-span-6`;
-  }
-  return `${smSpan} lg:col-span-2`;
 }
 
 function CertificationPreviewDialog({
@@ -134,21 +117,14 @@ function CertificationPreviewDialog({
               )
             ) : null}
 
-            <div className="rounded-xl border border-border/80 bg-surface/50 p-3.5 space-y-2">
+            <div className="pt-3 border-t border-border/65 space-y-2.5">
               <p className="text-xs sm:text-sm leading-relaxed text-muted-foreground">
                 {certification.detail}
               </p>
               {certification.skills?.length > 0 ? (
-                <ul className="flex flex-wrap gap-1.5 pt-1">
-                  {certification.skills.map((skill) => (
-                    <li
-                      key={skill}
-                      className="rounded-md border border-border bg-card px-2 py-0.5 font-mono text-[11px] text-muted-foreground"
-                    >
-                      {skill}
-                    </li>
-                  ))}
-                </ul>
+                <p className="font-mono text-[11.5px] text-muted-foreground/90">
+                  {certification.skills.join(" · ")}
+                </p>
               ) : null}
             </div>
           </div>
@@ -241,176 +217,194 @@ export function Certifications() {
         description={certHeader.description}
       />
 
-      {/* Category Filter Strip (shown when 2+ categories or > 3 certificates exist) */}
+      {/* Underline Category Filter Strip (matches Skills & Projects) */}
       {(categories.length >= 2 || certifications.length > 3) && (
-        <div className="skills-edge-mask mt-6 sm:mt-8 overflow-x-auto sm:overflow-visible py-0.5 touch-pan-x [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <div
-            role="tablist"
-            aria-label="Filter certificates by category"
-            className="inline-flex min-w-max sm:min-w-0 sm:flex sm:flex-wrap items-center gap-2 pb-1.5 sm:pb-0 pr-8 sm:pr-0"
-          >
-            <button
-              ref={(el) => {
-                tabRefs.current[0] = el;
-              }}
-              type="button"
-              role="tab"
-              aria-selected={selectedCategory === "all"}
-              onClick={() => handleSelectCategory("all", 0)}
-              className={cn(
-                "inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer shrink-0 whitespace-nowrap",
-                selectedCategory === "all"
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "bg-card border border-border text-muted-foreground hover:text-foreground hover:bg-secondary",
-              )}
+        <div className="mt-5 sm:mt-6 border-b border-border/80">
+          <div className="skills-edge-mask overflow-x-auto py-0.5 touch-pan-x [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div
+              role="tablist"
+              aria-label="Filter certificates by category"
+              className="inline-flex min-w-max items-center gap-1 pr-6 md:pr-0"
             >
-              <span>All Credentials ({certifications.length})</span>
-            </button>
+              <button
+                ref={(el) => {
+                  tabRefs.current[0] = el;
+                }}
+                type="button"
+                role="tab"
+                aria-selected={selectedCategory === "all"}
+                onClick={() => handleSelectCategory("all", 0)}
+                className={cn(
+                  "relative inline-flex min-h-9 items-center gap-1.5 px-3 py-1.5 font-mono text-xs transition-colors cursor-pointer shrink-0 whitespace-nowrap",
+                  selectedCategory === "all"
+                    ? "text-foreground font-semibold after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <span>All Credentials</span>
+                <span className="text-[10px] text-muted-foreground/75">
+                  {certifications.length}
+                </span>
+              </button>
 
-            {categories.map((cat, idx) => {
-              const tabIndex = idx + 1;
-              const count = certifications.filter(
-                (c) => (c.category?.trim() || "").toLowerCase() === cat.toLowerCase(),
-              ).length;
-              const active = selectedCategory.toLowerCase() === cat.toLowerCase();
-              return (
-                <button
-                  key={cat}
-                  ref={(el) => {
-                    tabRefs.current[tabIndex] = el;
-                  }}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => handleSelectCategory(cat, tabIndex)}
-                  className={cn(
-                    "inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer shrink-0 whitespace-nowrap",
-                    active
-                      ? "bg-primary text-primary-foreground shadow-sm"
-                      : "bg-card border border-border text-muted-foreground hover:text-foreground hover:bg-secondary",
-                  )}
-                >
-                  <span>
-                    {cat} ({count})
-                  </span>
-                </button>
-              );
-            })}
+              {categories.map((cat, idx) => {
+                const tabIndex = idx + 1;
+                const count = certifications.filter(
+                  (c) => (c.category?.trim() || "").toLowerCase() === cat.toLowerCase(),
+                ).length;
+                const active = selectedCategory.toLowerCase() === cat.toLowerCase();
+                return (
+                  <button
+                    key={cat}
+                    ref={(el) => {
+                      tabRefs.current[tabIndex] = el;
+                    }}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => handleSelectCategory(cat, tabIndex)}
+                    className={cn(
+                      "relative inline-flex min-h-9 items-center gap-1.5 px-3 py-1.5 font-mono text-xs transition-colors cursor-pointer shrink-0 whitespace-nowrap",
+                      active
+                        ? "text-foreground font-semibold after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    <span>{cat}</span>
+                    <span className="text-[10px] text-muted-foreground/75">{count}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       )}
 
-      {/* Certifications Grid */}
-      <div className="mt-6 sm:mt-8 grid gap-4 sm:gap-5 sm:grid-cols-2 lg:grid-cols-6">
+      {/* Clean Single-Column Credential Ledger (Calm, Aligned, Zero Clutter) */}
+      <ul className="mt-5 divide-y divide-border/70 border-y border-border/70">
         {visibleCerts.map((cert, index) => {
           const skills = cert.skills || [];
-          const displayedSkills = skills.slice(0, MAX_CARD_SKILLS);
-          const overflowCount = Math.max(0, skills.length - MAX_CARD_SKILLS);
+          const displayedSkills = skills.slice(0, MAX_ROW_SKILLS);
+          const overflowCount = Math.max(0, skills.length - MAX_ROW_SKILLS);
 
           return (
-            <Reveal
-              key={`${cert.title}-${cert.period}-${index}`}
-              delay={Math.min(index, 5) * 50}
-              className={cn(
-                "relative overflow-hidden rounded-2xl border bg-card p-5 sm:p-6 shadow-xs flex flex-col justify-between transition-[border-color,box-shadow] duration-200 hover:shadow-soft before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:to-transparent",
-                getCertCardSpanClass(index, visibleCerts.length),
-                cert.featured
-                  ? "border-primary/40 before:via-primary/65 hover:border-primary/70"
-                  : "border-border before:via-primary/30 hover:border-primary/45",
-              )}
-            >
-              <div>
-                {/* Top Row: Icon, Category/Featured, Period */}
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary">
-                      {cert.featured ? (
-                        <Trophy className="size-4.5 shrink-0" aria-hidden="true" />
+            <li key={`${cert.title}-${cert.period}-${index}`}>
+              <Reveal
+                delay={Math.min(index, 5) * 40}
+                className="group grid grid-cols-1 md:grid-cols-[120px_minmax(0,1fr)_auto] gap-2.5 md:gap-6 items-start md:items-center py-4 sm:py-5 transition-colors duration-200 hover:bg-surface/45 dark:hover:bg-surface/25 md:-mx-3 md:px-3 md:rounded-xl"
+              >
+                {/* Column 1: Icon + Date (compact horizontal meta row on mobile, clean fixed rail on desktop) */}
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span
+                    className={cn(
+                      "flex size-8 shrink-0 items-center justify-center rounded-full",
+                      cert.featured
+                        ? "bg-primary/14 text-primary"
+                        : "bg-surface/90 dark:bg-surface/60 text-muted-foreground group-hover:text-primary transition-colors",
+                    )}
+                  >
+                    {cert.featured ? (
+                      <Trophy className="size-3.5" aria-hidden="true" />
+                    ) : (
+                      <Award className="size-3.5" aria-hidden="true" />
+                    )}
+                  </span>
+                  <span className="font-mono text-xs tabular-nums text-muted-foreground whitespace-nowrap">
+                    {cert.period}
+                  </span>
+                  {cert.category ? (
+                    <span className="md:hidden font-mono text-[10.5px] text-primary/90 truncate ml-auto">
+                      {cert.category}
+                    </span>
+                  ) : null}
+                </div>
+
+                {/* Column 2: Title, Issuer + Concise Detail, Quiet Skill Metadata */}
+                <div className="min-w-0 space-y-1">
+                  <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                    <h3 className="font-display text-base sm:text-[17px] font-semibold text-foreground leading-snug">
+                      {cert.certificateUrl ? (
+                        <button
+                          type="button"
+                          onClick={() => setPreviewCert(cert)}
+                          className="text-left group-hover:text-primary transition-colors cursor-pointer"
+                        >
+                          {cert.title}
+                        </button>
                       ) : (
-                        <Award className="size-5 shrink-0" aria-hidden="true" />
+                        cert.title
                       )}
-                    </div>
+                    </h3>
+
                     {cert.category ? (
-                      <span className="inline-flex items-center rounded-md border border-border/80 bg-surface px-2 py-0.5 font-mono text-[10px] font-medium text-foreground/85 truncate">
-                        {cert.category}
+                      <span className="hidden md:inline font-mono text-[11px] text-muted-foreground">
+                        &middot; {cert.category}
+                      </span>
+                    ) : null}
+
+                    {cert.featured ? (
+                      <span className="inline-flex items-center gap-1 font-mono text-[10.5px] font-medium text-primary">
+                        <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
+                        <span>Featured</span>
                       </span>
                     ) : null}
                   </div>
 
-                  <span className="font-mono text-[11px] text-muted-foreground bg-secondary px-2.5 py-1 rounded-md shrink-0">
-                    {cert.period}
-                  </span>
+                  <p className="text-xs sm:text-[13px] leading-relaxed text-muted-foreground line-clamp-2 md:line-clamp-1">
+                    <span className="font-medium text-foreground/85">{cert.org}</span>
+                    {cert.detail ? (
+                      <>
+                        <span className="mx-1.5 opacity-40">&mdash;</span>
+                        <span>{cert.detail}</span>
+                      </>
+                    ) : null}
+                  </p>
+
+                  {displayedSkills.length > 0 ? (
+                    <p className="font-mono text-[11px] text-muted-foreground/80">
+                      {displayedSkills.join(" · ")}
+                      {overflowCount > 0 ? (
+                        <span className="text-primary"> · +{overflowCount}</span>
+                      ) : null}
+                    </p>
+                  ) : null}
                 </div>
 
-                {/* Title & Issuer */}
-                <h3 className="mt-4 font-display text-base sm:text-lg font-semibold text-foreground line-clamp-2 leading-snug">
-                  {cert.title}
-                </h3>
-                <p className="mt-1 text-xs font-mono text-primary font-medium truncate">
-                  {cert.org}
-                </p>
+                {/* Column 3: Straight Right-Aligned Actions */}
+                <div className="flex items-center gap-2 pt-1 md:pt-0 shrink-0">
+                  {cert.certificateUrl ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setPreviewCert(cert)}
+                        className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/18 transition-colors active:scale-[0.98] cursor-pointer whitespace-nowrap"
+                      >
+                        <Eye className="size-3.5 shrink-0" aria-hidden="true" />
+                        <span>Preview</span>
+                      </button>
 
-                {/* Detail description */}
-                <p className="mt-2.5 text-xs sm:text-sm leading-relaxed text-muted-foreground">
-                  {cert.detail}
-                </p>
-
-                {/* Skills Tags */}
-                {displayedSkills.length > 0 ? (
-                  <div className="mt-4 pt-3 border-t border-border/60">
-                    <ul className="flex flex-wrap items-center gap-1.5">
-                      {displayedSkills.map((skill) => (
-                        <li
-                          key={skill}
-                          className="rounded-md border border-border bg-background px-2 py-0.5 font-mono text-[11px] text-muted-foreground"
-                        >
-                          {skill}
-                        </li>
-                      ))}
-                      {overflowCount > 0 ? (
-                        <li className="rounded-md border border-primary/20 bg-primary/10 px-2 py-0.5 font-mono text-[11px] text-primary">
-                          +{overflowCount}
-                        </li>
-                      ) : null}
-                    </ul>
-                  </div>
-                ) : null}
-              </div>
-
-              {/* Action Links: In-Page Preview Modal + Direct Download */}
-              <div className="mt-4 pt-3.5 border-t border-border/80">
-                {cert.certificateUrl ? (
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setPreviewCert(cert)}
-                      className="flex-1 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 px-3.5 py-2 text-xs sm:text-sm font-medium transition-colors active:scale-[0.98] cursor-pointer"
-                    >
-                      <Eye className="size-3.5 shrink-0" aria-hidden="true" />
-                      <span>Preview Certificate</span>
-                    </button>
-
-                    <a
-                      href={cert.certificateUrl}
-                      download
-                      className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-xl border border-border bg-secondary hover:bg-secondary/80 px-2.5 text-muted-foreground hover:text-foreground transition-colors active:scale-[0.98] cursor-pointer"
-                      aria-label={`Download ${cert.title} certificate`}
-                      title="Download Certificate"
-                    >
-                      <Download className="size-4" aria-hidden="true" />
-                    </a>
-                  </div>
-                ) : (
-                  <span className="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-secondary px-4 py-2 text-xs font-mono text-muted-foreground">
-                    <FileCheck className="size-3.5 text-primary" aria-hidden="true" />
-                    <span>Verified Credential</span>
-                  </span>
-                )}
-              </div>
-            </Reveal>
+                      <a
+                        href={cert.certificateUrl}
+                        download
+                        className="inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary/80 hover:text-foreground transition-colors active:scale-[0.98] cursor-pointer"
+                        aria-label={`Download ${cert.title} certificate`}
+                        title="Download Certificate"
+                      >
+                        <Download className="size-3.5" aria-hidden="true" />
+                      </a>
+                    </>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 text-xs font-mono text-muted-foreground">
+                      <FileCheck className="size-3.5 text-primary" aria-hidden="true" />
+                      <span>Verified</span>
+                    </span>
+                  )}
+                </div>
+              </Reveal>
+            </li>
           );
         })}
-      </div>
+      </ul>
 
       {/* Expand / Collapse All Certificates */}
       {hasOverflow ? (

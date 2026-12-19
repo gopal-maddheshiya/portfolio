@@ -118,41 +118,44 @@ export function ResumeCTA() {
   return (
     <section
       id="resume"
-      className="section-hairline scroll-mt-20 sm:scroll-mt-24 py-12 sm:py-16 lg:py-20"
+      className="section-hairline scroll-mt-20 sm:scroll-mt-24 py-10 sm:py-14 lg:py-16"
     >
       <div className="container-page">
-        <Reveal className="relative overflow-hidden rounded-2xl border border-border bg-card p-6 sm:p-8 md:p-10 shadow-soft before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-primary/45 before:to-transparent">
+        <Reveal className="relative py-2 sm:py-4">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -top-24 -right-24 size-64 rounded-full bg-primary/10 blur-3xl opacity-60"
+            className="pointer-events-none absolute -top-16 -right-12 size-64 rounded-full bg-primary/10 blur-3xl opacity-50"
           />
 
-          <div className="relative grid gap-6 sm:gap-8 lg:grid-cols-12 lg:items-center">
-            {/* Left Copy & Credentials */}
+          <div className="relative grid gap-8 lg:grid-cols-12 lg:items-center">
+            {/* Left Copy & Open Metadata */}
             <div className="lg:col-span-7 space-y-3.5">
-              <div className="flex flex-wrap items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span className="inline-flex items-center gap-1.5 font-mono text-xs text-primary font-medium">
                   <FileText className="size-3.5" aria-hidden="true" />
                   <span>{cta.eyebrow || RESUME_CTA_DATA.eyebrow}</span>
                 </span>
-                <span className="inline-flex items-center rounded-full border border-primary/25 bg-primary/10 px-2.5 py-0.5 font-mono text-[10px] sm:text-[11px] font-medium text-primary">
+                <span aria-hidden="true" className="text-muted-foreground/40 font-mono text-xs">
+                  &middot;
+                </span>
+                <span className="font-mono text-[11px] font-medium text-muted-foreground">
                   {updatedLabel}
                 </span>
               </div>
 
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground font-display leading-snug">
+              <h2 className="text-2xl sm:text-3xl md:text-[2rem] font-bold tracking-tight text-foreground font-display leading-snug">
                 {cta.title || RESUME_CTA_DATA.title}
               </h2>
 
-              <p className="text-sm sm:text-base leading-relaxed text-muted-foreground">
+              <p className="text-sm sm:text-base leading-relaxed text-muted-foreground max-w-2xl">
                 {cta.description || RESUME_CTA_DATA.description}
               </p>
 
-              <div className="pt-1 flex flex-wrap items-center gap-2 text-xs font-mono text-muted-foreground">
+              <div className="flex flex-wrap items-center gap-1.5 pt-1 font-mono text-[11px]">
                 {(cta.tags || RESUME_CTA_DATA.tags).map((tag, idx) => (
                   <span
                     key={`${tag}-${idx}`}
-                    className="inline-flex items-center rounded-lg border border-border/80 bg-surface px-2.5 py-1"
+                    className="rounded-md bg-secondary/70 dark:bg-secondary/50 px-2 py-0.5 text-foreground/80"
                   >
                     {tag}
                   </span>
@@ -160,27 +163,27 @@ export function ResumeCTA() {
               </div>
             </div>
 
-            {/* Right Tactile Resume Document Dock */}
-            <div className="lg:col-span-5 rounded-xl border border-border/80 bg-surface/65 p-4 sm:p-5 space-y-4">
+            {/* Right Open Resume Action Block (Zero Nested Boxes) */}
+            <div className="lg:col-span-5 lg:border-l lg:border-border/70 lg:pl-7 xl:pl-9 space-y-4">
               <div className="flex items-center gap-3">
-                <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-primary/25 bg-primary/10 text-primary">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
                   <FileText className="size-5" aria-hidden="true" />
-                </div>
+                </span>
                 <div className="min-w-0">
-                  <p className="font-mono text-xs font-semibold text-foreground truncate">
+                  <p className="font-mono text-xs sm:text-sm font-semibold text-foreground truncate">
                     {downloadFilename}
                   </p>
-                  <p className="text-[11px] text-muted-foreground truncate">
+                  <p className="text-xs text-muted-foreground truncate">
                     {info.universityShort || "B.Tech CSE"} &bull; Verified Resume PDF
                   </p>
                 </div>
               </div>
 
-              <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row gap-2.5">
+              <div className="flex flex-wrap items-center gap-4">
                 <a
                   href={info.resume}
                   download={downloadFilename}
-                  className="flex-1 inline-flex min-h-11 items-center justify-center gap-1.5 sm:gap-2 rounded-xl bg-primary px-3.5 py-2.5 text-xs sm:text-[13px] font-medium text-primary-foreground whitespace-nowrap shadow-soft transition-opacity hover:opacity-90 active:scale-[0.98] cursor-pointer"
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-xs sm:text-sm font-medium text-primary-foreground whitespace-nowrap shadow-soft transition-opacity hover:opacity-90 active:scale-[0.98] cursor-pointer"
                 >
                   <Download className="size-4 shrink-0" aria-hidden="true" />
                   <span>{cta.buttonText || RESUME_CTA_DATA.buttonText}</span>
@@ -189,7 +192,7 @@ export function ResumeCTA() {
                 <button
                   type="button"
                   onClick={() => setPreviewOpen(true)}
-                  className="flex-1 inline-flex min-h-11 items-center justify-center gap-1.5 sm:gap-2 rounded-xl border border-border-strong bg-card px-3.5 py-2.5 text-xs sm:text-[13px] font-medium text-foreground whitespace-nowrap transition-colors hover:bg-secondary active:scale-[0.98] cursor-pointer"
+                  className="inline-flex min-h-10 items-center justify-center gap-1.5 py-2 text-xs sm:text-sm font-medium text-foreground/90 hover:text-primary hover:underline underline-offset-4 whitespace-nowrap transition-colors cursor-pointer"
                 >
                   <Eye className="size-4 shrink-0 text-primary" aria-hidden="true" />
                   <span>Preview CV</span>

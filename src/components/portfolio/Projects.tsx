@@ -147,17 +147,17 @@ function ProjectVisual({
   return frame;
 }
 
-/* ─────────────── Compact Tech Tag List ─────────────── */
+/* ─────────────── Compact Tech Tag List (Borderless Tonal Chips) ─────────────── */
 function TechList({ items, onExpandClick }: { items: string[]; onExpandClick?: () => void }) {
   const visible = items.slice(0, MAX_CARD_TECH_PILLS);
   const overflowCount = Math.max(0, items.length - MAX_CARD_TECH_PILLS);
 
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-1.5">
+    <div className="mt-3 flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
       {visible.map((tech) => (
         <span
           key={tech}
-          className="inline-flex items-center rounded-md border border-border/80 bg-surface/75 px-2 py-0.5 font-mono text-[11px] text-muted-foreground"
+          className="inline-flex items-center rounded-md bg-secondary/70 dark:bg-secondary/50 px-2 py-0.5 text-foreground/80"
         >
           {tech}
         </span>
@@ -166,7 +166,7 @@ function TechList({ items, onExpandClick }: { items: string[]; onExpandClick?: (
         <button
           type="button"
           onClick={onExpandClick}
-          className="inline-flex items-center rounded-md border border-primary/25 bg-primary/10 px-2 py-0.5 font-mono text-[11px] font-medium text-primary hover:bg-primary/15 transition-colors cursor-pointer"
+          className="inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 font-medium text-primary hover:bg-primary/15 transition-colors cursor-pointer"
         >
           +{overflowCount} more
         </button>
@@ -312,9 +312,9 @@ function ProjectCaseDialog({ project, onClose }: { project: Project | null; onCl
               {project.summary}
             </p>
 
-            {/* Problem Statement Box */}
+            {/* Problem Statement (Editorial Left Rule, Zero Box) */}
             {project.problem ? (
-              <div className="rounded-xl border border-primary/25 bg-primary/5 p-3.5 sm:p-4">
+              <div className="border-l-2 border-primary/65 pl-3.5 sm:pl-4 py-0.5">
                 <div className="flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-primary">
                   <Lightbulb className="size-3.5 shrink-0" aria-hidden="true" />
                   <span>Problem &amp; Goal</span>
@@ -327,7 +327,7 @@ function ProjectCaseDialog({ project, onClose }: { project: Project | null; onCl
 
             {/* Architecture & Technical Approach */}
             {project.architecture ? (
-              <div className="rounded-xl border border-border/80 bg-surface/55 p-3.5 sm:p-4">
+              <div className="pt-4 border-t border-border/65">
                 <div className="flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-foreground">
                   <Layers className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
                   <span>Architecture &amp; Technical Approach</span>
@@ -340,7 +340,7 @@ function ProjectCaseDialog({ project, onClose }: { project: Project | null; onCl
 
             {/* Key Challenge & Engineering Decision */}
             {project.challenges ? (
-              <div className="rounded-xl border border-border/80 bg-card p-3.5 sm:p-4">
+              <div className="pt-4 border-t border-border/65">
                 <div className="flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-foreground">
                   <Target className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
                   <span>Key Challenge &amp; Solution</span>
@@ -353,16 +353,13 @@ function ProjectCaseDialog({ project, onClose }: { project: Project | null; onCl
 
             {/* Complete Engineering Highlights */}
             {project.features?.length ? (
-              <div>
-                <h3 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">
+              <div className="pt-4 border-t border-border/65">
+                <h3 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-2.5">
                   Key Engineering Features ({project.features.length})
                 </h3>
-                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-foreground/90">
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 text-xs text-foreground/90">
                   {project.features.map((feature) => (
-                    <li
-                      key={feature}
-                      className="flex items-start gap-2 rounded-lg border border-border/70 bg-surface/45 px-3 py-2"
-                    >
+                    <li key={feature} className="flex items-start gap-2">
                       <CheckCircle2
                         className="size-3.5 shrink-0 mt-0.5 text-primary"
                         aria-hidden="true"
@@ -376,17 +373,14 @@ function ProjectCaseDialog({ project, onClose }: { project: Project | null; onCl
 
             {/* Outcomes & Impact */}
             {project.impact?.length ? (
-              <div>
-                <h3 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1.5">
+              <div className="pt-4 border-t border-border/65">
+                <h3 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-2.5 flex items-center gap-1.5">
                   <TrendingUp className="size-3.5 text-primary" aria-hidden="true" />
                   <span>Outcomes &amp; Impact</span>
                 </h3>
                 <ul className="space-y-1.5 text-xs text-foreground/90">
                   {project.impact.map((outcome) => (
-                    <li
-                      key={outcome}
-                      className="flex items-start gap-2 rounded-lg border border-primary/15 bg-primary/[0.04] px-3 py-2"
-                    >
+                    <li key={outcome} className="flex items-start gap-2">
                       <span
                         className="mt-1.5 size-1.5 rounded-full bg-primary shrink-0"
                         aria-hidden="true"
@@ -399,20 +393,13 @@ function ProjectCaseDialog({ project, onClose }: { project: Project | null; onCl
             ) : null}
 
             {/* Complete Stack */}
-            <div>
+            <div className="pt-4 border-t border-border/65">
               <h3 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">
                 Technology Stack
               </h3>
-              <div className="flex flex-wrap gap-1.5">
-                {project.technologies.map((tech) => (
-                  <span
-                    key={tech}
-                    className="rounded-md border border-border bg-surface px-2.5 py-1 font-mono text-xs text-foreground/90"
-                  >
-                    {tech}
-                  </span>
-                ))}
-              </div>
+              <p className="font-mono text-xs leading-relaxed text-foreground/90">
+                {project.technologies.join(" · ")}
+              </p>
             </div>
           </div>
 
@@ -531,21 +518,6 @@ export function Projects() {
     requestAnimationFrame(() => ScrollTrigger.refresh());
   }, [showAll]);
 
-  // Ambient spotlight handler for cards
-  const handleCardPointerMove = useCallback((e: React.PointerEvent<HTMLElement>) => {
-    if (!canHoverFinePointer()) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    e.currentTarget.style.setProperty("--mouse-x", `${x}px`);
-    e.currentTarget.style.setProperty("--mouse-y", `${y}px`);
-  }, []);
-
-  const handleCardPointerLeave = useCallback((e: React.PointerEvent<HTMLElement>) => {
-    e.currentTarget.style.setProperty("--mouse-x", "-500px");
-    e.currentTarget.style.setProperty("--mouse-y", "-500px");
-  }, []);
-
   /* ── StrictMode-safe Heading + Tabs ScrollTrigger Entrance ── */
   useEffect(() => {
     if (!sectionRef.current || prefersReducedMotion()) return;
@@ -653,7 +625,7 @@ export function Projects() {
   };
 
   return (
-    <Section id="projects" ref={sectionRef} className="py-12 sm:py-16 lg:py-20">
+    <Section id="projects" ref={sectionRef} className="py-10 sm:py-14 lg:py-16">
       <div className="projects-anim-heading">
         <SectionHeading
           animate={false}
@@ -723,7 +695,7 @@ export function Projects() {
         <div
           role="tabpanel"
           aria-labelledby={`projects-tab-${CATEGORIES.indexOf(activeCategory)}`}
-          className="mt-6 sm:mt-8 space-y-4 sm:space-y-6"
+          className="mt-5 sm:mt-6 divide-y divide-border/75"
         >
           {displayedProjects.map((project, index) => {
             const isEven = index % 2 === 1;
@@ -731,15 +703,9 @@ export function Projects() {
             return (
               <article
                 key={project.title}
-                onPointerMove={handleCardPointerMove}
-                onPointerLeave={handleCardPointerLeave}
-                className="project-card-anim relative overflow-hidden rounded-2xl border border-border bg-card p-4 sm:p-5 lg:p-6 shadow-xs before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-primary/45 before:to-transparent transition-all duration-300 hover:border-border-strong hover:shadow-soft"
-                style={{
-                  backgroundImage:
-                    "radial-gradient(460px circle at var(--mouse-x, -500px) var(--mouse-y, -500px), oklch(0.72 0.15 52 / 0.065), transparent 75%)",
-                }}
+                className="project-card-anim relative py-6 sm:py-7 lg:py-8 first:pt-2 last:pb-2 sm:-mx-3 sm:px-3 rounded-2xl transition-colors duration-200 sm:hover:bg-surface/45 dark:sm:hover:bg-surface/28"
               >
-                <div className="grid gap-4 sm:gap-6 lg:grid-cols-12 lg:items-center">
+                <div className="grid gap-5 sm:gap-6 lg:grid-cols-12 lg:items-center">
                   {/* Visual / Screenshot column */}
                   <div className={cn("lg:col-span-5", isEven ? "lg:order-2" : "lg:order-1")}>
                     <ProjectVisual
@@ -756,39 +722,41 @@ export function Projects() {
                       isEven ? "lg:order-1" : "lg:order-2",
                     )}
                   >
-                    {/* Top Meta Row */}
+                    {/* Top Meta Row (Distinct Numeric Anchor + Crisp Category) */}
                     <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-muted-foreground">
                       <div className="flex items-center gap-2">
-                        <span className="inline-flex items-center rounded-md border border-border/80 bg-surface px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                        <span className="font-display text-sm font-bold tabular-nums text-primary/90">
                           {String(index + 1).padStart(2, "0")}
                         </span>
-                        <span className="font-semibold text-primary">
+                        <span className="opacity-35">/</span>
+                        <span className="font-semibold text-foreground/90">
                           {project.category || "Full-Stack"}
                         </span>
-                        <span>&bull;</span>
+                        <span className="opacity-40">&bull;</span>
                         <span>{project.year}</span>
                       </div>
 
                       {project.featured ? (
-                        <span className="inline-flex items-center rounded-full border border-primary/25 bg-primary/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-primary">
-                          Featured
+                        <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium text-primary">
+                          <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
+                          <span>Featured</span>
                         </span>
                       ) : null}
                     </div>
 
                     {/* Title */}
-                    <h3 className="mt-1.5 font-display text-lg sm:text-xl lg:text-2xl font-bold tracking-tight text-foreground">
+                    <h3 className="mt-1.5 font-display text-xl sm:text-2xl font-bold tracking-tight text-foreground">
                       {project.title}
                     </h3>
 
                     {/* Summary */}
-                    <p className="mt-1.5 text-xs sm:text-sm leading-relaxed text-muted-foreground">
+                    <p className="mt-1.5 text-xs sm:text-sm leading-relaxed text-muted-foreground max-w-2xl">
                       {project.summary}
                     </p>
 
                     {/* Clean Key Features (Zero mid-word truncate on mobile!) */}
                     {project.features?.length ? (
-                      <ul className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-muted-foreground">
+                      <ul className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
                         {project.features.slice(0, 2).map((feature) => (
                           <li key={feature} className="flex items-start gap-2">
                             <CheckCircle2
@@ -807,15 +775,15 @@ export function Projects() {
                       onExpandClick={() => setActiveDialogProject(project)}
                     />
 
-                    {/* Action links (Symmetrical 2-column grid on mobile, clean horizontal flex on sm:+) */}
-                    <div className="mt-4 pt-3 border-t border-border/70 grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5">
+                    {/* Action links (1 Primary CTA + Clean Open Links) */}
+                    <div className="mt-4 pt-3 border-t border-border/55 flex flex-wrap items-center gap-x-5 gap-y-2">
                       {project.liveUrl ? (
-                        <MagneticWrap strength={0.22} className="w-full sm:w-auto">
+                        <MagneticWrap strength={0.22} className="inline-flex">
                           <a
                             href={project.liveUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="min-h-10 sm:min-h-9 w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs sm:text-sm font-medium text-primary-foreground shadow-soft transition-all hover:opacity-90 active:scale-[0.98] cursor-pointer whitespace-nowrap"
+                            className="min-h-10 sm:min-h-9 inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs sm:text-sm font-medium text-primary-foreground shadow-soft transition-opacity hover:opacity-90 active:scale-[0.98] cursor-pointer whitespace-nowrap"
                           >
                             <span>Live Demo</span>
                             <ExternalLink className="size-3.5 shrink-0" aria-hidden="true" />
@@ -824,26 +792,21 @@ export function Projects() {
                         </MagneticWrap>
                       ) : null}
 
-                      <MagneticWrap strength={0.22} className="w-full sm:w-auto">
-                        <a
-                          href={project.githubUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="min-h-10 sm:min-h-9 w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-lg border border-border-strong bg-secondary/65 px-3.5 py-2 text-xs sm:text-sm font-medium text-foreground transition-all hover:bg-secondary active:scale-[0.98] cursor-pointer whitespace-nowrap"
-                        >
-                          <Github className="size-3.5 shrink-0" aria-hidden="true" />
-                          <span>Source Code</span>
-                          <span className="sr-only"> for {project.title}</span>
-                        </a>
-                      </MagneticWrap>
+                      <a
+                        href={project.githubUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 py-1.5 text-xs sm:text-sm font-medium text-foreground/85 hover:text-primary hover:underline underline-offset-4 transition-colors cursor-pointer whitespace-nowrap"
+                      >
+                        <Github className="size-4 shrink-0" aria-hidden="true" />
+                        <span>Source Code</span>
+                        <span className="sr-only"> for {project.title}</span>
+                      </a>
 
                       <button
                         type="button"
                         onClick={() => setActiveDialogProject(project)}
-                        className={cn(
-                          "min-h-10 sm:min-h-9 inline-flex items-center justify-center gap-1.5 rounded-lg border border-border bg-surface/70 px-3.5 py-2 font-mono text-xs text-muted-foreground transition-colors hover:border-primary/45 hover:text-foreground active:scale-[0.98] cursor-pointer sm:ml-auto sm:w-auto whitespace-nowrap",
-                          project.liveUrl ? "col-span-2 w-full sm:col-span-1" : "w-full",
-                        )}
+                        className="inline-flex items-center gap-1.5 py-1.5 font-mono text-xs text-muted-foreground hover:text-foreground hover:underline underline-offset-4 transition-colors cursor-pointer sm:ml-auto whitespace-nowrap"
                       >
                         <FileText className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
                         <span>Case Study</span>
@@ -865,7 +828,7 @@ export function Projects() {
               type="button"
               onClick={toggleShowAll}
               aria-expanded={showAll}
-              className="group min-h-10 inline-flex items-center gap-2.5 rounded-full border border-border-strong bg-card/90 px-5 py-2.5 font-mono text-xs sm:text-sm font-medium text-foreground backdrop-blur-xs shadow-soft transition-all hover:border-primary/60 hover:bg-secondary active:scale-[0.98] cursor-pointer"
+              className="group min-h-10 inline-flex items-center gap-2.5 rounded-full border border-border-strong bg-card/90 px-5 py-2.5 font-mono text-xs sm:text-sm font-medium text-foreground backdrop-blur-xs shadow-soft transition-[background-color,border-color,transform] hover:border-primary/60 hover:bg-secondary active:scale-[0.98] cursor-pointer"
             >
               <span>{showAll ? "Show Less" : "View More Projects"}</span>
               {!showAll && (

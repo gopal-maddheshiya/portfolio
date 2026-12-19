@@ -27,7 +27,10 @@ export function BackToTop() {
   }, []);
 
   useEffect(() => {
+    let rafId: number | null = null;
+
     const updateProgress = () => {
+      rafId = null;
       let scrollY = 0;
       let progressFraction = 0;
 
@@ -46,7 +49,7 @@ export function BackToTop() {
 
       // Fallback: If near top of page, ensure arrow is at resting upper position
       if (scrollY <= 80) {
-        setIsScrollingDown(false);
+        setIsScrollingDown((prev) => (prev ? false : prev));
       }
 
       // 120 FPS Direct Hardware DOM SVG Progress Update (Zero React re-render lag)
@@ -56,11 +59,24 @@ export function BackToTop() {
       }
     };
 
-    // Attach to Lenis scroll events immediately or upon lenis:ready (zero polling interval)
+    const scheduleUpdate = () => {
+      if (rafId !== null) return;
+      rafId = requestAnimationFrame(updateProgress);
+    };
+
+    // Use Lenis OR native window scroll — never both simultaneously (avoids 2x work per frame)
     let lenisAttached = false;
+    let nativeAttached = false;
+    const detachNative = () => {
+      if (nativeAttached) {
+        window.removeEventListener("scroll", scheduleUpdate);
+        nativeAttached = false;
+      }
+    };
     const attachLenis = () => {
       if (window.__lenis && !lenisAttached) {
-        window.__lenis.on("scroll", updateProgress);
+        detachNative();
+        window.__lenis.on("scroll", scheduleUpdate);
         lenisAttached = true;
         return true;
       }
@@ -69,24 +85,25 @@ export function BackToTop() {
 
     const onLenisReady = () => {
       attachLenis();
-      updateProgress();
+      scheduleUpdate();
     };
 
     if (!attachLenis()) {
+      window.addEventListener("scroll", scheduleUpdate, { passive: true });
+      nativeAttached = true;
       window.addEventListener("lenis:ready", onLenisReady, { once: true });
     }
 
-    // Always keep window scroll and resize as standard listener/fallback
-    window.addEventListener("scroll", updateProgress, { passive: true });
-    window.addEventListener("resize", updateProgress, { passive: true });
+    window.addEventListener("resize", scheduleUpdate, { passive: true });
     updateProgress();
 
     return () => {
+      if (rafId !== null) cancelAnimationFrame(rafId);
       window.removeEventListener("lenis:ready", onLenisReady);
-      window.removeEventListener("scroll", updateProgress);
-      window.removeEventListener("resize", updateProgress);
+      detachNative();
+      window.removeEventListener("resize", scheduleUpdate);
       if (window.__lenis && lenisAttached) {
-        window.__lenis.off("scroll", updateProgress);
+        window.__lenis.off("scroll", scheduleUpdate);
       }
     };
   }, []);
@@ -115,7 +132,7 @@ export function BackToTop() {
         aria-label="Back to top"
         title="Back to top"
         className={cn(
-          "group flex size-10 sm:size-11 items-center justify-center rounded-full border border-border/80 bg-background/90 backdrop-blur-md shadow-md text-foreground transition-all duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary hover:border-primary/50 hover:bg-secondary hover:text-primary hover:scale-105 active:scale-95 cursor-pointer",
+          "group flex size-10 sm:size-11 items-center justify-center rounded-full border border-border/80 bg-background/90 backdrop-blur-md shadow-md text-foreground transition-[opacity,transform,background-color,border-color,color] duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary hover:border-primary/50 hover:bg-secondary hover:text-primary hover:scale-105 active:scale-95 cursor-pointer",
           // Visibility toggle
           isVisible
             ? "opacity-100 scale-100 pointer-events-auto"

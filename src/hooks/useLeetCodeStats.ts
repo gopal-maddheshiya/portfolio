@@ -45,9 +45,10 @@ export function useLeetCodeStats(username?: string) {
     queryKey: ["leetcode-stats", targetUsername],
     queryFn: () => fetchLeetCode(targetUsername),
     placeholderData: FALLBACK_LEETCODE_STATS,
-    staleTime: 60 * 1000,
-    refetchInterval: 5 * 60 * 1000,
-    refetchOnWindowFocus: true,
+    staleTime: 5 * 60 * 1000,
+    refetchInterval: 15 * 60 * 1000,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: false,
   });
 
   const stats = data ?? FALLBACK_LEETCODE_STATS;

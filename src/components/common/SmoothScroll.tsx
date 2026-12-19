@@ -1,6 +1,8 @@
 import { useEffect, type ReactNode } from "react";
 import type Lenis from "lenis";
 
+import { isSmoothScrollLocked } from "@/lib/scroll";
+
 declare global {
   interface Window {
     __lenis?: Lenis;
@@ -49,6 +51,9 @@ export function SmoothScrollProvider({ children }: SmoothScrollProps) {
       });
 
       window.__lenis = lenis;
+      if (isSmoothScrollLocked()) {
+        lenis.stop();
+      }
       window.dispatchEvent(new Event("lenis:ready"));
 
       // Sync Lenis scroll events with GSAP ScrollTrigger

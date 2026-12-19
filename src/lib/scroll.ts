@@ -3,6 +3,11 @@ import type { MouseEvent } from "react";
 /** Smoothly scroll to a section id, delegating to Lenis when available. */
 let activeScrollLocks = 0;
 
+/** Returns true when any modal or drawer currently holds a smooth-scroll lock. */
+export function isSmoothScrollLocked(): boolean {
+  return activeScrollLocks > 0;
+}
+
 /** Temporarily pause Lenis wheel interception while a dialog or drawer is open. */
 export function pauseSmoothScroll() {
   if (typeof window === "undefined") return;
