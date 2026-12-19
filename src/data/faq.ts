@@ -10,7 +10,7 @@ export const FAQS: FAQItem[] = [
     id: "who-is-gopal",
     question: "Who is Gopal Maddheshiya?",
     answer:
-      "Gopal Maddheshiya is a Computer Science Engineering (B.Tech CSE) student at Shri Ramswaroop Memorial University (SRMU, 2024–2028 batch) and a passionate Java & Full-Stack Web Developer based in Uttar Pradesh, India. He combines algorithmic rigor in Java and Data Structures with practical end-to-end product development using React, Node.js, Express, and MongoDB.",
+      "Gopal Maddheshiya is a Computer Science Engineering (B.Tech CSE) student at Shri Ramswaroop Memorial University (SRMU, 2024–2028 batch) and a passionate Java & Full-Stack Web Developer based in Uttar Pradesh, India. He combines algorithmic rigor in Java and Data Structures with practical end-to-end product development using React, Node.js, Express, and MongoDB. His surname is also commonly spelled in English as Maddeshiya, Madhesiya, Madheshiya, Maddhesia, or Madesiya.",
     category: "General",
   },
   {

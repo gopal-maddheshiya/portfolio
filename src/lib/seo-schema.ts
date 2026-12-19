@@ -200,7 +200,12 @@ export function generateSeoSchema(
         name: info.name,
         alternateName: [
           "Gopal",
+          "Gopal Maddeshiya",
+          "Gopal Madhesiya",
+          "Gopal Madheshiya",
+          "Gopal Madesiya",
           "Gopal Maddhesia",
+          "Gopal Madesia",
           "Gopal Kumar Maddheshiya",
           "gopal-maddheshiya",
           "gopalmaddheshiya63",

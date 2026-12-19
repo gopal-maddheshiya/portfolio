@@ -316,6 +316,14 @@ export function parsePortfolioContent(rawContent: unknown, updatedAt?: string): 
     }),
     faqs: pickArray<FAQItem>("faqs", DEFAULT_PORTFOLIO_DATA.faqs).map((faq) => {
       let answer = faq.answer;
+      if (
+        faq.id === "who-is-gopal" &&
+        !/\b(madhesiya|maddeshiya|madesiya|madesia)\b/i.test(answer)
+      ) {
+        const trimmed = answer.trim();
+        const separator = /[.!?]$/.test(trimmed) ? " " : ". ";
+        answer = `${trimmed}${separator}His surname is also commonly spelled in English as Maddeshiya, Madhesiya, Madheshiya, Maddhesia, or Madesiya.`;
+      }
       if (faq.id === "dsa-track-record") {
         answer = answer.replace(/\b54\+ verified Java solutions/g, "66+ verified Java solutions");
       }
