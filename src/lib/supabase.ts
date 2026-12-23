@@ -157,6 +157,9 @@ export function parsePortfolioContent(rawContent: unknown, updatedAt?: string): 
         ...DEFAULT_PORTFOLIO_DATA.aboutData.snapshot,
         ...pickObject<Partial<PortfolioData["aboutData"]["snapshot"]>>("snapshot"),
       },
+      storyParagraphs: Array.isArray(aboutDataRaw["storyParagraphs"])
+        ? (aboutDataRaw["storyParagraphs"] as string[])
+        : DEFAULT_PORTFOLIO_DATA.aboutData.storyParagraphs,
       principles: Array.isArray(aboutDataRaw["principles"])
         ? (aboutDataRaw["principles"] as PortfolioData["aboutData"]["principles"])
         : DEFAULT_PORTFOLIO_DATA.aboutData.principles,

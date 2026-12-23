@@ -81,29 +81,34 @@ export function About() {
       ? leetCodeTotal
       : (data.dsaInfo?.totalSolvedCount ?? DSA_INFO.totalSolvedCount ?? 66);
 
-  // Extract exact numeric CGPA & graduation year cleanly (prevents stale 0.00 / 2024 states)
+  // Extract exact numeric CGPA & graduation year cleanly (.trim() lets blank overrides fall back to Degree #1)
   const cleanCgpa = useMemo(() => {
-    const raw = about.snapshot?.cgpa || currentEducation.detail || "7.63";
+    const raw = about.snapshot?.cgpa?.trim() || currentEducation.detail?.trim() || "7.63";
     const match = raw.match(/\d+(?:\.\d+)?/);
     return match ? match[0] : "7.63";
   }, [about.snapshot?.cgpa, currentEducation.detail]);
 
   const batchDisplay = useMemo(() => {
-    const raw = about.snapshot?.batch || currentEducation.period || "2028";
+    const raw = about.snapshot?.batch?.trim() || currentEducation.period?.trim() || "2028";
     const lastYearMatch = raw.match(/20\d{2}(?!.*20\d{2})/) || raw.match(/\d{4}/);
     return lastYearMatch ? lastYearMatch[0] : "2028";
   }, [about.snapshot?.batch, currentEducation.period]);
 
   const universityShortName =
-    about.snapshot?.university ||
-    currentEducation.org ||
+    about.snapshot?.university?.trim() ||
+    currentEducation.org?.trim() ||
     "Shri Ramswaroop Memorial University (SRMU)";
 
-  const principles = about.principles?.length ? about.principles : ABOUT_DATA.principles;
-  const coursework = (about.coursework?.length ? about.coursework : ABOUT_DATA.coursework).slice(
-    0,
-    6,
-  );
+  const degreeDisplay = about.snapshot?.degree?.trim() || currentEducation.title || "B.Tech CSE";
+
+  const primaryBio = Array.isArray(about.storyParagraphs)
+    ? about.storyParagraphs[0]?.trim() || ""
+    : ABOUT_DATA.storyParagraphs[0] || "";
+
+  const principles = Array.isArray(about.principles) ? about.principles : ABOUT_DATA.principles;
+  const coursework = (
+    Array.isArray(about.coursework) ? about.coursework : ABOUT_DATA.coursework
+  ).slice(0, 6);
 
   const handleTabKeyDown = useCallback((e: React.KeyboardEvent<HTMLButtonElement>, idx: number) => {
     const order: AboutTab[] = ["pillars", "education"];
@@ -216,23 +221,11 @@ export function About() {
         <div className="about-anim-col lg:col-span-7 lg:pr-7 xl:pr-10 flex flex-col">
           <div className="flex flex-col justify-between h-full">
             <div>
-              {/* Clean Status Header */}
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5 border-b border-border/65">
-                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
+              {/* Clean Location Header (pixel-aligned with right tab bar hairline) */}
+              <div className="flex min-h-[36px] items-center border-b border-border/70 pb-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                   <MapPin className="size-3.5 text-primary shrink-0" aria-hidden="true" />
                   <span>{info.location}</span>
-                </span>
-
-                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium text-primary">
-                  <span className="relative flex size-1.5 shrink-0" aria-hidden="true">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-65" />
-                    <span className="relative inline-flex size-1.5 rounded-full bg-primary" />
-                  </span>
-                  <span>
-                    {about.availabilityBadge ||
-                      data.heroData?.availabilityStatus ||
-                      "Open to Internships"}
-                  </span>
                 </span>
               </div>
 
@@ -241,10 +234,11 @@ export function About() {
                 {about.storyTitle || "A developer who learns by building, solving, and iterating."}
               </h3>
 
-              <p className="mt-2.5 text-sm sm:text-[15px] leading-relaxed text-muted-foreground">
-                {about.storyParagraphs?.[0] ||
-                  "I'm a Computer Science Engineering student at Shri Ramswaroop Memorial University, actively preparing for software engineering roles through Java algorithmic problem-solving and full-stack MERN development."}
-              </p>
+              {primaryBio ? (
+                <p className="mt-2.5 text-sm sm:text-[15px] leading-relaxed text-muted-foreground">
+                  {primaryBio}
+                </p>
+              ) : null}
 
               {/* 3 Open Hairline-Divided Credential Metrics */}
               <div className="mt-5 grid grid-cols-3 divide-x divide-border/75 border-y border-border/75 py-3.5">
@@ -253,7 +247,7 @@ export function About() {
                     Degree
                   </span>
                   <span className="mt-1 block font-display text-sm sm:text-base font-bold text-foreground truncate">
-                    {about.snapshot?.degree || "B.Tech CSE"}
+                    {degreeDisplay}
                   </span>
                   <span className="block font-mono text-[10px] text-muted-foreground/80 mt-0.5 whitespace-nowrap">
                     Class of {batchDisplay}
@@ -383,27 +377,33 @@ export function About() {
               {activeTab === "pillars" ? (
                 <div className="flex flex-col justify-between h-full gap-4">
                   <div className="divide-y divide-border/60">
-                    {principles.map((item) => {
-                      const Icon = PRINCIPLE_ICONS[item.icon] || Code2;
-                      return (
-                        <div
-                          key={item.title}
-                          className="tab-item flex items-start gap-3 py-3 px-2 -mx-2 rounded-lg transition-colors hover:bg-surface/55 dark:hover:bg-surface/35"
-                        >
-                          <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary mt-0.5">
-                            <Icon className="size-3.5" aria-hidden="true" />
-                          </span>
-                          <div className="min-w-0">
-                            <h4 className="font-display text-sm font-semibold text-foreground">
-                              {item.title}
-                            </h4>
-                            <p className="mt-0.5 text-xs text-muted-foreground leading-relaxed">
-                              {item.description}
-                            </p>
+                    {principles.length === 0 ? (
+                      <p className="tab-item py-4 text-xs text-muted-foreground">
+                        No core pillars added yet.
+                      </p>
+                    ) : (
+                      principles.map((item, idx) => {
+                        const Icon = PRINCIPLE_ICONS[item.icon] || Code2;
+                        return (
+                          <div
+                            key={`${item.title}-${idx}`}
+                            className="tab-item flex items-start gap-3 py-3 px-2 -mx-2 rounded-lg transition-colors hover:bg-surface/55 dark:hover:bg-surface/35"
+                          >
+                            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary mt-0.5">
+                              <Icon className="size-3.5" aria-hidden="true" />
+                            </span>
+                            <div className="min-w-0">
+                              <h4 className="font-display text-sm font-semibold text-foreground">
+                                {item.title}
+                              </h4>
+                              <p className="mt-0.5 text-xs text-muted-foreground leading-relaxed">
+                                {item.description}
+                              </p>
+                            </div>
                           </div>
-                        </div>
-                      );
-                    })}
+                        );
+                      })
+                    )}
                   </div>
 
                   <div className="pt-3.5 border-t border-border/65 flex items-center justify-between">
@@ -440,22 +440,27 @@ export function About() {
                       <p className="mt-1 text-xs font-medium text-primary">{universityShortName}</p>
                     </div>
 
-                    <div className="tab-item">
-                      <span className="font-mono text-[10.5px] uppercase tracking-wider text-muted-foreground block mb-2.5">
-                        Core Coursework
-                      </span>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
-                        {coursework.map((course) => (
-                          <div
-                            key={course}
-                            className="inline-flex items-center gap-2 font-mono text-[11.5px] text-muted-foreground"
-                          >
-                            <BookOpen className="size-3 shrink-0 text-primary" aria-hidden="true" />
-                            <span className="truncate">{course}</span>
-                          </div>
-                        ))}
+                    {coursework.length > 0 ? (
+                      <div className="tab-item">
+                        <span className="font-mono text-[10.5px] uppercase tracking-wider text-muted-foreground block mb-2.5">
+                          Core Coursework
+                        </span>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
+                          {coursework.map((course, idx) => (
+                            <div
+                              key={`${course}-${idx}`}
+                              className="inline-flex items-center gap-2 font-mono text-[11.5px] text-muted-foreground"
+                            >
+                              <BookOpen
+                                className="size-3 shrink-0 text-primary"
+                                aria-hidden="true"
+                              />
+                              <span className="truncate">{course}</span>
+                            </div>
+                          ))}
+                        </div>
                       </div>
-                    </div>
+                    ) : null}
                   </div>
 
                   <div className="pt-3.5 border-t border-border/65 flex items-center justify-between">

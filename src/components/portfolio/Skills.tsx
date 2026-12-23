@@ -244,9 +244,10 @@ function AnimatedSkillCard({
 
 export function Skills() {
   const { data } = usePortfolio();
-  const skillGroups: SkillGroup[] =
-    data.skillGroups && data.skillGroups.length > 0 ? data.skillGroups : SKILL_GROUPS;
-  const projects: Project[] = data.projects && data.projects.length > 0 ? data.projects : PROJECTS;
+  const skillGroups: SkillGroup[] = Array.isArray(data.skillGroups)
+    ? data.skillGroups
+    : SKILL_GROUPS;
+  const projects: Project[] = Array.isArray(data.projects) ? data.projects : PROJECTS;
 
   const [activeTab, setActiveTab] = useState<string>(CORE_TAB);
   const [selectedSkill, setSelectedSkill] = useState<string | null>(null);
@@ -256,12 +257,15 @@ export function Skills() {
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const prevTabRef = useRef<string>(CORE_TAB);
 
-  // Build balanced up-to-8-card Core Stack dynamically from Admin selections or canonical tokens
+  // Build balanced up-to-8-card Core Stack dynamically from Admin pins, Primary categories, or canonical tokens
   const coreCards: CardItem[] = useMemo(() => {
+    const primaryItems: CardItem[] = [];
     const allItems: CardItem[] = [];
     skillGroups.forEach((group) => {
       (group.skills || []).forEach((name) => {
-        allItems.push({ name, category: group.title });
+        const entry = { name, category: group.title };
+        allItems.push(entry);
+        if (group.primary) primaryItems.push(entry);
       });
     });
 
@@ -277,27 +281,35 @@ export function Skills() {
       picked.push(matched || { name: skillName, category: "Core Stack" });
     });
 
+    const searchPools = primaryItems.length > 0 ? [primaryItems, allItems] : [allItems];
+
     if (picked.length < 8) {
       CORE_PRIORITY_TOKENS.forEach((token) => {
         if (picked.length >= 8) return;
-        const match = allItems.find((item) => {
-          const lower = item.name.toLowerCase();
-          if (token === "java" && lower.includes("javascript")) return false;
-          return lower.includes(token) && !seen.has(lower);
-        });
-        if (match) {
-          seen.add(match.name.toLowerCase());
-          picked.push(match);
+        for (const pool of searchPools) {
+          const match = pool.find((item) => {
+            const lower = item.name.toLowerCase();
+            if (token === "java" && lower.includes("javascript")) return false;
+            return lower.includes(token) && !seen.has(lower);
+          });
+          if (match) {
+            seen.add(match.name.toLowerCase());
+            picked.push(match);
+            break;
+          }
         }
       });
     }
 
     if (picked.length < 8) {
-      const primaryPool = allItems.filter((item) => !seen.has(item.name.toLowerCase()));
-      for (const candidate of primaryPool) {
-        if (picked.length >= 8) break;
-        seen.add(candidate.name.toLowerCase());
-        picked.push(candidate);
+      for (const pool of searchPools) {
+        for (const candidate of pool) {
+          if (picked.length >= 8) break;
+          if (!seen.has(candidate.name.toLowerCase())) {
+            seen.add(candidate.name.toLowerCase());
+            picked.push(candidate);
+          }
+        }
       }
     }
 
@@ -309,20 +321,21 @@ export function Skills() {
     return skillGroups.find((g) => g.title === activeTab) || null;
   }, [activeTab, skillGroups]);
 
+  const resolvedActiveTab = activeTab === CORE_TAB || activeCategoryGroup ? activeTab : CORE_TAB;
+
   const visibleCards: CardItem[] = useMemo(() => {
-    if (activeTab === CORE_TAB) return coreCards;
+    if (resolvedActiveTab === CORE_TAB) return coreCards;
     if (!activeCategoryGroup) return coreCards;
     return (activeCategoryGroup.skills || []).map((name) => ({
       name,
       category: activeCategoryGroup.title,
     }));
-  }, [activeTab, coreCards, activeCategoryGroup]);
+  }, [resolvedActiveTab, coreCards, activeCategoryGroup]);
 
   const footerProjects = useMemo(() => {
-    if (selectedSkill) return getMatchingProjects([selectedSkill], projects);
-    if (activeCategoryGroup) return getMatchingProjects(activeCategoryGroup.skills || [], projects);
-    return projects.filter((p) => p.featured).slice(0, 3);
-  }, [selectedSkill, activeCategoryGroup, projects]);
+    if (!selectedSkill) return [];
+    return getMatchingProjects([selectedSkill], projects);
+  }, [selectedSkill, projects]);
 
   const handleToggleSkill = useCallback((skillName: string) => {
     setSelectedSkill((prev) => (prev === skillName ? null : skillName));
@@ -396,8 +409,8 @@ export function Skills() {
 
   // Staggered card reveal only when activeTab changes interactively (StrictMode-safe)
   useEffect(() => {
-    if (prevTabRef.current === activeTab) return;
-    prevTabRef.current = activeTab;
+    if (prevTabRef.current === resolvedActiveTab) return;
+    prevTabRef.current = resolvedActiveTab;
     if (!gridRef.current || prefersReducedMotion()) return;
 
     const cards = gridRef.current.querySelectorAll(".skill-card-item");
@@ -420,14 +433,14 @@ export function Skills() {
     return () => {
       tween.kill();
     };
-  }, [activeTab]);
+  }, [resolvedActiveTab]);
 
   const activeTabDomId =
-    activeTab === CORE_TAB
+    resolvedActiveTab === CORE_TAB
       ? "skills-tab-core"
       : `skills-tab-${Math.max(
           0,
-          skillGroups.findIndex((g) => g.title === activeTab),
+          skillGroups.findIndex((g) => g.title === resolvedActiveTab),
         )}`;
 
   const sectionHeader = {
@@ -469,13 +482,13 @@ export function Skills() {
                 type="button"
                 role="tab"
                 id="skills-tab-core"
-                aria-selected={activeTab === CORE_TAB}
-                tabIndex={activeTab === CORE_TAB ? 0 : -1}
+                aria-selected={resolvedActiveTab === CORE_TAB}
+                tabIndex={resolvedActiveTab === CORE_TAB ? 0 : -1}
                 onClick={() => handleTabSelect(CORE_TAB, 0)}
                 onKeyDown={(e) => handleTabKeyDown(e, 0)}
                 className={cn(
                   "skills-tab-item shrink-0 rounded-lg px-3 py-1.5 font-mono text-xs transition-colors cursor-pointer",
-                  activeTab === CORE_TAB
+                  resolvedActiveTab === CORE_TAB
                     ? "text-foreground font-semibold"
                     : "text-muted-foreground hover:text-foreground hover:bg-card/60",
                 )}
@@ -485,10 +498,10 @@ export function Skills() {
 
               {skillGroups.map((group, idx) => {
                 const tabIndex = idx + 1;
-                const isSelected = activeTab === group.title;
+                const isSelected = resolvedActiveTab === group.title;
                 return (
                   <button
-                    key={group.title}
+                    key={`${group.title}-${idx}`}
                     ref={(el) => {
                       tabRefs.current[tabIndex] = el;
                     }}
@@ -525,22 +538,28 @@ export function Skills() {
           getSymmetricGridClasses(visibleCards.length),
         )}
       >
-        {visibleCards.map((item, index) => {
-          const isLastOddMobile =
-            visibleCards.length % 2 === 1 && index === visibleCards.length - 1;
-          return (
-            <AnimatedSkillCard
-              key={`${item.category}-${item.name}`}
-              item={item}
-              isSelected={selectedSkill === item.name}
-              spanFullOnLastOddMobile={isLastOddMobile}
-              onSelect={() => handleToggleSkill(item.name)}
-            />
-          );
-        })}
+        {visibleCards.length === 0 ? (
+          <p className="col-span-full py-6 text-center font-mono text-xs text-muted-foreground">
+            No skills added in this category yet.
+          </p>
+        ) : (
+          visibleCards.map((item, index) => {
+            const isLastOddMobile =
+              visibleCards.length % 2 === 1 && index === visibleCards.length - 1;
+            return (
+              <AnimatedSkillCard
+                key={`${item.category}-${item.name}-${index}`}
+                item={item}
+                isSelected={selectedSkill === item.name}
+                spanFullOnLastOddMobile={isLastOddMobile}
+                onSelect={() => handleToggleSkill(item.name)}
+              />
+            );
+          })
+        )}
       </div>
 
-      {/* ── Minimal Contextual Project Evidence Strip ── */}
+      {/* ── Minimal Contextual Project Evidence Strip (links appear only after selecting a skill) ── */}
       <div className="mt-5 pt-3.5 border-t border-border/55 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-muted-foreground">
           {selectedSkill ? (
@@ -561,43 +580,45 @@ export function Skills() {
               </button>
             </>
           ) : (
-            <span>Tap a skill to filter related work:</span>
+            <span>Tap a skill to see related projects</span>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-          {footerProjects.length > 0 ? (
-            footerProjects.slice(0, 3).map((proj, idx) => (
-              <span key={proj.title} className="inline-flex items-center gap-3">
-                {idx > 0 ? (
-                  <span
-                    aria-hidden="true"
-                    className="text-muted-foreground/35 font-mono text-[10px]"
+        {selectedSkill ? (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            {footerProjects.length > 0 ? (
+              footerProjects.slice(0, 3).map((proj, idx) => (
+                <span key={proj.title} className="inline-flex items-center gap-3">
+                  {idx > 0 ? (
+                    <span
+                      aria-hidden="true"
+                      className="text-muted-foreground/35 font-mono text-[10px]"
+                    >
+                      &middot;
+                    </span>
+                  ) : null}
+                  <a
+                    href={proj.liveUrl || proj.githubUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium text-foreground hover:text-primary hover:underline underline-offset-4 transition-colors"
                   >
-                    &middot;
-                  </span>
-                ) : null}
-                <a
-                  href={proj.liveUrl || proj.githubUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium text-foreground hover:text-primary hover:underline underline-offset-4 transition-colors"
-                >
-                  <FolderGit2 className="size-3 shrink-0 text-primary" aria-hidden="true" />
-                  <span>{proj.title.split("—")[0]?.trim()}</span>
-                  <ExternalLink
-                    className="size-2.5 shrink-0 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                </a>
+                    <FolderGit2 className="size-3 shrink-0 text-primary" aria-hidden="true" />
+                    <span>{proj.title.split("—")[0]?.trim()}</span>
+                    <ExternalLink
+                      className="size-2.5 shrink-0 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                  </a>
+                </span>
+              ))
+            ) : (
+              <span className="font-mono text-[11px] text-muted-foreground">
+                Applied across coursework &amp; engineering architecture
               </span>
-            ))
-          ) : (
-            <span className="font-mono text-[11px] text-muted-foreground">
-              Applied across coursework &amp; engineering architecture
-            </span>
-          )}
-        </div>
+            )}
+          </div>
+        ) : null}
       </div>
     </Section>
   );

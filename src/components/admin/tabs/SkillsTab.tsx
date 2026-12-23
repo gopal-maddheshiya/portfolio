@@ -31,6 +31,17 @@ export function SkillsTab({ data, updateData }: SkillsTabProps) {
     return list;
   }, [skillGroups]);
 
+  const allAvailableSkillsSet = useMemo(
+    () => new Set(allAvailableSkills.map((skill) => skill.trim().toLowerCase())),
+    [allAvailableSkills],
+  );
+
+  const pruneOrphanedPins = (nextGroups: SkillGroup[], currentPins: string[]) => {
+    const valid = new Set<string>();
+    nextGroups.forEach((g) => (g.skills || []).forEach((s) => valid.add(s.trim().toLowerCase())));
+    return currentPins.filter((pin) => valid.has(pin.trim().toLowerCase()));
+  };
+
   const toggleFeaturedSkill = (skill: string) => {
     const existsIndex = featuredSkills.findIndex((s) => s.toLowerCase() === skill.toLowerCase());
     if (existsIndex >= 0) {
@@ -72,7 +83,9 @@ export function SkillsTab({ data, updateData }: SkillsTabProps) {
   const handleDeleteSkillGroup = (index: number) => {
     const item = skillGroups[index];
     if (confirm(`Are you sure you want to delete category "${item?.title || "skill group"}"?`)) {
-      updateData({ skillGroups: skillGroups.filter((_, i) => i !== index) });
+      const nextGroups = skillGroups.filter((_, i) => i !== index);
+      const nextPins = pruneOrphanedPins(nextGroups, featuredSkills);
+      updateData({ skillGroups: nextGroups, featuredSkills: nextPins });
       toast.info("Category removed.");
     }
   };
@@ -131,35 +144,49 @@ export function SkillsTab({ data, updateData }: SkillsTabProps) {
               Pinned Core Stack Order
             </span>
             <div className="grid gap-2 sm:grid-cols-2">
-              {featuredSkills.map((skill, sIdx) => (
-                <div
-                  key={`${skill}-${sIdx}`}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-primary/25 bg-primary/5 px-3 py-2"
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="font-mono text-[11px] font-bold text-primary">
-                      #{sIdx + 1}
-                    </span>
-                    <span className="text-xs font-semibold text-foreground truncate">{skill}</span>
+              {featuredSkills.map((skill, sIdx) => {
+                const isOrphaned = !allAvailableSkillsSet.has(skill.trim().toLowerCase());
+                return (
+                  <div
+                    key={`${skill}-${sIdx}`}
+                    className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 ${
+                      isOrphaned
+                        ? "border-amber-500/40 bg-amber-500/10"
+                        : "border-primary/25 bg-primary/5"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="font-mono text-[11px] font-bold text-primary">
+                        #{sIdx + 1}
+                      </span>
+                      <span className="text-xs font-semibold text-foreground truncate">
+                        {skill}
+                      </span>
+                      {isOrphaned ? (
+                        <span className="shrink-0 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-600 dark:text-amber-400">
+                          Not in categories
+                        </span>
+                      ) : null}
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <ReorderControls
+                        index={sIdx}
+                        total={featuredSkills.length}
+                        onMove={moveFeaturedSkill}
+                        label="core skill"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => toggleFeaturedSkill(skill)}
+                        title={`Remove ${skill} from Core Stack`}
+                        className="p-1.5 rounded-lg border border-border bg-card text-muted-foreground hover:text-destructive transition-colors cursor-pointer"
+                      >
+                        <X className="size-3.5" />
+                      </button>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    <ReorderControls
-                      index={sIdx}
-                      total={featuredSkills.length}
-                      onMove={moveFeaturedSkill}
-                      label="core skill"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => toggleFeaturedSkill(skill)}
-                      title={`Remove ${skill} from Core Stack`}
-                      className="p-1.5 rounded-lg border border-border bg-card text-muted-foreground hover:text-destructive transition-colors cursor-pointer"
-                    >
-                      <X className="size-3.5" />
-                    </button>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         ) : (
@@ -203,7 +230,8 @@ export function SkillsTab({ data, updateData }: SkillsTabProps) {
             <span>Skill Groups &amp; Tech Stack ({skillGroups.length})</span>
           </h2>
           <p className="text-xs text-muted-foreground mt-1">
-            Manage technical skill categories, primary card highlights, and individual skill chips.
+            Manage skill categories, Primary category priority for Auto Core Stack, and individual
+            skill tags.
           </p>
         </div>
         <button
@@ -217,6 +245,11 @@ export function SkillsTab({ data, updateData }: SkillsTabProps) {
       </div>
 
       <div className="space-y-5">
+        {skillGroups.length === 0 ? (
+          <p className="rounded-2xl border border-dashed border-border px-4 py-8 text-center text-xs text-muted-foreground">
+            No skill categories yet. Click &ldquo;Add Category&rdquo; above to add one.
+          </p>
+        ) : null}
         {skillGroups.map((group, idx) => (
           <div
             key={idx}
@@ -292,7 +325,7 @@ export function SkillsTab({ data, updateData }: SkillsTabProps) {
                   htmlFor={`primary-skill-${idx}`}
                   className="text-xs text-foreground font-semibold cursor-pointer"
                 >
-                  Mark as Primary Category (Core track highlighted first)
+                  Mark as Primary Category (Auto Core Stack picks from Primary first)
                 </label>
               </div>
 
@@ -303,7 +336,8 @@ export function SkillsTab({ data, updateData }: SkillsTabProps) {
                   onChange={(newSkills) => {
                     const updated = [...skillGroups];
                     updated[idx] = { ...group, skills: newSkills };
-                    updateData({ skillGroups: updated });
+                    const nextPins = pruneOrphanedPins(updated, featuredSkills);
+                    updateData({ skillGroups: updated, featuredSkills: nextPins });
                   }}
                   placeholder="Add skill (e.g. Java, Spring Boot, React) and press Enter..."
                   badgeColorClass="bg-secondary text-foreground border-border"

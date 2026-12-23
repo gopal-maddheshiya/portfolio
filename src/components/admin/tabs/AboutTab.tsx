@@ -117,22 +117,25 @@ export function AboutTab({ data, updateData }: AboutTabProps) {
 
           <div>
             <label
-              htmlFor="about-availability-badge"
+              htmlFor="about-location"
               className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5"
             >
-              Availability Badge (Top-Right of Story Card)
+              Location (Top of About)
             </label>
             <input
-              id="about-availability-badge"
-              name="about-availability-badge"
+              id="about-location"
+              name="about-location"
               type="text"
-              value={about.availabilityBadge || ""}
-              placeholder="Open to Internships"
+              value={data.personalInfo.location || ""}
+              placeholder="Maharajganj, Uttar Pradesh, India"
               onChange={(e) =>
-                updateData({ aboutData: { ...about, availabilityBadge: e.target.value } })
+                updateData({ personalInfo: { ...data.personalInfo, location: e.target.value } })
               }
               className="w-full rounded-lg border border-border-strong bg-card px-3.5 py-2.5 text-sm font-medium text-foreground focus:border-primary focus:outline-none"
             />
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              Synced with Hero &amp; Contact.
+            </p>
           </div>
 
           <div className="sm:col-span-2">
@@ -198,11 +201,11 @@ export function AboutTab({ data, updateData }: AboutTabProps) {
         <div className="border-b border-border pb-3">
           <h2 className="font-display font-bold text-lg text-foreground flex items-center gap-2">
             <GraduationCap className="size-5 text-primary" aria-hidden="true" />
-            <span>Academic Snapshot Tiles (Bottom of Story Card)</span>
+            <span>Quick Metrics (Left Column Strip)</span>
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Degree, CGPA, and Batch tiles shown in the 3-card strip (the 3rd LeetCode tile syncs
-            live automatically).
+            Controls the 3-metric strip in About (the LeetCode metric syncs live automatically;
+            university scale label comes from Hero &rarr; University Short).
           </p>
         </div>
 
@@ -236,14 +239,14 @@ export function AboutTab({ data, updateData }: AboutTabProps) {
               htmlFor="about-snapshot-cgpa"
               className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5"
             >
-              CGPA
+              CGPA (Optional Override)
             </label>
             <input
               id="about-snapshot-cgpa"
               name="about-snapshot-cgpa"
               type="text"
               value={about.snapshot?.cgpa || ""}
-              placeholder="CGPA 7.63"
+              placeholder={education[0]?.detail || "Auto from Degree #1"}
               onChange={(e) =>
                 updateData({
                   aboutData: {
@@ -254,6 +257,9 @@ export function AboutTab({ data, updateData }: AboutTabProps) {
               }
               className="w-full rounded-lg border border-border-strong bg-card px-3.5 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none font-mono"
             />
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              Leave blank to auto-sync from Education Degree #1.
+            </p>
           </div>
 
           <div>
@@ -261,14 +267,14 @@ export function AboutTab({ data, updateData }: AboutTabProps) {
               htmlFor="about-snapshot-batch"
               className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5"
             >
-              Graduating Batch
+              Graduating Batch (Optional Override)
             </label>
             <input
               id="about-snapshot-batch"
               name="about-snapshot-batch"
               type="text"
               value={about.snapshot?.batch || ""}
-              placeholder="2028 Batch"
+              placeholder={education[0]?.period || "Auto from Degree #1"}
               onChange={(e) =>
                 updateData({
                   aboutData: {
@@ -279,6 +285,9 @@ export function AboutTab({ data, updateData }: AboutTabProps) {
               }
               className="w-full rounded-lg border border-border-strong bg-card px-3.5 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none font-mono"
             />
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              Leave blank to auto-sync from Education Degree #1.
+            </p>
           </div>
 
           <div>
@@ -286,13 +295,14 @@ export function AboutTab({ data, updateData }: AboutTabProps) {
               htmlFor="about-snapshot-university"
               className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5"
             >
-              University Name
+              University Name (Optional Override)
             </label>
             <input
               id="about-snapshot-university"
               name="about-snapshot-university"
               type="text"
               value={about.snapshot?.university || ""}
+              placeholder={education[0]?.org || "Auto from Degree #1"}
               onChange={(e) =>
                 updateData({
                   aboutData: {
@@ -303,6 +313,9 @@ export function AboutTab({ data, updateData }: AboutTabProps) {
               }
               className="w-full rounded-lg border border-border-strong bg-card px-3.5 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none"
             />
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              Leave blank to auto-sync from Education Degree #1.
+            </p>
           </div>
         </div>
       </div>
@@ -330,6 +343,11 @@ export function AboutTab({ data, updateData }: AboutTabProps) {
         </div>
 
         <div className="space-y-4">
+          {education.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-border px-4 py-6 text-center text-xs text-muted-foreground">
+              No education entries added yet. Click &ldquo;Add Degree&rdquo; above to add one.
+            </p>
+          ) : null}
           {education.map((edu, idx) => (
             <div
               key={idx}
@@ -470,6 +488,11 @@ export function AboutTab({ data, updateData }: AboutTabProps) {
         </div>
 
         <div className="space-y-4">
+          {principles.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-border px-4 py-6 text-center text-xs text-muted-foreground">
+              No core pillars added yet. Click &ldquo;Add Pillar&rdquo; above to add one.
+            </p>
+          ) : null}
           {principles.map((principle, pIdx) => (
             <div
               key={pIdx}
