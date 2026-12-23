@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ChevronUp,
   Code2,
   ExternalLink,
@@ -175,32 +177,140 @@ function TechList({ items, onExpandClick }: { items: string[]; onExpandClick?: (
   );
 }
 
-/* ─────────────── Project Case Study Native Top-Layer Dialog ─────────────── */
-function ProjectCaseDialog({ project, onClose }: { project: Project | null; onClose: () => void }) {
+function splitParagraphs(text: string): string[] {
+  return text
+    .split(/\n{2,}/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+}
+
+/* ─────────────── Spacious Project Case Study Reader Dialog ─────────────── */
+function ProjectCaseDialog({
+  projects,
+  project,
+  onSelectProject,
+  onClose,
+}: {
+  projects: Project[];
+  project: Project | null;
+  onSelectProject: (next: Project) => void;
+  onClose: () => void;
+}) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
+  const progressBarRef = useRef<HTMLDivElement>(null);
+  const dragStateRef = useRef<{
+    active: boolean;
+    pointerId: number;
+    startY: number;
+    startOffset: number;
+    lastY: number;
+    lastTime: number;
+    velocity: number;
+    currentOffset: number;
+  }>({
+    active: false,
+    pointerId: -1,
+    startY: 0,
+    startOffset: 0,
+    lastY: 0,
+    lastTime: 0,
+    velocity: 0,
+    currentOffset: 0,
+  });
+  const settledOffsetRef = useRef(0);
+  const snapTimerRef = useRef<number | null>(null);
   const isOpen = Boolean(project);
 
-  // Stop Lenis smooth scroll while top-layer dialog is open so mouse wheel scrolls the modal natively
+  const activeIndex = useMemo(() => {
+    if (!project) return -1;
+    return projects.findIndex(
+      (p) => p.title === project.title && p.githubUrl === project.githubUrl,
+    );
+  }, [projects, project]);
+
+  const prevProject =
+    activeIndex >= 0 && projects.length > 1
+      ? projects[(activeIndex - 1 + projects.length) % projects.length] || null
+      : null;
+  const nextProject =
+    activeIndex >= 0 && projects.length > 1
+      ? projects[(activeIndex + 1) % projects.length] || null
+      : null;
+
+  const sections = useMemo(() => {
+    if (!project) return [];
+    const list: Array<{ id: string; num: string; label: string }> = [];
+    let count = 1;
+    const add = (id: string, label: string) => {
+      list.push({ id, num: String(count).padStart(2, "0"), label });
+      count += 1;
+    };
+    if (project.problem?.trim()) add("case-problem", "Problem");
+    if (project.architecture?.trim()) add("case-architecture", "Architecture");
+    if (project.challenges?.trim()) add("case-challenge", "Challenge");
+    if (project.features?.some((f) => f.trim())) add("case-features", "Features");
+    if (project.impact?.some((i) => i.trim())) add("case-impact", "Impact");
+    if (project.technologies?.length) add("case-stack", "Stack");
+    return list;
+  }, [project]);
+
+  const sectionNum = useCallback(
+    (id: string) => sections.find((s) => s.id === id)?.num || "",
+    [sections],
+  );
+
+  // Stop Lenis smooth scroll while top-layer dialog is open so wheel scrolls the reader natively
   useEffect(() => {
     if (!isOpen) return undefined;
     pauseSmoothScroll();
     return () => resumeSmoothScroll();
   }, [isOpen]);
 
+  // Open/close modal and reset reader position + progress bar on project switch
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
 
     if (project && !dialog.open) {
       dialog.showModal();
-      if (bodyRef.current) {
-        bodyRef.current.scrollTop = 0;
-      }
     } else if (!project && dialog.open) {
       dialog.close();
     }
+
+    if (project) {
+      if (snapTimerRef.current !== null) {
+        window.clearTimeout(snapTimerRef.current);
+        snapTimerRef.current = null;
+      }
+      settledOffsetRef.current = 0;
+      dragStateRef.current.active = false;
+      dragStateRef.current.currentOffset = 0;
+      dialog.style.transition = "";
+      dialog.style.transform = "";
+      if (bodyRef.current) bodyRef.current.scrollTop = 0;
+      if (progressBarRef.current) progressBarRef.current.style.transform = "scaleX(0)";
+    }
   }, [project]);
+
+  // Keyboard Prev/Next navigation while reader is open
+  useEffect(() => {
+    if (!isOpen || projects.length <= 1) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      if (tag === "input" || tag === "textarea" || tag === "select") return;
+      if (e.key === "ArrowLeft" && prevProject) {
+        e.preventDefault();
+        onSelectProject(prevProject);
+      } else if (e.key === "ArrowRight" && nextProject) {
+        e.preventDefault();
+        onSelectProject(nextProject);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, projects.length, prevProject, nextProject, onSelectProject]);
 
   // Progressive light-dismiss pointer fallback for browsers without native closedby="any"
   useEffect(() => {
@@ -231,11 +341,181 @@ function ProjectCaseDialog({ project, onClose }: { project: Project | null; onCl
     };
   }, []);
 
+  const handleBodyScroll = useCallback(() => {
+    const body = bodyRef.current;
+    const bar = progressBarRef.current;
+    if (!body || !bar) return;
+    const scrollable = Math.max(1, body.scrollHeight - body.clientHeight);
+    const ratio =
+      body.scrollHeight <= body.clientHeight + 4 ? 1 : Math.min(1, body.scrollTop / scrollable);
+    bar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+  }, []);
+
+  const jumpToSection = useCallback((sectionId: string) => {
+    const body = bodyRef.current;
+    if (!body) return;
+    const target = body.querySelector<HTMLElement>(`#${sectionId}`);
+    if (!target) return;
+    const top = Math.max(0, target.offsetTop - 16);
+    body.scrollTo({ top, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+  }, []);
+
+  const resetSheetPosition = useCallback((clearInline = true) => {
+    if (snapTimerRef.current !== null) {
+      window.clearTimeout(snapTimerRef.current);
+      snapTimerRef.current = null;
+    }
+    settledOffsetRef.current = 0;
+    dragStateRef.current.active = false;
+    dragStateRef.current.currentOffset = 0;
+    const dialog = dialogRef.current;
+    if (dialog && clearInline) {
+      dialog.style.transition = "";
+      dialog.style.transform = "";
+    }
+  }, []);
+
   const handleClose = useCallback(() => {
+    resetSheetPosition(true);
     const dialog = dialogRef.current;
     if (dialog) dialog.returnValue = "";
     onClose();
-  }, [onClose]);
+  }, [onClose, resetSheetPosition]);
+
+  useEffect(() => {
+    return () => {
+      if (snapTimerRef.current !== null) {
+        window.clearTimeout(snapTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Native 60fps mobile bottom-sheet drag (Full ↔ Half Peek ↔ Swipe Down to Close)
+  const handleSheetPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    if (typeof window === "undefined" || window.innerWidth >= 640) return;
+    if (e.button > 0) return;
+    const target = e.target as HTMLElement | null;
+    if (target?.closest("button, a, form")) return;
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    if (snapTimerRef.current !== null) {
+      window.clearTimeout(snapTimerRef.current);
+      snapTimerRef.current = null;
+    }
+
+    const now = performance.now();
+    dragStateRef.current = {
+      active: true,
+      pointerId: e.pointerId,
+      startY: e.clientY,
+      startOffset: settledOffsetRef.current,
+      lastY: e.clientY,
+      lastTime: now,
+      velocity: 0,
+      currentOffset: settledOffsetRef.current,
+    };
+
+    dialog.style.transition = "none";
+    e.currentTarget.setPointerCapture(e.pointerId);
+  }, []);
+
+  const handleSheetPointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    const state = dragStateRef.current;
+    const dialog = dialogRef.current;
+    if (!state.active || state.pointerId !== e.pointerId || !dialog) return;
+
+    const now = performance.now();
+    const dt = Math.max(1, now - state.lastTime);
+    state.velocity = (e.clientY - state.lastY) / dt; // px / ms
+    state.lastY = e.clientY;
+    state.lastTime = now;
+
+    const rawOffset = state.startOffset + (e.clientY - state.startY);
+    const offset = rawOffset < 0 ? rawOffset * 0.18 : rawOffset; // soft rubber-band upward
+    state.currentOffset = offset;
+    dialog.style.transform = `translate3d(0, ${offset.toFixed(1)}px, 0)`;
+  }, []);
+
+  const handleSheetPointerEnd = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      const state = dragStateRef.current;
+      const dialog = dialogRef.current;
+      if (!state.active || state.pointerId !== e.pointerId || !dialog) return;
+
+      state.active = false;
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+
+      const sheetHeight = dialog.getBoundingClientRect().height || window.innerHeight * 0.92;
+      const peekOffset = Math.round(Math.min(sheetHeight * 0.4, window.innerHeight * 0.36));
+      const offset = state.currentOffset;
+      const delta = offset - state.startOffset;
+      const vel = state.velocity;
+      const ease = "transform 260ms cubic-bezier(0.22, 1, 0.36, 1)";
+
+      const shouldDismiss =
+        offset > sheetHeight * 0.58 ||
+        (vel > 0.65 && delta > 55) ||
+        (state.startOffset > 0 && delta > 90 && vel > 0.25);
+
+      dialog.style.transition = prefersReducedMotion() ? "none" : ease;
+
+      if (shouldDismiss) {
+        dialog.style.transform = "translate3d(0, 100%, 0)";
+        snapTimerRef.current = window.setTimeout(
+          () => {
+            snapTimerRef.current = null;
+            dialog.close();
+            resetSheetPosition(true);
+          },
+          prefersReducedMotion() ? 0 : 230,
+        );
+        return;
+      }
+
+      // Snap smoothly between Full (0) and Half Peek (peekOffset)
+      let targetOffset = 0;
+      if (state.startOffset === 0) {
+        targetOffset = offset > 90 || (vel > 0.45 && delta > 35) ? peekOffset : 0;
+      } else {
+        targetOffset = offset < peekOffset - 70 || (vel < -0.4 && delta < -30) ? 0 : peekOffset;
+      }
+
+      settledOffsetRef.current = targetOffset;
+      dialog.style.transform = `translate3d(0, ${targetOffset}px, 0)`;
+
+      if (targetOffset === 0) {
+        snapTimerRef.current = window.setTimeout(
+          () => {
+            snapTimerRef.current = null;
+            dialog.style.transition = "";
+            dialog.style.transform = "";
+          },
+          prefersReducedMotion() ? 0 : 270,
+        );
+      }
+    },
+    [resetSheetPosition],
+  );
+
+  const architectureParagraphs = useMemo(
+    () => (project?.architecture ? splitParagraphs(project.architecture) : []),
+    [project?.architecture],
+  );
+  const challengeParagraphs = useMemo(
+    () => (project?.challenges ? splitParagraphs(project.challenges) : []),
+    [project?.challenges],
+  );
+  const cleanFeatures = useMemo(
+    () => (project?.features || []).map((f) => f.trim()).filter(Boolean),
+    [project?.features],
+  );
+  const cleanImpact = useMemo(
+    () => (project?.impact || []).map((i) => i.trim()).filter(Boolean),
+    [project?.impact],
+  );
 
   return (
     <dialog
@@ -244,194 +524,310 @@ function ProjectCaseDialog({ project, onClose }: { project: Project | null; onCl
       {...({ closedby: "any" } as Record<string, string>)}
       aria-labelledby="project-case-dialog-title"
       onClose={handleClose}
-      className="project-case-dialog max-h-[88dvh] w-[calc(100%-1.5rem)] max-w-2xl overflow-hidden rounded-2xl border border-border bg-card text-foreground shadow-lift p-0"
+      className="project-case-dialog max-h-[92dvh] sm:max-h-[90dvh] w-full sm:w-[calc(100%-2.5rem)] max-w-4xl overflow-hidden rounded-t-3xl sm:rounded-2xl border border-border bg-card text-foreground shadow-lift p-0"
     >
       {project ? (
-        <div className="flex max-h-[88dvh] flex-col">
-          {/* Mobile bottom-sheet drag indicator */}
-          <div className="flex justify-center pt-2.5 sm:hidden shrink-0" aria-hidden="true">
-            <span className="h-1 w-10 rounded-full bg-border-strong" />
-          </div>
-
-          {/* Sticky Dialog Header */}
-          <div className="flex items-start justify-between gap-3 border-b border-border/80 bg-surface/50 px-5 py-4 shrink-0">
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-muted-foreground">
-                <span className="font-semibold text-primary">
-                  {project.category || "Full-Stack"}
-                </span>
-                <span>&bull;</span>
-                <span>{project.year}</span>
-                {project.role ? (
-                  <>
-                    <span>&bull;</span>
-                    <span className="inline-flex items-center gap-1 rounded-md border border-border/80 bg-card/80 px-2 py-0.5 text-[10px] font-medium text-foreground/90">
-                      <UserCheck className="size-3 text-primary" aria-hidden="true" />
-                      <span>{project.role}</span>
-                    </span>
-                  </>
-                ) : null}
-              </div>
-              <h2
-                id="project-case-dialog-title"
-                className="mt-1.5 font-display text-lg sm:text-xl font-bold tracking-tight text-foreground"
-              >
-                {project.title}
-              </h2>
+        <div className="flex max-h-[92dvh] sm:max-h-[90dvh] flex-col">
+          {/* Draggable Mobile Handle + Ultra-Clean Sticky Header */}
+          <div
+            onPointerDown={handleSheetPointerDown}
+            onPointerMove={handleSheetPointerMove}
+            onPointerUp={handleSheetPointerEnd}
+            onPointerCancel={handleSheetPointerEnd}
+            className="relative border-b border-border/75 bg-card shrink-0 max-sm:touch-none max-sm:select-none"
+          >
+            {/* Interactive 1cm Bottom-Sheet Drag Handle (Full ↔ Peek ↔ Close) */}
+            <div
+              className="flex justify-center pt-2.5 pb-1 sm:hidden cursor-grab active:cursor-grabbing"
+              aria-hidden="true"
+            >
+              <span className="h-1.5 w-11 rounded-full bg-border-strong/90" />
             </div>
 
-            <form method="dialog">
-              <button
-                type="submit"
-                autoFocus
-                aria-label="Close project details"
-                className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground cursor-pointer"
-              >
-                <X className="size-4" aria-hidden="true" />
-              </button>
-            </form>
+            <div className="flex items-center justify-between gap-3 px-4 pt-1.5 pb-3 sm:px-7 sm:py-4">
+              <div className="min-w-0">
+                <p className="font-mono text-[11px] text-muted-foreground truncate">
+                  <span className="font-semibold text-primary">
+                    {project.category || "Full-Stack"}
+                  </span>
+                  <span aria-hidden="true" className="mx-1.5 opacity-50">
+                    &middot;
+                  </span>
+                  <span className="tabular-nums">{project.year}</span>
+                </p>
+                <h2
+                  id="project-case-dialog-title"
+                  className="mt-0.5 font-display text-base sm:text-xl font-bold tracking-tight text-foreground leading-snug truncate"
+                >
+                  {project.title}
+                </h2>
+              </div>
+
+              <form method="dialog" className="shrink-0">
+                <button
+                  type="submit"
+                  autoFocus
+                  aria-label="Close case study reader"
+                  className="flex size-9 items-center justify-center rounded-full border border-border/80 bg-surface/60 text-muted-foreground transition-colors hover:border-border-strong hover:bg-secondary hover:text-foreground cursor-pointer"
+                >
+                  <X className="size-4" aria-hidden="true" />
+                </button>
+              </form>
+            </div>
+
+            {/* Zero-Rerender 2px GPU Reading Progress Bar */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-transparent"
+            >
+              <div
+                ref={progressBarRef}
+                className="h-full w-full origin-left bg-primary"
+                style={{ transform: "scaleX(0)" }}
+              />
+            </div>
           </div>
 
-          {/* Scrollable Body (data-lenis-prevent + min-h-0 fixes mouse wheel scrolling inside top-layer dialog) */}
+          {/* Spacious Centered Reading Body (Sleek thin scrollbar, uncropped cover) */}
           <div
             ref={bodyRef}
+            onScroll={handleBodyScroll}
             data-lenis-prevent=""
-            className="flex-1 min-h-0 overflow-y-auto px-5 py-4 sm:py-5 space-y-4 sm:space-y-5 overscroll-contain"
+            className="case-reader-scroll relative flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-4 sm:px-7 sm:py-6 lg:px-10"
           >
-            {project.image ? (
-              <div className="overflow-hidden rounded-xl border border-border/80 bg-surface/60">
-                <img
-                  src={project.image}
-                  alt={`${project.title} full showcase`}
-                  className="aspect-[16/9] w-full object-contain object-center p-1.5"
-                />
-              </div>
-            ) : null}
-
-            <p className="text-xs sm:text-sm leading-relaxed text-muted-foreground">
-              {project.summary}
-            </p>
-
-            {/* Problem Statement (Editorial Left Rule, Zero Box) */}
-            {project.problem ? (
-              <div className="border-l-2 border-primary/65 pl-3.5 sm:pl-4 py-0.5">
-                <div className="flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-primary">
-                  <Lightbulb className="size-3.5 shrink-0" aria-hidden="true" />
-                  <span>Problem &amp; Goal</span>
+            <div className="mx-auto max-w-[68ch] space-y-6 sm:space-y-7">
+              {/* Uncropped Full Cover Preview (Zero Text Cut Off) */}
+              {project.image ? (
+                <div className="overflow-hidden rounded-xl border border-border/75 bg-zinc-950/95">
+                  <img
+                    src={project.image}
+                    alt={`${project.title} live interface preview`}
+                    className="block w-full h-auto max-h-[260px] sm:max-h-[400px] object-contain mx-auto"
+                  />
                 </div>
-                <p className="mt-1.5 text-xs sm:text-sm leading-relaxed text-foreground/90">
-                  {project.problem}
+              ) : null}
+
+              {/* Clean Lead Summary & Role Line */}
+              <div className="space-y-3">
+                {project.role || activeIndex >= 0 ? (
+                  <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-muted-foreground">
+                    {project.role ? (
+                      <span className="inline-flex items-center gap-1.5 text-foreground/85">
+                        <UserCheck className="size-3.5 text-primary shrink-0" aria-hidden="true" />
+                        <span>{project.role}</span>
+                      </span>
+                    ) : (
+                      <span />
+                    )}
+                    {activeIndex >= 0 ? (
+                      <span className="tabular-nums opacity-80">
+                        Case {activeIndex + 1} of {projects.length}
+                      </span>
+                    ) : null}
+                  </div>
+                ) : null}
+
+                <p className="text-[14.5px] sm:text-[15.5px] leading-[1.72] text-foreground/90">
+                  {project.summary}
                 </p>
               </div>
-            ) : null}
 
-            {/* Architecture & Technical Approach */}
-            {project.architecture ? (
-              <div className="pt-4 border-t border-border/65">
-                <div className="flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-foreground">
-                  <Layers className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
-                  <span>Architecture &amp; Technical Approach</span>
-                </div>
-                <p className="mt-1.5 text-xs sm:text-sm leading-relaxed text-muted-foreground">
-                  {project.architecture}
-                </p>
-              </div>
-            ) : null}
-
-            {/* Key Challenge & Engineering Decision */}
-            {project.challenges ? (
-              <div className="pt-4 border-t border-border/65">
-                <div className="flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-foreground">
-                  <Target className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
-                  <span>Key Challenge &amp; Solution</span>
-                </div>
-                <p className="mt-1.5 text-xs sm:text-sm leading-relaxed text-muted-foreground">
-                  {project.challenges}
-                </p>
-              </div>
-            ) : null}
-
-            {/* Complete Engineering Highlights */}
-            {project.features?.length ? (
-              <div className="pt-4 border-t border-border/65">
-                <h3 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-2.5">
-                  Key Engineering Features ({project.features.length})
-                </h3>
-                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 text-xs text-foreground/90">
-                  {project.features.map((feature) => (
-                    <li key={feature} className="flex items-start gap-2">
-                      <CheckCircle2
-                        className="size-3.5 shrink-0 mt-0.5 text-primary"
-                        aria-hidden="true"
-                      />
-                      <span className="leading-snug">{feature}</span>
-                    </li>
+              {/* Clean Open Quick-Jump Index Strip (No Bulky Pills, Doesn't Waste Sticky Header Height) */}
+              {sections.length > 1 ? (
+                <nav
+                  aria-label="Case study sections"
+                  className="flex items-center gap-4 overflow-x-auto border-y border-border/65 py-2.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                >
+                  {sections.map((section) => (
+                    <button
+                      key={section.id}
+                      type="button"
+                      onClick={() => jumpToSection(section.id)}
+                      className="shrink-0 inline-flex items-center gap-1 font-mono text-[11.5px] text-muted-foreground transition-colors hover:text-primary cursor-pointer"
+                    >
+                      <span className="text-primary/80 font-semibold">{section.num}</span>
+                      <span>{section.label}</span>
+                    </button>
                   ))}
-                </ul>
-              </div>
-            ) : null}
+                </nav>
+              ) : null}
 
-            {/* Outcomes & Impact */}
-            {project.impact?.length ? (
-              <div className="pt-4 border-t border-border/65">
-                <h3 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-2.5 flex items-center gap-1.5">
-                  <TrendingUp className="size-3.5 text-primary" aria-hidden="true" />
-                  <span>Outcomes &amp; Impact</span>
-                </h3>
-                <ul className="space-y-1.5 text-xs text-foreground/90">
-                  {project.impact.map((outcome) => (
-                    <li key={outcome} className="flex items-start gap-2">
+              {/* 01 Problem & Goal */}
+              {project.problem?.trim() ? (
+                <section id="case-problem" className="scroll-mt-4">
+                  <div className="border-l-2 border-primary/80 pl-4 py-0.5">
+                    <h3 className="flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">
+                      <span>{sectionNum("case-problem")}</span>
+                      <Lightbulb className="size-3.5 shrink-0" aria-hidden="true" />
+                      <span>Problem &amp; Goal</span>
+                    </h3>
+                    <p className="mt-2 text-[14px] sm:text-[15px] leading-[1.75] text-foreground/88">
+                      {project.problem}
+                    </p>
+                  </div>
+                </section>
+              ) : null}
+
+              {/* 02 Architecture & How It Works */}
+              {architectureParagraphs.length > 0 ? (
+                <section
+                  id="case-architecture"
+                  className="scroll-mt-4 pt-5 border-t border-border/65"
+                >
+                  <h3 className="flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-foreground">
+                    <span className="text-primary">{sectionNum("case-architecture")}</span>
+                    <Layers className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+                    <span>Architecture &amp; How It Works</span>
+                  </h3>
+                  <div className="mt-2.5 space-y-3 text-[14px] sm:text-[15px] leading-[1.75] text-muted-foreground">
+                    {architectureParagraphs.map((para, idx) => (
+                      <p key={idx} className={idx === 0 ? "text-foreground/85" : undefined}>
+                        {para}
+                      </p>
+                    ))}
+                  </div>
+                </section>
+              ) : null}
+
+              {/* 03 Key Challenge & Solution */}
+              {challengeParagraphs.length > 0 ? (
+                <section id="case-challenge" className="scroll-mt-4 pt-5 border-t border-border/65">
+                  <h3 className="flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-foreground">
+                    <span className="text-primary">{sectionNum("case-challenge")}</span>
+                    <Target className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+                    <span>Key Challenge &amp; Solution</span>
+                  </h3>
+                  <div className="mt-2.5 space-y-3 text-[14px] sm:text-[15px] leading-[1.75] text-muted-foreground">
+                    {challengeParagraphs.map((para, idx) => (
+                      <p key={idx} className={idx === 0 ? "text-foreground/85" : undefined}>
+                        {para}
+                      </p>
+                    ))}
+                  </div>
+                </section>
+              ) : null}
+
+              {/* 04 Verified Features */}
+              {cleanFeatures.length > 0 ? (
+                <section id="case-features" className="scroll-mt-4 pt-5 border-t border-border/65">
+                  <h3 className="flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-foreground mb-3">
+                    <span className="text-primary">{sectionNum("case-features")}</span>
+                    <span>Verified Features ({cleanFeatures.length})</span>
+                  </h3>
+                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-2.5 text-[13.5px] sm:text-[14px] text-foreground/88">
+                    {cleanFeatures.map((feature, idx) => (
+                      <li key={`${feature}-${idx}`} className="flex items-start gap-2">
+                        <CheckCircle2
+                          className="size-4 shrink-0 mt-0.5 text-primary"
+                          aria-hidden="true"
+                        />
+                        <span className="leading-relaxed">{feature}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
+
+              {/* 05 Outcomes & Impact */}
+              {cleanImpact.length > 0 ? (
+                <section id="case-impact" className="scroll-mt-4 pt-5 border-t border-border/65">
+                  <h3 className="flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-foreground mb-3">
+                    <span className="text-primary">{sectionNum("case-impact")}</span>
+                    <TrendingUp className="size-3.5 text-primary" aria-hidden="true" />
+                    <span>Outcomes &amp; Impact</span>
+                  </h3>
+                  <ul className="space-y-2 text-[14px] sm:text-[14.5px] text-foreground/88">
+                    {cleanImpact.map((outcome, idx) => (
+                      <li key={`${outcome}-${idx}`} className="flex items-start gap-2.5">
+                        <span
+                          className="mt-2 size-1.5 rounded-full bg-primary shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span className="leading-relaxed">{outcome}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
+
+              {/* 06 Technology Stack */}
+              {project.technologies?.length ? (
+                <section id="case-stack" className="scroll-mt-4 pt-5 border-t border-border/65">
+                  <h3 className="flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-foreground mb-2.5">
+                    <span className="text-primary">{sectionNum("case-stack")}</span>
+                    <span>Technology Stack</span>
+                  </h3>
+                  <div className="flex flex-wrap gap-1.5 sm:gap-2">
+                    {project.technologies.map((tech, idx) => (
                       <span
-                        className="mt-1.5 size-1.5 rounded-full bg-primary shrink-0"
-                        aria-hidden="true"
-                      />
-                      <span className="leading-snug">{outcome}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
+                        key={`${tech}-${idx}`}
+                        className="inline-flex items-center rounded-md bg-secondary/75 dark:bg-secondary/55 px-2.5 py-1 font-mono text-xs text-foreground/90"
+                      >
+                        {tech}
+                      </span>
+                    ))}
+                  </div>
+                </section>
+              ) : null}
 
-            {/* Complete Stack */}
-            <div className="pt-4 border-t border-border/65">
-              <h3 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">
-                Technology Stack
-              </h3>
-              <p className="font-mono text-xs leading-relaxed text-foreground/90">
-                {project.technologies.join(" · ")}
-              </p>
+              {project.liveUrl?.includes(".onrender.com") ? (
+                <p className="pt-2 font-mono text-[11px] text-muted-foreground">
+                  Note: Hosted on Render free tier — first wake-up load can take ~30 seconds.
+                </p>
+              ) : null}
             </div>
           </div>
 
-          {/* Sticky Bottom Action Bar (Thumb-Friendly on Mobile) */}
-          <div className="border-t border-border/80 bg-surface/60 px-5 py-3.5 space-y-2.5 shrink-0">
-            {project.liveUrl?.includes(".onrender.com") ? (
-              <p className="font-mono text-[11px] text-muted-foreground">
-                Hosted on Render free tier — first wake-up load can take ~30 seconds.
-              </p>
-            ) : null}
-            <div className="flex flex-wrap items-center gap-2.5">
-              {project.liveUrl ? (
-                <a
-                  href={project.liveUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex-1 min-w-[140px] min-h-10 inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2 text-xs sm:text-sm font-semibold text-primary-foreground shadow-soft transition-opacity hover:opacity-90 cursor-pointer"
-                >
-                  <span>Open Live Demo</span>
-                  <ExternalLink className="size-3.5 shrink-0" aria-hidden="true" />
-                </a>
+          {/* Slim Single-Row Sticky Footer (Same Compact Height on Phone & Laptop) */}
+          <div className="border-t border-border/75 bg-card px-4 py-2.5 sm:px-7 sm:py-3 shrink-0">
+            <div className="flex items-center justify-between gap-2">
+              {prevProject && nextProject ? (
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => onSelectProject(prevProject)}
+                    aria-label={`Previous case study: ${prevProject.title}`}
+                    className="inline-flex size-9 sm:w-auto sm:px-3 items-center justify-center gap-1 rounded-full sm:rounded-lg border border-border/80 bg-surface/60 font-mono text-xs text-foreground/85 transition-colors hover:border-primary/45 hover:text-foreground cursor-pointer"
+                  >
+                    <ChevronLeft className="size-4 sm:size-3.5" aria-hidden="true" />
+                    <span className="hidden sm:inline">Prev</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onSelectProject(nextProject)}
+                    aria-label={`Next case study: ${nextProject.title}`}
+                    className="inline-flex size-9 sm:w-auto sm:px-3 items-center justify-center gap-1 rounded-full sm:rounded-lg border border-border/80 bg-surface/60 font-mono text-xs text-foreground/85 transition-colors hover:border-primary/45 hover:text-foreground cursor-pointer"
+                  >
+                    <span className="hidden sm:inline">Next</span>
+                    <ChevronRight className="size-4 sm:size-3.5" aria-hidden="true" />
+                  </button>
+                </div>
               ) : null}
 
-              <a
-                href={project.githubUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex-1 min-w-[140px] min-h-10 inline-flex items-center justify-center gap-2 rounded-xl border border-border-strong bg-card px-4 py-2 text-xs sm:text-sm font-medium text-foreground transition-colors hover:bg-secondary cursor-pointer"
-              >
-                <Github className="size-4 shrink-0" aria-hidden="true" />
-                <span>View Source Code</span>
-              </a>
+              <div className="flex items-center gap-2 flex-1 sm:flex-initial justify-end">
+                {project.liveUrl ? (
+                  <a
+                    href={project.liveUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex-1 sm:flex-initial min-h-9 inline-flex items-center justify-center gap-1.5 rounded-full sm:rounded-xl bg-primary px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold text-primary-foreground shadow-xs transition-opacity hover:opacity-90 cursor-pointer whitespace-nowrap"
+                  >
+                    <span>Live Demo</span>
+                    <ExternalLink className="size-3.5 shrink-0" aria-hidden="true" />
+                  </a>
+                ) : null}
+
+                <a
+                  href={project.githubUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full sm:rounded-xl border border-border-strong bg-card px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-medium text-foreground transition-colors hover:bg-secondary cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <Github className="size-4 shrink-0" aria-hidden="true" />
+                  <span className="hidden sm:inline">Source Code</span>
+                  <span className="sm:hidden">Code</span>
+                </a>
+              </div>
             </div>
           </div>
         </div>
@@ -852,9 +1248,11 @@ export function Projects() {
         </div>
       )}
 
-      {/* Native Accessible Case Study Sheet / Dialog */}
+      {/* Native Accessible Case Study Reader Dialog */}
       <ProjectCaseDialog
+        projects={data.projects}
         project={activeDialogProject}
+        onSelectProject={setActiveDialogProject}
         onClose={() => setActiveDialogProject(null)}
       />
     </Section>

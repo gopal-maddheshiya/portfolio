@@ -10,9 +10,10 @@ import {
   ChevronDown,
   ChevronUp,
   Layers,
+  RefreshCw,
 } from "lucide-react";
 import type { PortfolioData } from "@/lib/supabase";
-import type { Project } from "@/data/profile";
+import { PROJECTS, type Project } from "@/data/profile";
 import { TagListInput } from "@/components/admin/ui/TagListInput";
 import { ImageUploader } from "@/components/admin/ui/ImageUploader";
 import { ReorderControls } from "@/components/admin/ui/ReorderControls";
@@ -104,6 +105,50 @@ export function ProjectsTab({ data, updateData }: ProjectsTabProps) {
       );
   }, [projects, searchQuery]);
 
+  const handleSyncVerifiedCaseStudies = () => {
+    if (
+      !confirm(
+        "Update matching projects with the verified detailed case studies from GitHub? Your uploaded screenshots, featured flags, order, live URLs, and extra custom projects will be kept untouched.",
+      )
+    ) {
+      return;
+    }
+
+    const norm = (value?: string) => (value || "").trim().toLowerCase().replace(/\/+$/, "");
+    let updatedCount = 0;
+
+    const synced = projects.map((proj) => {
+      const match = PROJECTS.find(
+        (def) =>
+          (proj.githubUrl && norm(def.githubUrl) === norm(proj.githubUrl)) ||
+          norm(def.title) === norm(proj.title),
+      );
+      if (!match) return proj;
+      updatedCount += 1;
+      return {
+        ...proj,
+        role: match.role,
+        summary: match.summary,
+        problem: match.problem,
+        architecture: match.architecture,
+        challenges: match.challenges,
+        features: [...match.features],
+        impact: match.impact ? [...match.impact] : proj.impact,
+        technologies: [...match.technologies],
+      };
+    });
+
+    if (updatedCount === 0) {
+      toast.info("No matching default projects found to sync.");
+      return;
+    }
+
+    updateData({ projects: synced });
+    toast.success(
+      `Synced ${updatedCount} verified case ${updatedCount === 1 ? "study" : "studies"}! Click Save to publish.`,
+    );
+  };
+
   const allExpanded = projects.length > 0 && expandedCards.size >= projects.length;
   const toggleAllExpanded = () => {
     if (allExpanded) {
@@ -164,6 +209,15 @@ export function ProjectsTab({ data, updateData }: ProjectsTabProps) {
               <span>{allExpanded ? "Collapse All" : "Expand All"}</span>
             </button>
           )}
+
+          <button
+            type="button"
+            onClick={handleSyncVerifiedCaseStudies}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-primary/35 bg-primary/10 hover:bg-primary/15 px-3 py-2 text-xs font-semibold text-primary transition-colors cursor-pointer shrink-0"
+          >
+            <RefreshCw className="size-3.5" />
+            <span>Sync Verified Case Studies</span>
+          </button>
 
           <button
             type="button"
@@ -504,7 +558,7 @@ export function ProjectsTab({ data, updateData }: ProjectsTabProps) {
                           <textarea
                             id={`project-architecture-${originalIndex}`}
                             name={`project-architecture-${originalIndex}`}
-                            rows={2}
+                            rows={4}
                             value={project.architecture || ""}
                             placeholder="Explain how frontend, APIs, database schema/RLS, caching, or AI pipeline connect..."
                             onChange={(e) => {
@@ -512,8 +566,11 @@ export function ProjectsTab({ data, updateData }: ProjectsTabProps) {
                               updated[originalIndex] = { ...project, architecture: e.target.value };
                               updateData({ projects: updated });
                             }}
-                            className="w-full rounded-lg border border-border-strong bg-card px-3.5 py-2 text-xs sm:text-sm text-foreground focus:border-primary focus:outline-none min-h-[65px]"
+                            className="w-full rounded-lg border border-border-strong bg-card px-3.5 py-2 text-xs sm:text-sm leading-relaxed text-foreground focus:border-primary focus:outline-none min-h-[100px]"
                           />
+                          <p className="mt-1 text-[11px] text-muted-foreground">
+                            Separate paragraphs with a blank line for cleaner Case Study reading.
+                          </p>
                         </div>
 
                         <div>
@@ -526,7 +583,7 @@ export function ProjectsTab({ data, updateData }: ProjectsTabProps) {
                           <textarea
                             id={`project-challenges-${originalIndex}`}
                             name={`project-challenges-${originalIndex}`}
-                            rows={2}
+                            rows={4}
                             value={project.challenges || ""}
                             placeholder="Describe one tricky technical bottleneck or trade-off and how you solved it..."
                             onChange={(e) => {
@@ -534,8 +591,11 @@ export function ProjectsTab({ data, updateData }: ProjectsTabProps) {
                               updated[originalIndex] = { ...project, challenges: e.target.value };
                               updateData({ projects: updated });
                             }}
-                            className="w-full rounded-lg border border-border-strong bg-card px-3.5 py-2 text-xs sm:text-sm text-foreground focus:border-primary focus:outline-none min-h-[60px]"
+                            className="w-full rounded-lg border border-border-strong bg-card px-3.5 py-2 text-xs sm:text-sm leading-relaxed text-foreground focus:border-primary focus:outline-none min-h-[100px]"
                           />
+                          <p className="mt-1 text-[11px] text-muted-foreground">
+                            Separate paragraphs with a blank line for cleaner Case Study reading.
+                          </p>
                         </div>
 
                         <div>
