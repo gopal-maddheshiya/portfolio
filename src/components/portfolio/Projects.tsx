@@ -60,7 +60,7 @@ function ProjectVisual({
 
   useEffect(() => {
     const node = tiltRef.current;
-    if (!node || prefersReducedMotion()) return;
+    if (!node || !canHoverFinePointer()) return;
 
     const ctx = gsap.context(() => {
       gsap.set(node, { transformPerspective: 800 });
@@ -109,7 +109,7 @@ function ProjectVisual({
       ref={tiltRef}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
-      className="group/image relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-border/80 bg-zinc-950/90 dark:bg-surface/85 transition-[border-color,box-shadow] duration-300 hover:border-primary/40 hover:shadow-soft will-change-transform"
+      className="group/image relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-border/80 bg-zinc-950/90 dark:bg-surface/85 transition-[border-color,box-shadow] duration-300 hover:border-primary/40 hover:shadow-soft"
       style={{ transformStyle: "preserve-3d" }}
     >
       {image ? (
@@ -828,7 +828,7 @@ export function Projects() {
               type="button"
               onClick={toggleShowAll}
               aria-expanded={showAll}
-              className="group min-h-10 inline-flex items-center gap-2.5 rounded-full border border-border-strong bg-card/90 px-5 py-2.5 font-mono text-xs sm:text-sm font-medium text-foreground backdrop-blur-xs shadow-soft transition-[background-color,border-color,transform] hover:border-primary/60 hover:bg-secondary active:scale-[0.98] cursor-pointer"
+              className="group min-h-10 inline-flex items-center gap-2.5 rounded-full border border-border-strong bg-card/96 lg:bg-card/90 px-5 py-2.5 font-mono text-xs sm:text-sm font-medium text-foreground lg:backdrop-blur-xs shadow-soft transition-[background-color,border-color,transform] hover:border-primary/60 hover:bg-secondary active:scale-[0.98] cursor-pointer"
             >
               <span>{showAll ? "Show Less" : "View More Projects"}</span>
               {!showAll && (

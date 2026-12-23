@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, type ReactNode } from "react";
 import { gsap } from "gsap";
-import { canHoverFinePointer, prefersReducedMotion } from "@/lib/motion";
+import { canHoverFinePointer } from "@/lib/motion";
 
 interface MagneticWrapProps {
   children: ReactNode;
@@ -16,7 +16,7 @@ export function MagneticWrap({ children, className, strength = 0.25 }: MagneticW
 
   useEffect(() => {
     const node = ref.current;
-    if (!node || prefersReducedMotion()) return;
+    if (!node || !canHoverFinePointer()) return;
 
     const ctx = gsap.context(() => {
       quickXRef.current = gsap.quickTo(node, "x", { duration: 0.32, ease: "power3.out" });

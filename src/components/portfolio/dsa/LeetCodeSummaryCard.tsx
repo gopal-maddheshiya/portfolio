@@ -245,11 +245,7 @@ export function LeetCodeSummaryCard({
         <div className="grid grid-cols-[auto_minmax(0,1fr)] sm:grid-cols-12 gap-3.5 sm:gap-4 items-center">
           <div className="sm:col-span-5 flex flex-col items-center justify-center shrink-0">
             <div className="relative flex size-[108px] min-[375px]:size-[118px] sm:size-36 items-center justify-center">
-              <svg
-                ref={donutSvgRef}
-                className="size-full origin-center will-change-transform"
-                viewBox="0 0 120 120"
-              >
+              <svg ref={donutSvgRef} className="size-full origin-center" viewBox="0 0 120 120">
                 <path
                   d={arcPath}
                   fill="none"

@@ -20,74 +20,96 @@ export function SmoothScrollProvider({ children }: SmoothScrollProps) {
       return;
     }
 
+    // Let touch devices use native hardware-accelerated momentum scrolling (skip Lenis only)
+    const isCoarsePointer = window.matchMedia("(pointer: coarse)").matches;
+
     let isDisposed = false;
     let cleanupScroll: (() => void) | undefined;
 
     const initSmoothScroll = async () => {
-      const [{ default: LenisCtor }, { gsap }, { ScrollTrigger }] = await Promise.all([
-        import("lenis"),
+      const [{ gsap }, { ScrollTrigger }] = await Promise.all([
         import("gsap"),
         import("gsap/ScrollTrigger"),
-        import("lenis/dist/lenis.css"),
       ]);
 
       if (isDisposed) return;
 
       gsap.registerPlugin(ScrollTrigger);
+      // Prevent mobile URL-bar collapse/expand resize events from stuttering mid-scroll
+      ScrollTrigger.config({ ignoreMobileResize: true });
+      gsap.ticker.lagSmoothing(500, 33);
 
-      // Set scroll restoration to manual so the browser doesn't do an uncoordinated jump before Lenis is ready
-      if ("scrollRestoration" in history) {
-        history.scrollRestoration = "manual";
-      }
+      let lenis: Lenis | undefined;
+      let tickerUpdate: ((time: number) => void) | undefined;
 
-      const lenis = new LenisCtor({
-        duration: 0.95,
-        easing: (t) => (t === 1 ? 1 : 1 - Math.pow(2, -10 * t)),
-        orientation: "vertical",
-        gestureOrientation: "vertical",
-        smoothWheel: true,
-        wheelMultiplier: 0.95,
-        touchMultiplier: 1.4,
-      });
+      if (!isCoarsePointer) {
+        const [{ default: LenisCtor }] = await Promise.all([
+          import("lenis"),
+          import("lenis/dist/lenis.css"),
+        ]);
 
-      window.__lenis = lenis;
-      if (isSmoothScrollLocked()) {
-        lenis.stop();
-      }
-      window.dispatchEvent(new Event("lenis:ready"));
+        if (isDisposed) return;
 
-      // Sync Lenis scroll events with GSAP ScrollTrigger
-      lenis.on("scroll", ScrollTrigger.update);
+        // Set scroll restoration to manual so the browser doesn't do an uncoordinated jump before Lenis is ready
+        if ("scrollRestoration" in history) {
+          history.scrollRestoration = "manual";
+        }
 
-      // Drive Lenis directly from GSAP ticker for frame-perfect sync
-      const tickerUpdate = (time: number) => {
-        lenis.raf(time * 1000);
-      };
+        lenis = new LenisCtor({
+          duration: 0.95,
+          easing: (t) => (t === 1 ? 1 : 1 - Math.pow(2, -10 * t)),
+          orientation: "vertical",
+          gestureOrientation: "vertical",
+          smoothWheel: true,
+          wheelMultiplier: 0.95,
+          touchMultiplier: 1.4,
+        });
 
-      gsap.ticker.add(tickerUpdate);
-      gsap.ticker.lagSmoothing(0);
+        window.__lenis = lenis;
+        if (isSmoothScrollLocked()) {
+          lenis.stop();
+        }
+        window.dispatchEvent(new Event("lenis:ready"));
 
-      // If there is an anchor hash in the URL (e.g. #projects), scroll smoothly after mount
-      if (window.location.hash) {
-        const target = document.querySelector(window.location.hash);
-        if (target) {
-          window.setTimeout(() => {
-            lenis.scrollTo(target as HTMLElement, { offset: -80 });
-          }, 120);
+        // Sync Lenis scroll events with GSAP ScrollTrigger
+        lenis.on("scroll", ScrollTrigger.update);
+
+        // Drive Lenis directly from GSAP ticker for frame-perfect sync
+        tickerUpdate = (time: number) => {
+          lenis?.raf(time * 1000);
+        };
+
+        gsap.ticker.add(tickerUpdate);
+
+        // If there is an anchor hash in the URL (e.g. #projects), scroll smoothly after mount
+        if (window.location.hash) {
+          const target = document.querySelector(window.location.hash);
+          if (target) {
+            window.setTimeout(() => {
+              lenis?.scrollTo(target as HTMLElement, { offset: -80 });
+            }, 120);
+          }
         }
       }
 
-      // Single centralized debounced refresh for content updates, font swaps, and layout shifts
+      // Centralized throttled refresh for content updates, font swaps, and layout shifts (both desktop & mobile)
       let timeoutId: number;
+      let lastRefreshAt = 0;
       const debouncedRefresh = () => {
         window.clearTimeout(timeoutId);
+        const elapsed = Date.now() - lastRefreshAt;
+        const waitMs = elapsed < 450 ? Math.max(220, 450 - elapsed) : 220;
         timeoutId = window.setTimeout(() => {
+          lastRefreshAt = Date.now();
           ScrollTrigger.refresh();
-        }, 120);
+        }, waitMs);
       };
 
       // Re-measure after initial frame so all triggers know accurate positions
-      const refreshId = requestAnimationFrame(() => ScrollTrigger.refresh());
+      const refreshId = requestAnimationFrame(() => {
+        lastRefreshAt = Date.now();
+        ScrollTrigger.refresh();
+      });
 
       let lastObservedHeight = 0;
       const observedContainer = document.getElementById("main") ?? document.body;
@@ -95,7 +117,7 @@ export function SmoothScrollProvider({ children }: SmoothScrollProps) {
         typeof ResizeObserver !== "undefined"
           ? new ResizeObserver((entries) => {
               const nextHeight = entries[0]?.contentRect.height ?? 0;
-              if (lastObservedHeight > 0 && Math.abs(nextHeight - lastObservedHeight) > 8) {
+              if (lastObservedHeight > 0 && Math.abs(nextHeight - lastObservedHeight) > 24) {
                 debouncedRefresh();
               }
               lastObservedHeight = nextHeight;
@@ -120,9 +142,11 @@ export function SmoothScrollProvider({ children }: SmoothScrollProps) {
         resizeObserver?.disconnect();
         window.removeEventListener("load", debouncedRefresh);
         window.removeEventListener("app:content-updated", debouncedRefresh);
-        gsap.ticker.remove(tickerUpdate);
-        lenis.destroy();
-        delete window.__lenis;
+        if (tickerUpdate) gsap.ticker.remove(tickerUpdate);
+        if (lenis) {
+          lenis.destroy();
+          delete window.__lenis;
+        }
       };
     };
 

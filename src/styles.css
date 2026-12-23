@@ -482,8 +482,10 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .aurora-badge-wrapper {
-      animation: aurora-spin 4s linear infinite;
+    @media (hover: hover) and (pointer: fine) {
+      .aurora-badge-wrapper {
+        animation: aurora-spin 4s linear infinite;
+      }
     }
   }
 
@@ -510,6 +512,12 @@
     opacity: 0.1;
     z-index: -1;
     animation: inherit;
+  }
+
+  @media (hover: none), (pointer: coarse) {
+    .aurora-badge-wrapper::after {
+      display: none;
+    }
   }
 
   .dark .aurora-badge-wrapper::after {

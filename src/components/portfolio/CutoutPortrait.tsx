@@ -114,8 +114,8 @@ export function CutoutPortrait({
         className="portrait-glow-entrance pointer-events-none absolute inset-0 -z-10"
         aria-hidden="true"
       >
-        <div className="animate-ambient-glow absolute -inset-4 rounded-full bg-[radial-gradient(ellipse_at_50%_45%,rgba(249,115,22,0.14),rgba(249,115,22,0.03)_50%,transparent_70%)] blur-xl sm:blur-2xl" />
-        <div className="absolute top-1/4 right-1/4 size-32 sm:size-40 rounded-full bg-cyan-500/5 blur-2xl" />
+        <div className="animate-ambient-glow absolute -inset-4 rounded-full bg-[radial-gradient(ellipse_at_50%_45%,rgba(249,115,22,0.14),rgba(249,115,22,0.03)_50%,transparent_70%)] sm:blur-2xl" />
+        <div className="hidden sm:block absolute top-1/4 right-1/4 size-40 rounded-full bg-cyan-500/5 blur-2xl" />
       </div>
 
       {/* Unified composite: renders Rings (z-[5]) -> Organic Blob (z-10) -> Opaque Cutout Photo (z-20) first so rings stay strictly behind subject; Dark mode applies subtle bottom edge blend only after compositing */}
@@ -305,7 +305,7 @@ export function CutoutPortrait({
                   );
                 }
               }}
-              className="w-full h-auto object-contain object-bottom drop-shadow-[0_6px_14px_rgba(0,0,0,0.22)] transition-transform duration-500 hover:scale-[1.015] pointer-events-auto"
+              className="w-full h-auto object-contain object-bottom sm:drop-shadow-[0_6px_14px_rgba(0,0,0,0.22)] transition-transform duration-500 hover:scale-[1.015] pointer-events-auto"
             />
           </div>
         </div>
@@ -316,7 +316,7 @@ export function CutoutPortrait({
         <div className="portrait-badge-left-entrance absolute top-3.5 sm:top-4 -left-2 min-[375px]:-left-4 sm:-left-6 lg:-left-8 z-30 pointer-events-auto select-none">
           <div className="transition-transform duration-300 hover:-translate-y-0.5 hover:scale-105 active:scale-[0.97]">
             <div className="aurora-badge-wrapper rounded-full shadow-[0_6px_16px_-4px_rgba(32,26,20,0.10)] dark:shadow-md dark:shadow-black/25">
-              <div className="inline-flex items-center gap-2 rounded-full bg-card/95 dark:bg-[#0f1016]/95 px-3 py-1.5 sm:px-3.5 backdrop-blur-md">
+              <div className="inline-flex items-center gap-2 rounded-full bg-card/98 dark:bg-[#0f1016]/96 px-3 py-1.5 sm:px-3.5">
                 <div className="flex size-5 sm:size-5.5 items-center justify-center rounded-full bg-amber-500/10 border border-amber-500/20 text-[#E76F00] shrink-0">
                   <JavaIcon className="size-3.5" />
                 </div>
@@ -333,7 +333,7 @@ export function CutoutPortrait({
       <div className="portrait-badge-right-entrance absolute -bottom-2 sm:-bottom-1 right-0 sm:-right-2 z-30 pointer-events-auto select-none">
         <div className="transition-transform duration-300 hover:-translate-y-0.5 hover:scale-105 active:scale-[0.97]">
           <div className="aurora-badge-wrapper rounded-full shadow-[0_6px_16px_-4px_rgba(32,26,20,0.10)] dark:shadow-md dark:shadow-black/25">
-            <div className="inline-flex items-center gap-2.5 rounded-full bg-card/95 dark:bg-[#0f1016]/95 px-3.5 py-1.5 sm:px-4 sm:py-2 backdrop-blur-md">
+            <div className="inline-flex items-center gap-2.5 rounded-full bg-card/98 dark:bg-[#0f1016]/96 px-3.5 py-1.5 sm:px-4 sm:py-2">
               <div className="flex size-5.5 sm:size-6 items-center justify-center rounded-full bg-cyan-600/12 dark:bg-cyan-500/10 border border-cyan-600/30 dark:border-cyan-500/25 text-[#0284c7] dark:text-[#61DAFB] shrink-0 shadow-[0_0_8px_rgba(2,132,199,0.16)] dark:shadow-[0_0_8px_rgba(97,218,251,0.25)]">
                 <ReactIcon className="size-3.5 sm:size-4" />
               </div>

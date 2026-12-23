@@ -178,38 +178,65 @@ export function Hero() {
 
   const containerRef = useRef<HTMLElement>(null);
 
-  // Scroll-connected fade-out + background parallax for a cinematic exit.
+  // Scroll fade-out runs everywhere (lightweight GPU opacity on mobile); masked grid parallax stays desktop-only.
   useEffect(() => {
-    if (!containerRef.current || prefersReducedMotion()) return;
+    const scopeEl = containerRef.current;
+    if (!scopeEl || prefersReducedMotion()) return;
 
-    const ctx = gsap.context(() => {
-      gsap.to(".hero-anim-content", {
-        opacity: 0,
-        y: -36,
-        ease: "none",
-        scrollTrigger: {
-          trigger: containerRef.current,
-          start: "top top",
-          end: "bottom 28%",
-          scrub: 0.5,
-          invalidateOnRefresh: true,
-        },
-      });
+    const mm = gsap.matchMedia();
 
-      gsap.to(".hero-anim-grid", {
-        yPercent: 24,
-        ease: "none",
-        scrollTrigger: {
-          trigger: containerRef.current,
-          start: "top top",
-          end: "bottom top",
-          scrub: 0.5,
-          invalidateOnRefresh: true,
-        },
-      });
-    }, containerRef);
+    // Desktop: cinematic fade-out + lift + background grid parallax
+    mm.add(
+      "(min-width: 1024px) and (prefers-reduced-motion: no-preference)",
+      () => {
+        gsap.to(".hero-anim-content", {
+          opacity: 0,
+          y: -36,
+          ease: "none",
+          scrollTrigger: {
+            trigger: scopeEl,
+            start: "top top",
+            end: "bottom 28%",
+            scrub: 0.5,
+            invalidateOnRefresh: true,
+          },
+        });
 
-    return () => ctx.revert();
+        gsap.to(".hero-anim-grid", {
+          yPercent: 24,
+          ease: "none",
+          scrollTrigger: {
+            trigger: scopeEl,
+            start: "top top",
+            end: "bottom top",
+            scrub: 0.5,
+            invalidateOnRefresh: true,
+          },
+        });
+      },
+      scopeEl,
+    );
+
+    // Mobile/tablet: opacity-only 1:1 fade (zero trailing tween loop, zero masked grid parallax)
+    mm.add(
+      "(max-width: 1023px) and (prefers-reduced-motion: no-preference)",
+      () => {
+        gsap.to(".hero-anim-content", {
+          opacity: 0,
+          ease: "none",
+          scrollTrigger: {
+            trigger: scopeEl,
+            start: "top top",
+            end: "bottom 28%",
+            scrub: true,
+            invalidateOnRefresh: true,
+          },
+        });
+      },
+      scopeEl,
+    );
+
+    return () => mm.revert();
   }, []);
 
   return (

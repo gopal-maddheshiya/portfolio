@@ -225,7 +225,7 @@ export function Navbar() {
         onClick={() => setOpen(false)}
         aria-hidden="true"
         className={cn(
-          "fixed inset-0 z-0 bg-background/60 backdrop-blur-xs transition-opacity duration-200 lg:hidden motion-reduce:transition-none",
+          "fixed inset-0 z-0 bg-background/70 transition-opacity duration-200 lg:hidden motion-reduce:transition-none",
           open ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0",
         )}
       />
@@ -238,8 +238,8 @@ export function Navbar() {
             className={cn(
               "relative flex w-full items-center justify-between gap-3 sm:gap-4 xl:gap-6 px-3.5 sm:px-5 lg:px-6 h-14 sm:h-16 rounded-full border transition-[background-color,border-color,box-shadow] duration-300",
               scrolled
-                ? "bg-card/94 dark:bg-card/92 border-border shadow-lift backdrop-blur-2xl"
-                : "bg-card/82 dark:bg-card/80 border-border/80 hover:border-border shadow-soft backdrop-blur-xl",
+                ? "bg-card/97 dark:bg-card/95 border-border shadow-lift lg:bg-card/94 lg:dark:bg-card/92 lg:backdrop-blur-2xl"
+                : "bg-card/95 dark:bg-card/92 border-border/80 hover:border-border shadow-soft lg:bg-card/82 lg:dark:bg-card/80 lg:backdrop-blur-xl",
             )}
           >
             {/* Brand Logo & Name */}
@@ -350,7 +350,7 @@ export function Navbar() {
           id="mobile-menu"
           aria-hidden={!open}
           className={cn(
-            "absolute top-full inset-x-0 mx-auto mt-3 w-full max-w-lg overflow-hidden rounded-2xl border border-border/90 bg-card/96 dark:bg-card/94 backdrop-blur-2xl text-card-foreground shadow-lift lg:hidden before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-primary/35 before:to-transparent max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain origin-top transition-[opacity,translate,scale,visibility] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+            "absolute top-full inset-x-0 mx-auto mt-3 w-full max-w-lg overflow-hidden rounded-2xl border border-border/90 bg-card/98 dark:bg-card/97 text-card-foreground shadow-lift lg:hidden before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-primary/35 before:to-transparent max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain origin-top transition-[opacity,translate,scale,visibility] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
             open
               ? "visible pointer-events-auto translate-y-0 scale-100 opacity-100"
               : "invisible pointer-events-none -translate-y-2 scale-[0.98] opacity-0",

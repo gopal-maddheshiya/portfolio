@@ -124,7 +124,7 @@ export function ResumeCTA() {
         <Reveal className="relative py-2 sm:py-4">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -top-16 -right-12 size-64 rounded-full bg-primary/10 blur-3xl opacity-50"
+            className="hidden sm:block pointer-events-none absolute -top-16 -right-12 size-64 rounded-full bg-primary/10 blur-3xl opacity-50"
           />
 
           <div className="relative grid gap-8 lg:grid-cols-12 lg:items-center">

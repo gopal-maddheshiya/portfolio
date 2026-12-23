@@ -522,7 +522,7 @@ export function GopalAIAssistant() {
               </div>
             )}
 
-            <div className="animate-float-slow">
+            <div data-paused={!isVisible ? "true" : "false"} className="animate-float-slow">
               <button
                 type="button"
                 onClick={() => {
@@ -530,7 +530,7 @@ export function GopalAIAssistant() {
                   setIsOpen(true);
                 }}
                 aria-label="Open Ask Gopal AI Portfolio Assistant"
-                className="group relative flex items-center justify-center sm:justify-start gap-2.5 rounded-full border border-primary/35 hover:border-primary bg-card/95 p-2 sm:px-3.5 sm:py-2 text-foreground shadow-[0_8px_30px_rgba(0,0,0,0.45)] ring-1 ring-white/10 hover:ring-primary/40 backdrop-blur-xl transition-[transform,border-color,box-shadow] duration-300 hover:shadow-[0_8px_30px_rgba(0,0,0,0.55),0_0_24px_rgba(249,115,22,0.18)] hover:scale-105 active:scale-95 cursor-pointer size-[44px] sm:size-auto"
+                className="group relative flex items-center justify-center sm:justify-start gap-2.5 rounded-full border border-primary/35 hover:border-primary bg-card/97 lg:bg-card/95 p-2 sm:px-3.5 sm:py-2 text-foreground shadow-[0_8px_30px_rgba(0,0,0,0.45)] ring-1 ring-white/10 hover:ring-primary/40 lg:backdrop-blur-xl transition-[transform,border-color,box-shadow] duration-300 hover:shadow-[0_8px_30px_rgba(0,0,0,0.55),0_0_24px_rgba(249,115,22,0.18)] hover:scale-105 active:scale-95 cursor-pointer size-[44px] sm:size-auto"
               >
                 {/* Bot Avatar */}
                 <div className="flex size-7.5 sm:size-7 items-center justify-center rounded-full bg-primary font-mono text-xs font-bold text-primary-foreground shadow-sm shadow-primary/30 shrink-0">
@@ -559,14 +559,14 @@ export function GopalAIAssistant() {
           data-lenis-prevent="true"
           aria-label="Ask Gopal Portfolio Assistant Chat Window"
           className={cn(
-            "fixed z-50 flex flex-col border border-primary/30 bg-background/98 backdrop-blur-2xl shadow-2xl ring-1 ring-white/10 transition-[width,height] duration-300 overscroll-contain touch-pan-y",
+            "fixed z-50 flex flex-col border border-primary/30 bg-background/99 lg:bg-background/98 lg:backdrop-blur-2xl shadow-2xl ring-1 ring-white/10 transition-[width,height] duration-300 overscroll-contain touch-pan-y",
             // Mobile full screen drawer or fixed widget
             "inset-x-2 bottom-2 top-14 sm:inset-auto sm:right-6 sm:bottom-6 rounded-3xl overflow-hidden",
             isExpanded ? "sm:w-[44rem] sm:h-[44rem]" : "sm:w-[28rem] sm:h-[38rem]",
           )}
         >
           {/* Header */}
-          <div className="flex items-center justify-between border-b border-border/70 bg-surface/80 px-4 py-3 sm:px-5 sm:py-3.5 backdrop-blur-md">
+          <div className="flex items-center justify-between border-b border-border/70 bg-surface/92 lg:bg-surface/80 px-4 py-3 sm:px-5 sm:py-3.5 lg:backdrop-blur-md">
             <div className="flex items-center gap-2.5">
               <div className="flex size-8 sm:size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground font-mono text-xs font-bold shadow-xs">
                 <Bot className="size-4.5" />
@@ -667,7 +667,7 @@ export function GopalAIAssistant() {
           </div>
 
           {/* Input Footer */}
-          <div className="border-t border-border/80 bg-surface/70 p-3 sm:p-3.5 backdrop-blur-md">
+          <div className="border-t border-border/80 bg-surface/92 lg:bg-surface/70 p-3 sm:p-3.5 lg:backdrop-blur-md">
             <form
               onSubmit={(e) => {
                 e.preventDefault();

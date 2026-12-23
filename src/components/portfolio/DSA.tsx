@@ -26,6 +26,7 @@ export function DSA() {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isHeatmapMounted, setIsHeatmapMounted] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const heatmapCardRef = useRef<HTMLDivElement>(null);
   const hoverReadoutRef = useRef<HTMLSpanElement>(null);
 
   const defaultDesktopReadout =
@@ -76,8 +77,26 @@ export function DSA() {
     [setHoverReadout],
   );
 
+  // Lazy-mount the ~750 heatmap cells once user scrolls near DSA (avoids initial mobile hydration spike)
   useEffect(() => {
-    setIsHeatmapMounted(true);
+    const el = heatmapCardRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setIsHeatmapMounted(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setIsHeatmapMounted(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "350px 0px" },
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
@@ -280,7 +299,10 @@ export function DSA() {
 
           {/* Row 2: Single Unified Activity Heatmap Card */}
           <Reveal delay={60}>
-            <div className="rounded-2xl border border-border/80 bg-card p-4 sm:p-5 text-card-foreground shadow-xs transition-colors hover:border-border-strong space-y-4">
+            <div
+              ref={heatmapCardRef}
+              className="rounded-2xl border border-border/80 bg-card p-4 sm:p-5 text-card-foreground shadow-xs transition-colors hover:border-border-strong space-y-4"
+            >
               {/* Compact Unified Header Controls: Underline Tabs + Legend + Minimal Year Picker */}
               <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 border-b border-border/70">
                 <div

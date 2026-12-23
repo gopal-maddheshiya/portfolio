@@ -233,7 +233,7 @@ export function FAQ() {
         {/* Backdrop */}
         <div
           onClick={() => setIsDrawerOpen(false)}
-          className="fixed inset-0 bg-black/65 backdrop-blur-sm transition-opacity cursor-pointer"
+          className="fixed inset-0 bg-black/70 lg:bg-black/65 lg:backdrop-blur-sm transition-opacity cursor-pointer"
         />
 
         {/* Drawer Panel */}
@@ -244,13 +244,18 @@ export function FAQ() {
           )}
         >
           {/* Drawer Header */}
-          <div className="flex items-start justify-between p-5 sm:p-6 border-b border-border bg-card/90 backdrop-blur-md">
+          <div className="flex items-start justify-between p-5 sm:p-6 border-b border-border bg-card/96 lg:bg-card/90 lg:backdrop-blur-md">
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-mono text-xs uppercase tracking-wider text-primary font-semibold">
                   {faqHeader.eyebrow}
                 </span>
-                <span className="size-1.5 rounded-full bg-primary animate-pulse" />
+                <span
+                  className={cn(
+                    "size-1.5 rounded-full bg-primary",
+                    isDrawerOpen && "animate-pulse",
+                  )}
+                />
               </div>
               <h3 className="text-lg sm:text-xl font-semibold text-foreground mt-1">
                 Frequently Asked Questions
@@ -413,7 +418,7 @@ export function FAQ() {
           </div>
 
           {/* Drawer Footer */}
-          <div className="p-4 sm:p-5 border-t border-border bg-card/90 backdrop-blur-md flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="p-4 sm:p-5 border-t border-border bg-card/96 lg:bg-card/90 lg:backdrop-blur-md flex flex-col sm:flex-row items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <span className="size-2 rounded-full bg-primary" />
               <span className="font-mono text-[11px]">Verified Portfolio Quick Facts</span>

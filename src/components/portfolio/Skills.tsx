@@ -143,7 +143,7 @@ function AnimatedSkillCard({
 
   useEffect(() => {
     const el = cardRef.current;
-    if (!el || prefersReducedMotion()) return;
+    if (!el || !canHoverFinePointer()) return;
 
     const ctx = gsap.context(() => {
       gsap.set(el, { transformPerspective: 650 });

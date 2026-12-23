@@ -159,7 +159,7 @@ function GalleryMediaScrim({ item }: { item: AcademicMediaItem }) {
       {item.type === "video" ? (
         <>
           <div className="pointer-events-none absolute bottom-3 left-3 z-10">
-            <span className="inline-flex items-center gap-1.5 rounded-lg bg-black/65 backdrop-blur-md px-2.5 py-1 font-mono text-[10px] font-semibold text-white border border-white/15">
+            <span className="inline-flex items-center gap-1.5 rounded-lg bg-black/75 px-2.5 py-1 font-mono text-[10px] font-semibold text-white border border-white/15">
               <Video className="size-3 text-rose-400" aria-hidden="true" />
               <span>Video Demo</span>
             </span>
@@ -173,7 +173,7 @@ function GalleryMediaScrim({ item }: { item: AcademicMediaItem }) {
         </>
       ) : (
         <div className="pointer-events-none absolute bottom-3 right-3 z-10 hidden sm:flex opacity-0 translate-y-1 transition-[opacity,transform] duration-200 group-hover/card:opacity-100 group-hover/card:translate-y-0">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-black/70 backdrop-blur-md px-3 py-1 font-mono text-[11px] font-medium text-white border border-white/20 shadow-sm">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-black/75 px-3 py-1 font-mono text-[11px] font-medium text-white border border-white/20 shadow-sm">
             <Maximize2 className="size-3 text-primary" aria-hidden="true" />
             <span>Inspect</span>
           </span>
@@ -197,7 +197,7 @@ function GallerySpotlightCard({
     <Reveal>
       <article className="gallery-card-interactive group/card relative hidden md:grid md:grid-cols-12 md:gap-6 lg:gap-8 items-stretch rounded-2xl">
         <figure className="relative md:col-span-7 aspect-[16/10] max-h-[380px] w-full overflow-hidden rounded-2xl border border-border/75 bg-surface shadow-soft transition-[border-color,box-shadow] duration-200 group-hover/card:border-primary/45">
-          <GalleryMediaVisual item={item} ownerName={ownerName} priority />
+          <GalleryMediaVisual item={item} ownerName={ownerName} />
           <GalleryMediaScrim item={item} />
           <figcaption className="sr-only">{resolveGallerySeoCaption(item, ownerName)}</figcaption>
         </figure>
@@ -491,7 +491,6 @@ function MobileGalleryCarousel({
         <GalleryCardItem
           item={items[0]}
           ownerName={ownerName}
-          priority
           onSelect={() => onSelectItem(items[0]!)}
         />
       </div>
@@ -554,7 +553,6 @@ function MobileGalleryCarousel({
             <GalleryCardItem
               item={item}
               ownerName={ownerName}
-              priority={idx < 2}
               onSelect={() => onSelectItem(item)}
             />
           </div>
@@ -1224,7 +1222,6 @@ export function AcademicGallery() {
                     <GalleryCardItem
                       item={item}
                       ownerName={ownerName}
-                      priority={idx < 3}
                       isWideOrphan={isWideOrphan}
                       onSelect={() => setActiveItem(item)}
                     />

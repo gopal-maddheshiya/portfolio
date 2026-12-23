@@ -111,30 +111,36 @@ export function PortfolioProvider({
       loadData();
     }
 
-    const channel = supabase
-      .channel("portfolio-realtime-channel")
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: TABLE_NAME,
-          filter: `id=eq.${RECORD_ID}`,
-        },
-        (payload) => {
-          if (isDirtyRef.current) return;
-          invalidatePortfolioCache();
-          if (payload.new && typeof payload.new === "object" && "content" in payload.new) {
-            const raw = payload.new as { content?: unknown; updated_at?: string };
-            const parsed = parsePortfolioContent(raw.content, raw.updated_at);
-            setData(parsed);
-            notifyContentUpdate();
-          } else {
-            loadData(true);
-          }
-        },
-      )
-      .subscribe();
+    const isAdminRoute =
+      typeof window !== "undefined" && window.location.pathname.startsWith("/admin");
+
+    // Open persistent Supabase Realtime WebSocket only on /admin (public / gets fresh SSR + tab-focus refresh)
+    const channel = isAdminRoute
+      ? supabase
+          .channel("portfolio-realtime-channel")
+          .on(
+            "postgres_changes",
+            {
+              event: "*",
+              schema: "public",
+              table: TABLE_NAME,
+              filter: `id=eq.${RECORD_ID}`,
+            },
+            (payload) => {
+              if (isDirtyRef.current) return;
+              invalidatePortfolioCache();
+              if (payload.new && typeof payload.new === "object" && "content" in payload.new) {
+                const raw = payload.new as { content?: unknown; updated_at?: string };
+                const parsed = parsePortfolioContent(raw.content, raw.updated_at);
+                setData(parsed);
+                notifyContentUpdate();
+              } else {
+                loadData(true);
+              }
+            },
+          )
+          .subscribe()
+      : null;
 
     let broadcast: BroadcastChannel | null = null;
     if (typeof window !== "undefined" && "BroadcastChannel" in window) {
@@ -170,7 +176,7 @@ export function PortfolioProvider({
     }
 
     return () => {
-      supabase.removeChannel(channel);
+      if (channel) supabase.removeChannel(channel);
       if (broadcast) broadcast.close();
       if (typeof window !== "undefined") {
         window.removeEventListener("focus", handleVisibility);
