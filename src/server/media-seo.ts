@@ -11,7 +11,7 @@ import { fetchPortfolioData, type PortfolioData } from "@/lib/supabase";
 
 const SITEMAP_CACHE_CONTROL = "public, max-age=0, s-maxage=300, stale-while-revalidate=3600";
 const MEDIA_CACHE_CONTROL =
-  "public, max-age=86400, s-maxage=604800, stale-while-revalidate=2592000";
+  "public, max-age=604800, s-maxage=2592000, stale-while-revalidate=2592000, immutable";
 
 function escapeXml(value: string): string {
   return value

@@ -292,7 +292,8 @@ export function CutoutPortrait({
           <div className="relative z-20 w-[92%] sm:w-[88%] h-auto max-h-[96%] flex items-end justify-center pointer-events-none">
             <img
               src={currentPhoto}
-              alt={name}
+              alt={`${name?.trim() || "Gopal Maddheshiya"} — Developer Portrait`}
+              itemProp="image"
               width={520}
               height={520}
               fetchPriority="high"

@@ -145,29 +145,19 @@ export function generateSeoSchema(
   const galleryEntries = resolveGalleryCrawlableEntries(activeGallery, info.name, baseUrl);
   const primaryOgImageUrl =
     profileImages.find((img) => img.slot === "og-image")?.imageUrl || info.ogImage;
+  const primaryPortraitUrl =
+    profileImages.find((img) => img.slot === "portrait")?.imageUrl || primaryOgImageUrl;
 
-  const personImageObjects = [
-    ...profileImages.map((img, idx) => ({
-      "@type": "ImageObject" as const,
-      "@id": `${baseUrl}/#profile-image-${img.slot}`,
-      url: img.imageUrl,
-      contentUrl: img.imageUrl,
-      name: img.title,
-      caption: img.caption,
-      representativeOfPage: idx === 0,
-    })),
-    ...galleryEntries.slice(0, 8).map((entry) => ({
-      "@type": "ImageObject" as const,
-      "@id": `${baseUrl}/#gallery-image-${entry.item.id}`,
-      url: entry.imageUrl,
-      contentUrl: entry.imageUrl,
-      name: entry.title,
-      caption: entry.caption,
-      creator: { "@id": personId },
-      about: { "@id": personId },
-      ...(entry.item.date ? { datePublished: entry.item.date } : {}),
-    })),
-  ];
+  // Keep Person.image focused strictly on portrait + preview card (gallery stays in ImageGallery)
+  const personImageObjects = profileImages.map((img) => ({
+    "@type": "ImageObject" as const,
+    "@id": `${baseUrl}/#profile-image-${img.slot}`,
+    url: img.imageUrl,
+    contentUrl: img.imageUrl,
+    name: img.title,
+    caption: img.caption,
+    representativeOfPage: img.slot === "portrait",
+  }));
 
   const galleryImageObjects = galleryEntries.map((entry) => ({
     "@type": "ImageObject" as const,
@@ -281,8 +271,10 @@ export function generateSeoSchema(
         },
         primaryImageOfPage: {
           "@type": "ImageObject",
-          url: primaryOgImageUrl,
-          caption: `${info.name} - Software Engineer & Full-Stack Developer`,
+          url: primaryPortraitUrl,
+          contentUrl: primaryPortraitUrl,
+          name: `${info.name} — Developer Portrait`,
+          caption: `Official portrait of ${info.name}, ${info.role}.`,
         },
       },
       ...(galleryImageObjects.length > 0

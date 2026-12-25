@@ -259,16 +259,16 @@ export function resolveProfileCrawlableImages(
     caption: string;
   }> = [
     {
+      slot: "portrait",
+      raw: portraitResolvedUrl,
+      title: `${owner} — Developer Portrait`,
+      caption: `Official portrait of ${owner}, ${info.role}.`,
+    },
+    {
       slot: "og-image",
       raw: info.ogImage || `${resolvedBase}/og-image.jpg`,
       title: `${owner} — ${info.role}`,
       caption: `Official portfolio preview card for ${owner}, ${info.role}.`,
-    },
-    {
-      slot: "portrait",
-      raw: portraitResolvedUrl,
-      title: `${owner} — Developer Portrait`,
-      caption: `Studio portrait of ${owner}, ${info.role}.`,
     },
   ];
 
