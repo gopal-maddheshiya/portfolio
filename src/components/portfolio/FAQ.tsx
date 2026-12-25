@@ -329,8 +329,6 @@ export function FAQ() {
           {/* Scrollable Accordion List (Pure Hairline Dividers, Zero Nested Boxes) */}
           <div
             data-lenis-prevent=""
-            itemScope
-            itemType="https://schema.org/FAQPage"
             className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 divide-y divide-border/70 overscroll-contain"
           >
             {filteredFaqs.length === 0 ? (
@@ -352,13 +350,7 @@ export function FAQ() {
               filteredFaqs.map((faq) => {
                 const isOpen = openIds.has(faq.id);
                 return (
-                  <article
-                    key={faq.id}
-                    itemScope
-                    itemProp="mainEntity"
-                    itemType="https://schema.org/Question"
-                    className="py-0.5"
-                  >
+                  <article key={faq.id} className="py-0.5">
                     <button
                       type="button"
                       onClick={() => toggleItem(faq.id)}
@@ -369,10 +361,7 @@ export function FAQ() {
                         <span className="mt-0.5 font-mono text-[10px] font-semibold text-primary uppercase tracking-wider shrink-0">
                           {faq.category}
                         </span>
-                        <h4
-                          itemProp="name"
-                          className="text-xs sm:text-sm font-medium text-foreground leading-snug group-hover:text-primary transition-colors"
-                        >
+                        <h4 className="text-xs sm:text-sm font-medium text-foreground leading-snug group-hover:text-primary transition-colors">
                           {faq.question}
                         </h4>
                       </div>
@@ -386,16 +375,8 @@ export function FAQ() {
                     </button>
 
                     {isOpen && (
-                      <div
-                        itemScope
-                        itemProp="acceptedAnswer"
-                        itemType="https://schema.org/Answer"
-                        className="pb-4 pt-0 text-xs sm:text-sm leading-relaxed text-muted-foreground"
-                      >
-                        <div
-                          itemProp="text"
-                          className="whitespace-pre-line pl-3 border-l-2 border-primary/30 ml-1"
-                        >
+                      <div className="pb-4 pt-0 text-xs sm:text-sm leading-relaxed text-muted-foreground">
+                        <div className="whitespace-pre-line pl-3 border-l-2 border-primary/30 ml-1">
                           {faq.answer}
                         </div>
 

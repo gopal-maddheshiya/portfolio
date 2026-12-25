@@ -104,7 +104,8 @@ export function generateSeoSchema(
   );
 
   const dynamicEducation = portfolioData?.education || [];
-  const alumniList =
+  const seenAlumni = new Set<string>();
+  const alumniList = (
     dynamicEducation.length > 0
       ? dynamicEducation.map((edu) => ({
           "@type": "EducationalOrganization" as const,
@@ -116,7 +117,13 @@ export function generateSeoSchema(
             name: "Shri Ramswaroop Memorial University (SRMU)",
             url: "https://srmu.ac.in",
           },
-        ];
+        ]
+  ).filter((item) => {
+    const key = item.name.trim().toLowerCase();
+    if (!key || seenAlumni.has(key)) return false;
+    seenAlumni.add(key);
+    return true;
+  });
 
   const projectItemList = projects.map((proj, idx) => ({
     "@type": "SoftwareSourceCode",
@@ -143,10 +150,11 @@ export function generateSeoSchema(
   const portraitUrl = resolvePortraitPhoto(info.profilePhoto);
   const profileImages = resolveProfileCrawlableImages(info, portraitUrl, baseUrl);
   const galleryEntries = resolveGalleryCrawlableEntries(activeGallery, info.name, baseUrl);
-  const primaryOgImageUrl =
-    profileImages.find((img) => img.slot === "og-image")?.imageUrl || info.ogImage;
-  const primaryPortraitUrl =
-    profileImages.find((img) => img.slot === "portrait")?.imageUrl || primaryOgImageUrl;
+  const rawUpdatedAt = portfolioData?.updatedAt?.trim();
+  const parsedUpdatedAt = rawUpdatedAt ? Date.parse(rawUpdatedAt) : Number.NaN;
+  const dateModified = Number.isNaN(parsedUpdatedAt)
+    ? undefined
+    : new Date(parsedUpdatedAt).toISOString();
 
   // Keep Person.image focused strictly on portrait + preview card (gallery stays in ImageGallery)
   const personImageObjects = profileImages.map((img) => ({
@@ -260,21 +268,9 @@ export function generateSeoSchema(
         url: `${baseUrl}/`,
         name: `${info.name} | ${info.role}`,
         description: info.siteDescription,
-        isPartOf: {
-          "@id": websiteId,
-        },
-        about: {
-          "@id": personId,
-        },
+        ...(dateModified ? { dateModified } : {}),
         mainEntity: {
           "@id": personId,
-        },
-        primaryImageOfPage: {
-          "@type": "ImageObject",
-          url: primaryPortraitUrl,
-          contentUrl: primaryPortraitUrl,
-          name: `${info.name} — Developer Portrait`,
-          caption: `Official portrait of ${info.name}, ${info.role}.`,
         },
       },
       ...(galleryImageObjects.length > 0
@@ -287,7 +283,6 @@ export function generateSeoSchema(
               description: `Photo gallery and event highlights featuring ${info.name}, including hackathons, coding competitions, and project demos.`,
               author: { "@id": personId },
               about: { "@id": personId },
-              mainEntityOfPage: { "@id": profilePageId },
               numberOfItems: galleryImageObjects.length,
               image: galleryImageObjects,
             },

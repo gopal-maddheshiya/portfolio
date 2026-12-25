@@ -293,7 +293,6 @@ export function CutoutPortrait({
             <img
               src={currentPhoto}
               alt={`${name?.trim() || "Gopal Maddheshiya"} — Developer Portrait`}
-              itemProp="image"
               width={520}
               height={520}
               fetchPriority="high"

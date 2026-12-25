@@ -243,8 +243,6 @@ export function Hero() {
     <section
       ref={containerRef}
       id="top"
-      itemScope
-      itemType="https://schema.org/Person"
       className="relative overflow-hidden pt-6 pb-14 sm:pt-12 sm:pb-14 md:pt-14 md:pb-16 lg:pt-12 lg:pb-16"
     >
       {/* Background grid (outer layer handles GSAP parallax cleanly without JS frame loops) */}
@@ -281,7 +279,7 @@ export function Hero() {
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
               <span className="relative inline-flex size-2 rounded-full bg-primary" />
             </span>
-            <span itemProp="name">{hero.greetingBadge || `Hi, I'm ${info.name}`}</span>
+            <span>{hero.greetingBadge || `Hi, I'm ${info.name}`}</span>
           </div>
 
           {/* Heading with staggered word reveal + smooth animated rotating roles */}
