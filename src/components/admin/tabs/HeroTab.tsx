@@ -16,9 +16,9 @@ export function HeroTab({ data, updateData, saveData }: HeroTabProps) {
   const hero = data.heroData;
 
   return (
-    <div className="space-y-6 max-w-4xl animate-in fade-in duration-200">
+    <div className="space-y-6 animate-in fade-in duration-200">
       {/* 1. Hero Identity & Headline */}
-      <div className="rounded-2xl border border-border bg-card p-6 sm:p-7 shadow-soft space-y-5">
+      <div className="rounded-2xl border border-border bg-card p-4 sm:p-6 shadow-soft space-y-5">
         <div className="border-b border-border pb-3">
           <h2 className="font-display font-bold text-lg text-foreground flex items-center gap-2">
             <User className="size-5 text-primary" />
@@ -420,7 +420,7 @@ export function HeroTab({ data, updateData, saveData }: HeroTabProps) {
       />
 
       {/* 4. Social & Coding Profile Links */}
-      <div className="rounded-2xl border border-border bg-card p-6 sm:p-7 shadow-soft space-y-4">
+      <div className="rounded-2xl border border-border bg-card p-4 sm:p-6 shadow-soft space-y-4">
         <div className="border-b border-border pb-3">
           <h2 className="font-display font-bold text-lg text-foreground flex items-center gap-2">
             <Globe className="size-5 text-primary" />

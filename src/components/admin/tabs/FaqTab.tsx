@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { HelpCircle, Plus, Search, Trash2 } from "lucide-react";
 import type { PortfolioData } from "@/lib/supabase";
 import type { FAQItem } from "@/data/faq";
+import { ConfirmDialog } from "@/components/admin/ui/ConfirmDialog";
 import { ReorderControls } from "@/components/admin/ui/ReorderControls";
 import { SectionHeadingEditor } from "@/components/admin/ui/SectionHeadingEditor";
 import { toast } from "sonner";
@@ -22,6 +23,7 @@ const FAQ_CATEGORIES: FAQItem["category"][] = [
 
 export function FaqTab({ data, updateData }: FaqTabProps) {
   const [searchQuery, setSearchQuery] = useState("");
+  const [pendingDeleteIndex, setPendingDeleteIndex] = useState<number | null>(null);
   const faqs = useMemo(() => data.faqs || [], [data.faqs]);
 
   const handleAddFaq = () => {
@@ -36,11 +38,13 @@ export function FaqTab({ data, updateData }: FaqTabProps) {
   };
 
   const handleDeleteFaq = (originalIndex: number) => {
-    const item = faqs[originalIndex];
-    if (confirm(`Delete FAQ "${item?.question || "question"}"?`)) {
-      updateData({ faqs: faqs.filter((_, i) => i !== originalIndex) });
-      toast.info("FAQ removed.");
-    }
+    setPendingDeleteIndex(originalIndex);
+  };
+
+  const confirmDeleteFaq = () => {
+    if (pendingDeleteIndex === null) return;
+    updateData({ faqs: faqs.filter((_, i) => i !== pendingDeleteIndex) });
+    toast.info("FAQ removed.");
   };
 
   const handleMoveFaq = (originalIndex: number, direction: "up" | "down") => {
@@ -70,7 +74,7 @@ export function FaqTab({ data, updateData }: FaqTabProps) {
   }, [faqs, searchQuery]);
 
   return (
-    <div className="space-y-6 max-w-4xl animate-in fade-in duration-200">
+    <div className="space-y-6 animate-in fade-in duration-200">
       <SectionHeadingEditor
         sectionKey="faq"
         sectionLabel="Knowledge Base & FAQ"
@@ -90,8 +94,8 @@ export function FaqTab({ data, updateData }: FaqTabProps) {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <div className="relative flex-1 sm:flex-initial">
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <div className="relative flex-1 min-w-0 sm:w-52 sm:flex-initial">
             <Search className="size-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input
               id="faq-search"
@@ -101,16 +105,16 @@ export function FaqTab({ data, updateData }: FaqTabProps) {
               placeholder="Search FAQs..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full sm:w-52 pl-8 pr-3 py-2 rounded-xl border border-border bg-card text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none shadow-2xs"
+              className="w-full min-h-10 sm:min-h-9 pl-8 pr-3 py-2 rounded-lg border border-border bg-card text-sm sm:text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
             />
           </div>
 
           <button
             type="button"
             onClick={handleAddFaq}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-primary hover:bg-primary/90 px-4 py-2 text-xs sm:text-sm font-semibold text-primary-foreground shadow-sm transition-all cursor-pointer shrink-0"
+            className="min-h-10 sm:min-h-9 inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary hover:opacity-90 px-3.5 py-2 text-xs sm:text-sm font-semibold text-primary-foreground transition-opacity cursor-pointer shrink-0 whitespace-nowrap"
           >
-            <Plus className="size-4" />
+            <Plus className="size-4 shrink-0" />
             <span>Add Q&amp;A</span>
           </button>
         </div>
@@ -121,7 +125,7 @@ export function FaqTab({ data, updateData }: FaqTabProps) {
         {filteredFaqs.map(({ item, originalIndex }) => (
           <div
             key={item.id || originalIndex}
-            className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-soft space-y-4"
+            className="rounded-2xl border border-border bg-card p-4 sm:p-6 shadow-soft space-y-4"
           >
             <div className="flex items-center justify-between border-b border-border pb-3">
               <div className="flex items-center gap-2.5">
@@ -144,7 +148,7 @@ export function FaqTab({ data, updateData }: FaqTabProps) {
                   type="button"
                   onClick={() => handleDeleteFaq(originalIndex)}
                   title="Delete FAQ"
-                  className="p-1.5 rounded-lg border border-destructive/20 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground transition-colors cursor-pointer shadow-2xs"
+                  className="inline-flex size-9 sm:size-8 items-center justify-center rounded-lg border border-destructive/20 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground transition-colors cursor-pointer touch-manipulation"
                 >
                   <Trash2 className="size-3.5" />
                 </button>
@@ -226,6 +230,15 @@ export function FaqTab({ data, updateData }: FaqTabProps) {
           </div>
         ))}
       </div>
+
+      <ConfirmDialog
+        open={pendingDeleteIndex !== null}
+        title="Delete FAQ?"
+        description={`Remove "${pendingDeleteIndex !== null ? faqs[pendingDeleteIndex]?.question || "question" : "question"}" from your Knowledge Base?`}
+        confirmLabel="Delete"
+        onConfirm={confirmDeleteFaq}
+        onCancel={() => setPendingDeleteIndex(null)}
+      />
     </div>
   );
 }

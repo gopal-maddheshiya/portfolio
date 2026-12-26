@@ -14,9 +14,9 @@ export function ContactTab({ data, updateData }: ContactTabProps) {
   const info = data.personalInfo;
 
   return (
-    <div className="space-y-6 max-w-4xl animate-in fade-in duration-200">
+    <div className="space-y-6 animate-in fade-in duration-200">
       {/* 1. Contact Section Heading */}
-      <div className="rounded-2xl border border-border bg-card p-6 sm:p-7 shadow-soft space-y-5">
+      <div className="rounded-2xl border border-border bg-card p-4 sm:p-6 shadow-soft space-y-5">
         <div className="border-b border-border pb-3">
           <h2 className="font-display font-bold text-lg text-foreground flex items-center gap-2">
             <Mail className="size-5 text-primary" />
@@ -164,7 +164,7 @@ export function ContactTab({ data, updateData }: ContactTabProps) {
       </div>
 
       {/* 2. Resume CTA Banner */}
-      <div className="rounded-2xl border border-border bg-card p-6 sm:p-7 shadow-soft space-y-5">
+      <div className="rounded-2xl border border-border bg-card p-4 sm:p-6 shadow-soft space-y-5">
         <div className="border-b border-border pb-3">
           <h2 className="font-display font-bold text-lg text-foreground flex items-center gap-2">
             <FileText className="size-5 text-primary" />

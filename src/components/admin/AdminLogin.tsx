@@ -140,14 +140,14 @@ export function AdminLogin({ onSuccess }: AdminLoginProps) {
   return (
     <div className="min-h-screen flex items-center justify-center bg-background px-4 py-12 relative overflow-hidden">
       <div className="absolute top-4 right-4 z-20">
-        <ThemeToggleButton className="size-9 rounded-xl border border-border bg-card/85 hover:bg-secondary text-foreground shadow-2xs backdrop-blur-md" />
+        <ThemeToggleButton className="size-9 rounded-lg border border-border bg-card hover:bg-secondary text-foreground transition-colors" />
       </div>
-      {/* Background ambient lighting */}
-      <div className="pointer-events-none absolute -top-40 -right-40 size-96 rounded-full bg-primary/10 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-40 -left-40 size-96 rounded-full bg-accent/10 blur-3xl" />
+      {/* Background ambient lighting (desktop only for mobile smoothness) */}
+      <div className="hidden sm:block pointer-events-none absolute -top-40 -right-40 size-96 rounded-full bg-primary/10 blur-3xl" />
+      <div className="hidden sm:block pointer-events-none absolute -bottom-40 -left-40 size-96 rounded-full bg-accent/10 blur-3xl" />
 
       <div className="w-full max-w-md relative z-10">
-        <div className="rounded-2xl border border-border bg-card/95 p-6 sm:p-8 shadow-lift backdrop-blur-xl">
+        <div className="rounded-2xl border border-border bg-card p-5 sm:p-8 shadow-lift">
           {/* Header */}
           <div className="text-center">
             <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary mb-4 border border-primary/20">
@@ -280,13 +280,13 @@ export function AdminLogin({ onSuccess }: AdminLoginProps) {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter your admin password"
-                    className="w-full rounded-lg border border-border bg-surface pl-10 pr-10 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                    className="w-full min-h-11 rounded-lg border border-border bg-surface pl-10 pr-11 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
                     aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex size-9 items-center justify-center rounded-md text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                   >
                     {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                   </button>
@@ -311,10 +311,16 @@ export function AdminLogin({ onSuccess }: AdminLoginProps) {
           )}
 
           {/* Footer note */}
-          <div className="mt-6 pt-4 border-t border-border/60 text-center">
+          <div className="mt-6 pt-4 border-t border-border/60 flex flex-col items-center gap-2 text-center">
             <p className="text-[11px] text-muted-foreground">
               Authorized portfolio administrator access only.
             </p>
+            <a
+              href="/"
+              className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline underline-offset-4"
+            >
+              <span>&larr; Back to Portfolio</span>
+            </a>
           </div>
         </div>
       </div>

@@ -33,6 +33,7 @@ interface PortfolioContextType {
   updateData: (updater: Partial<PortfolioData> | ((prev: PortfolioData) => PortfolioData)) => void;
   saveData: (customData?: PortfolioData) => Promise<boolean>;
   resetToDefaults: () => void;
+  discardChanges: () => Promise<void>;
   refreshData: () => Promise<void>;
 }
 
@@ -249,8 +250,19 @@ export function PortfolioProvider({
     setIsAutoSavePaused(true);
     isDirtyRef.current = true;
     setIsDirty(true);
-    toast.info("Reset to default profile values. Click 'Save Live' to publish to Supabase.");
+    toast.info("Reset preview loaded. Click 'Save Live' to publish, or cancel to restore live.");
   }, []);
+
+  const discardChanges = useCallback(async () => {
+    clearAdminDraftPortfolioData();
+    clearLegacyPublicCache();
+    invalidatePortfolioCache();
+    setIsAutoSavePaused(false);
+    isDirtyRef.current = false;
+    setIsDirty(false);
+    await loadData(false);
+    toast.success("Restored live portfolio data from Supabase.");
+  }, [loadData]);
 
   const contextValue = useMemo<PortfolioContextType>(
     () => ({
@@ -262,6 +274,7 @@ export function PortfolioProvider({
       updateData,
       saveData,
       resetToDefaults,
+      discardChanges,
       refreshData: loadData,
     }),
     [
@@ -273,6 +286,7 @@ export function PortfolioProvider({
       updateData,
       saveData,
       resetToDefaults,
+      discardChanges,
       loadData,
     ],
   );
@@ -293,6 +307,7 @@ export function usePortfolio() {
       updateData: () => {},
       saveData: async () => false,
       resetToDefaults: () => {},
+      discardChanges: async () => {},
       refreshData: async () => {},
     };
   }

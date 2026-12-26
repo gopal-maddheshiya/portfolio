@@ -56,7 +56,7 @@ export function IconPicker({ value, onChange, label = "Icon" }: IconPickerProps)
         </label>
       )}
       <div className="flex items-center gap-2">
-        <div className="size-9 rounded-lg border border-border bg-card flex items-center justify-center text-primary shrink-0 shadow-2xs">
+        <div className="size-10 sm:size-9 rounded-lg border border-border bg-card flex items-center justify-center text-primary shrink-0">
           <CurrentIcon className="size-4.5" />
         </div>
         <select
@@ -64,7 +64,7 @@ export function IconPicker({ value, onChange, label = "Icon" }: IconPickerProps)
           name={selectId}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="w-full rounded-lg border border-border-strong bg-card px-3 py-2 text-xs font-medium text-foreground focus:border-primary focus:outline-none cursor-pointer"
+          className="w-full min-h-10 sm:min-h-9 rounded-lg border border-border-strong bg-card px-3 py-2 text-sm sm:text-xs font-medium text-foreground focus:border-primary focus:outline-none cursor-pointer"
         >
           {AVAILABLE_ICONS.map((item) => (
             <option key={item.id} value={item.id}>

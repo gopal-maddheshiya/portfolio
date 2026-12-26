@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import type { PortfolioData } from "@/lib/supabase";
 import { PROJECTS, type Project } from "@/data/profile";
+import { ConfirmDialog } from "@/components/admin/ui/ConfirmDialog";
 import { TagListInput } from "@/components/admin/ui/TagListInput";
 import { ImageUploader } from "@/components/admin/ui/ImageUploader";
 import { ReorderControls } from "@/components/admin/ui/ReorderControls";
@@ -36,6 +37,8 @@ const CATEGORY_PRESETS = [
 export function ProjectsTab({ data, updateData }: ProjectsTabProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [expandedCards, setExpandedCards] = useState<Set<number>>(() => new Set([0]));
+  const [pendingDeleteIndex, setPendingDeleteIndex] = useState<number | null>(null);
+  const [isSyncConfirmOpen, setIsSyncConfirmOpen] = useState(false);
   const projects = useMemo(() => data.projects || [], [data.projects]);
 
   const toggleExpanded = (index: number) => {
@@ -70,11 +73,13 @@ export function ProjectsTab({ data, updateData }: ProjectsTabProps) {
   };
 
   const handleDeleteProject = (originalIndex: number) => {
-    const target = projects[originalIndex];
-    if (confirm(`Are you sure you want to delete "${target?.title || "this project"}"?`)) {
-      updateData({ projects: projects.filter((_, i) => i !== originalIndex) });
-      toast.info("Project removed.");
-    }
+    setPendingDeleteIndex(originalIndex);
+  };
+
+  const confirmDeleteProject = () => {
+    if (pendingDeleteIndex === null) return;
+    updateData({ projects: projects.filter((_, i) => i !== pendingDeleteIndex) });
+    toast.info("Project removed.");
   };
 
   const handleMoveProject = (originalIndex: number, direction: "up" | "down") => {
@@ -106,14 +111,10 @@ export function ProjectsTab({ data, updateData }: ProjectsTabProps) {
   }, [projects, searchQuery]);
 
   const handleSyncVerifiedCaseStudies = () => {
-    if (
-      !confirm(
-        "Update matching projects with the verified detailed case studies from GitHub? Your uploaded screenshots, featured flags, order, live URLs, and extra custom projects will be kept untouched.",
-      )
-    ) {
-      return;
-    }
+    setIsSyncConfirmOpen(true);
+  };
 
+  const executeSyncVerifiedCaseStudies = () => {
     const norm = (value?: string) => (value || "").trim().toLowerCase().replace(/\/+$/, "");
     let updatedCount = 0;
 
@@ -167,72 +168,79 @@ export function ProjectsTab({ data, updateData }: ProjectsTabProps) {
         updateData={updateData}
       />
 
-      {/* 1. Header & Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="font-display font-bold text-xl text-foreground flex items-center gap-2.5">
-            <Briefcase className="size-6 text-primary" />
-            <span>Projects &amp; Case Studies ({projects.length})</span>
-          </h2>
-          <p className="text-xs text-muted-foreground mt-1">
-            Edit project cards, Case Study architecture/impact sections, tech tags, and screenshots.
-          </p>
+      {/* 1. Structured Two-Tier Header & Toolbar */}
+      <div className="space-y-3.5">
+        <div className="flex items-start sm:items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="font-display font-bold text-lg sm:text-xl text-foreground flex items-center gap-2">
+              <Briefcase className="size-5 sm:size-6 text-primary shrink-0" />
+              <span>Projects ({projects.length})</span>
+            </h2>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Edit project cards, Case Study architecture/impact, tech tags, and screenshots.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleAddProject}
+            className="min-h-9 inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary hover:opacity-90 px-3.5 py-2 text-xs sm:text-sm font-semibold text-primary-foreground transition-opacity active:scale-[0.98] cursor-pointer shrink-0 whitespace-nowrap"
+          >
+            <Plus className="size-4 shrink-0" />
+            <span>Add</span>
+            <span className="hidden sm:inline">Project</span>
+          </button>
         </div>
 
-        <div className="flex items-center gap-2.5 flex-wrap">
-          {/* Quick Search */}
-          <div className="relative flex-1 sm:flex-initial">
-            <Search className="size-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+          {/* Full-width balanced search */}
+          <div className="relative flex-1 min-w-0">
+            <Search className="size-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
             <input
               id="projects-search"
               name="projects-search"
               type="text"
               aria-label="Search projects"
-              placeholder="Search projects..."
+              placeholder="Search projects by title, tech, or year..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full sm:w-52 pl-8 pr-3 py-2 rounded-xl border border-border bg-card text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none shadow-2xs"
+              className="w-full min-h-10 sm:min-h-9 pl-8 pr-3 py-2 rounded-lg border border-border bg-card text-sm sm:text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
             />
           </div>
 
-          {projects.length > 1 && (
+          {/* Balanced single-row utility actions */}
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 shrink-0">
+            {projects.length > 1 && (
+              <button
+                type="button"
+                onClick={toggleAllExpanded}
+                className="min-h-10 sm:min-h-9 inline-flex items-center justify-center gap-1.5 rounded-lg border border-border bg-card hover:bg-secondary px-3 py-2 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer whitespace-nowrap"
+              >
+                {allExpanded ? (
+                  <ChevronUp className="size-3.5 shrink-0" />
+                ) : (
+                  <ChevronDown className="size-3.5 shrink-0" />
+                )}
+                <span>{allExpanded ? "Collapse All" : "Expand All"}</span>
+              </button>
+            )}
+
             <button
               type="button"
-              onClick={toggleAllExpanded}
-              className="inline-flex items-center gap-1 rounded-xl border border-border bg-card hover:bg-secondary px-3 py-2 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer shrink-0"
+              onClick={handleSyncVerifiedCaseStudies}
+              className={`${projects.length > 1 ? "" : "col-span-2 sm:col-span-1"} min-h-10 sm:min-h-9 inline-flex items-center justify-center gap-1.5 rounded-lg border border-primary/35 bg-primary/10 hover:bg-primary/15 px-3 py-2 text-xs font-semibold text-primary transition-colors cursor-pointer whitespace-nowrap`}
             >
-              {allExpanded ? (
-                <ChevronUp className="size-3.5" />
-              ) : (
-                <ChevronDown className="size-3.5" />
-              )}
-              <span>{allExpanded ? "Collapse All" : "Expand All"}</span>
+              <RefreshCw className="size-3.5 shrink-0" />
+              <span className="sm:hidden">Sync Studies</span>
+              <span className="hidden sm:inline">Sync Verified Case Studies</span>
             </button>
-          )}
-
-          <button
-            type="button"
-            onClick={handleSyncVerifiedCaseStudies}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-primary/35 bg-primary/10 hover:bg-primary/15 px-3 py-2 text-xs font-semibold text-primary transition-colors cursor-pointer shrink-0"
-          >
-            <RefreshCw className="size-3.5" />
-            <span>Sync Verified Case Studies</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleAddProject}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary hover:bg-primary/90 px-4 py-2 text-xs sm:text-sm font-semibold text-primary-foreground shadow-md transition-all active:scale-[0.98] cursor-pointer shrink-0"
-          >
-            <Plus className="size-4" />
-            <span>Add Project</span>
-          </button>
+          </div>
         </div>
       </div>
 
       {/* 2. Projects List */}
       {filteredProjects.length === 0 ? (
-        <div className="rounded-2xl border-2 border-dashed border-border bg-card/60 p-10 text-center flex flex-col items-center justify-center space-y-2">
+        <div className="rounded-2xl border border-dashed border-border bg-card/60 p-8 sm:p-10 text-center flex flex-col items-center justify-center space-y-2">
           <p className="text-sm font-medium text-foreground">
             No projects match your search query.
           </p>
@@ -251,30 +259,30 @@ export function ProjectsTab({ data, updateData }: ProjectsTabProps) {
             return (
               <div
                 key={originalIndex}
-                className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-soft space-y-5 relative"
+                className="rounded-2xl border border-border bg-card p-4 sm:p-6 shadow-soft space-y-5 relative"
               >
                 {/* Card Header & Ordering Actions */}
                 <div
-                  className={`flex flex-wrap items-center justify-between gap-3 ${
-                    isExpanded ? "border-b border-border pb-4" : ""
+                  className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                    isExpanded ? "border-b border-border pb-3.5 sm:pb-4" : ""
                   }`}
                 >
                   <button
                     type="button"
                     onClick={() => toggleExpanded(originalIndex)}
-                    className="flex items-center gap-3 min-w-0 text-left flex-1 cursor-pointer group"
+                    className="flex items-center gap-2.5 sm:gap-3 min-w-0 text-left flex-1 cursor-pointer group"
                   >
-                    <span className="flex size-7 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground text-xs font-bold font-mono">
+                    <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground text-xs font-bold font-mono">
                       #{originalIndex + 1}
                     </span>
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="font-display font-bold text-base sm:text-lg text-foreground group-hover:text-primary transition-colors truncate">
+                        <h3 className="font-display font-bold text-sm sm:text-base text-foreground group-hover:text-primary transition-colors truncate">
                           {project.title || "Untitled Project"}
                         </h3>
                         {project.featured && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 text-amber-500 text-[11px] font-semibold px-2 py-0.5 border border-amber-500/20">
-                            <Star className="size-3 fill-amber-500" />
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 text-amber-500 text-[10px] font-semibold px-2 py-0.5 border border-amber-500/20 shrink-0">
+                            <Star className="size-2.5 fill-amber-500" />
                             <span>Featured</span>
                           </span>
                         )}
@@ -288,42 +296,45 @@ export function ProjectsTab({ data, updateData }: ProjectsTabProps) {
                     </div>
                   </button>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center justify-between sm:justify-end gap-2 pt-2.5 border-t border-border/50 sm:border-none sm:pt-0 shrink-0">
                     <ReorderControls
                       index={originalIndex}
                       total={projects.length}
                       onMove={handleMoveProject}
                       label="project"
                     />
-                    <button
-                      type="button"
-                      onClick={() => toggleExpanded(originalIndex)}
-                      aria-expanded={isExpanded}
-                      title={isExpanded ? "Collapse project" : "Expand project"}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-border bg-surface text-xs font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                    >
-                      {isExpanded ? (
-                        <ChevronUp className="size-3.5" />
-                      ) : (
-                        <ChevronDown className="size-3.5" />
-                      )}
-                      <span className="hidden sm:inline">{isExpanded ? "Hide" : "Edit"}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteProject(originalIndex)}
-                      title="Delete Project"
-                      className="p-1.5 rounded-lg border border-destructive/20 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground transition-colors cursor-pointer shadow-2xs"
-                    >
-                      <Trash2 className="size-3.5" />
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => toggleExpanded(originalIndex)}
+                        aria-expanded={isExpanded}
+                        title={isExpanded ? "Collapse project" : "Expand project"}
+                        className="h-9 sm:h-8 inline-flex items-center gap-1 px-2.5 rounded-lg border border-border bg-surface text-xs font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer whitespace-nowrap touch-manipulation"
+                      >
+                        {isExpanded ? (
+                          <ChevronUp className="size-3.5 shrink-0" />
+                        ) : (
+                          <ChevronDown className="size-3.5 shrink-0" />
+                        )}
+                        <span>{isExpanded ? "Hide" : "Edit"}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteProject(originalIndex)}
+                        title="Delete Project"
+                        aria-label="Delete project"
+                        className="inline-flex size-9 sm:size-8 items-center justify-center rounded-lg border border-destructive/20 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground transition-colors cursor-pointer touch-manipulation"
+                      >
+                        <Trash2 className="size-3.5" />
+                      </button>
+                    </div>
                   </div>
                 </div>
 
                 {isExpanded && (
                   <>
                     {/* Form Grid */}
-                    <div className="grid gap-5 sm:grid-cols-3">
+                    <div className="grid gap-4 sm:gap-5 md:grid-cols-3">
                       <div className="sm:col-span-2">
                         <label
                           htmlFor={`project-title-${originalIndex}`}
@@ -715,6 +726,25 @@ export function ProjectsTab({ data, updateData }: ProjectsTabProps) {
           })}
         </div>
       )}
+
+      <ConfirmDialog
+        open={pendingDeleteIndex !== null}
+        title="Delete project?"
+        description={`Remove "${pendingDeleteIndex !== null ? projects[pendingDeleteIndex]?.title || "this project" : "this project"}" from your Projects?`}
+        confirmLabel="Delete"
+        onConfirm={confirmDeleteProject}
+        onCancel={() => setPendingDeleteIndex(null)}
+      />
+
+      <ConfirmDialog
+        open={isSyncConfirmOpen}
+        tone="primary"
+        title="Sync verified case studies?"
+        description="Updates matching projects with detailed case studies from GitHub. Your uploaded screenshots, featured flags, order, live URLs, and extra custom projects stay untouched."
+        confirmLabel="Sync Case Studies"
+        onConfirm={executeSyncVerifiedCaseStudies}
+        onCancel={() => setIsSyncConfirmOpen(false)}
+      />
     </div>
   );
 }

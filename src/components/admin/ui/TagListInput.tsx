@@ -71,25 +71,26 @@ export function TagListInput({
       )}
 
       {/* Chips Container */}
-      <div className="min-h-[46px] w-full rounded-xl border border-border-strong bg-card p-2 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-all shadow-2xs flex flex-wrap items-center gap-1.5">
+      <div className="min-h-[44px] w-full rounded-xl border border-border-strong bg-card p-2 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-all flex flex-wrap items-center gap-1.5">
         {tags.map((tag, idx) => (
           <span
             key={idx}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium border transition-all ${badgeColorClass}`}
+            className={`inline-flex items-center gap-1 rounded-lg pl-2.5 pr-1 py-1 text-xs font-medium border ${badgeColorClass}`}
           >
             <span>{tag}</span>
             <button
               type="button"
               onClick={() => removeTag(idx)}
               title={`Remove "${tag}"`}
-              className="p-0.5 rounded-md hover:bg-black/10 dark:hover:bg-white/10 transition-colors cursor-pointer"
+              aria-label={`Remove ${tag}`}
+              className="inline-flex size-5 items-center justify-center rounded-md hover:bg-black/10 dark:hover:bg-white/10 transition-colors cursor-pointer touch-manipulation"
             >
               <X className="size-3" />
             </button>
           </span>
         ))}
 
-        <div className="flex-1 min-w-[160px] flex items-center gap-1.5">
+        <div className="flex-1 min-w-[140px] flex items-center gap-1.5">
           <input
             id={inputId}
             name={inputId}
@@ -104,13 +105,13 @@ export function TagListInput({
               }
             }}
             placeholder={tags.length === 0 ? placeholder : "Add another..."}
-            className="flex-1 bg-transparent px-1.5 py-1 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
+            className="flex-1 bg-transparent px-1.5 py-1 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
           />
           {inputValue.trim() && (
             <button
               type="button"
               onClick={() => addTag(inputValue)}
-              className="inline-flex items-center gap-1 rounded-md bg-primary px-2 py-1 text-[11px] font-semibold text-primary-foreground hover:bg-primary/90 transition-colors cursor-pointer shrink-0"
+              className="inline-flex min-h-7 items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-[11px] font-semibold text-primary-foreground hover:opacity-90 transition-opacity cursor-pointer shrink-0"
             >
               <Plus className="size-3" />
               <span>Add</span>

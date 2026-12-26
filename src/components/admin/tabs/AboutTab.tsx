@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { BookOpen, GraduationCap, Layers, Cpu, Plus, Trash2 } from "lucide-react";
 import type { PortfolioData } from "@/lib/supabase";
+import { ConfirmDialog } from "@/components/admin/ui/ConfirmDialog";
 import { TagListInput } from "@/components/admin/ui/TagListInput";
 import { ReorderControls } from "@/components/admin/ui/ReorderControls";
 import { IconPicker } from "@/components/admin/ui/IconPicker";
@@ -11,6 +13,7 @@ interface AboutTabProps {
 }
 
 export function AboutTab({ data, updateData }: AboutTabProps) {
+  const [pendingDeleteEdu, setPendingDeleteEdu] = useState<number | null>(null);
   const about = data.aboutData;
   const education = data.education || [];
   const principles = about.principles || [];
@@ -29,11 +32,13 @@ export function AboutTab({ data, updateData }: AboutTabProps) {
   };
 
   const handleDeleteEducation = (index: number) => {
-    const item = education[index];
-    if (confirm(`Delete "${item?.title || "degree"}"?`)) {
-      updateData({ education: education.filter((_, i) => i !== index) });
-      toast.info("Degree removed.");
-    }
+    setPendingDeleteEdu(index);
+  };
+
+  const confirmDeleteEducation = () => {
+    if (pendingDeleteEdu === null) return;
+    updateData({ education: education.filter((_, i) => i !== pendingDeleteEdu) });
+    toast.info("Degree removed.");
   };
 
   const handleMoveEducation = (index: number, direction: "up" | "down") => {
@@ -84,9 +89,9 @@ export function AboutTab({ data, updateData }: AboutTabProps) {
   };
 
   return (
-    <div className="space-y-6 max-w-4xl animate-in fade-in duration-200">
+    <div className="space-y-6 animate-in fade-in duration-200">
       {/* 1. About Headings & Narrative */}
-      <div className="rounded-2xl border border-border bg-card p-6 sm:p-7 shadow-soft space-y-5">
+      <div className="rounded-2xl border border-border bg-card p-4 sm:p-6 shadow-soft space-y-5">
         <div className="border-b border-border pb-3">
           <h2 className="font-display font-bold text-lg text-foreground flex items-center gap-2">
             <BookOpen className="size-5 text-primary" />
@@ -197,7 +202,7 @@ export function AboutTab({ data, updateData }: AboutTabProps) {
       </div>
 
       {/* 2. Profile Snapshot Grid */}
-      <div className="rounded-2xl border border-border bg-card p-6 sm:p-7 shadow-soft space-y-4">
+      <div className="rounded-2xl border border-border bg-card p-4 sm:p-6 shadow-soft space-y-4">
         <div className="border-b border-border pb-3">
           <h2 className="font-display font-bold text-lg text-foreground flex items-center gap-2">
             <GraduationCap className="size-5 text-primary" aria-hidden="true" />
@@ -321,11 +326,11 @@ export function AboutTab({ data, updateData }: AboutTabProps) {
       </div>
 
       {/* 3. Education Timeline with Reorder & Delete */}
-      <div className="rounded-2xl border border-border bg-card p-6 sm:p-7 shadow-soft space-y-4">
-        <div className="flex items-center justify-between border-b border-border pb-3">
-          <div>
-            <h2 className="font-display font-bold text-lg text-foreground flex items-center gap-2">
-              <GraduationCap className="size-5 text-primary" />
+      <div className="rounded-2xl border border-border bg-card p-4 sm:p-6 shadow-soft space-y-4">
+        <div className="flex items-start sm:items-center justify-between gap-3 border-b border-border pb-3">
+          <div className="min-w-0">
+            <h2 className="font-display font-bold text-base sm:text-lg text-foreground flex items-center gap-2">
+              <GraduationCap className="size-5 text-primary shrink-0" />
               <span>Education Timeline ({education.length})</span>
             </h2>
             <p className="text-xs text-muted-foreground mt-0.5">
@@ -335,9 +340,9 @@ export function AboutTab({ data, updateData }: AboutTabProps) {
           <button
             type="button"
             onClick={handleAddEducation}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-primary hover:bg-primary/90 px-3.5 py-2 text-xs font-semibold text-primary-foreground shadow-sm transition-all cursor-pointer"
+            className="min-h-9 inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary hover:opacity-90 px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-opacity cursor-pointer shrink-0 whitespace-nowrap"
           >
-            <Plus className="size-4" />
+            <Plus className="size-3.5 shrink-0" />
             <span>Add Degree</span>
           </button>
         </div>
@@ -367,7 +372,7 @@ export function AboutTab({ data, updateData }: AboutTabProps) {
                     type="button"
                     onClick={() => handleDeleteEducation(idx)}
                     title="Delete degree"
-                    className="p-1.5 rounded-lg border border-destructive/20 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground transition-colors cursor-pointer"
+                    className="inline-flex size-9 sm:size-8 items-center justify-center rounded-lg border border-destructive/20 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground transition-colors cursor-pointer touch-manipulation"
                   >
                     <Trash2 className="size-3.5" />
                   </button>
@@ -465,12 +470,12 @@ export function AboutTab({ data, updateData }: AboutTabProps) {
       </div>
 
       {/* 4. Engineering Tenets & Principles with IconPicker & Reorder */}
-      <div className="rounded-2xl border border-border bg-card p-6 sm:p-7 shadow-soft space-y-4">
-        <div className="flex items-center justify-between border-b border-border pb-3">
-          <div>
-            <h2 className="font-display font-bold text-lg text-foreground flex items-center gap-2">
-              <Cpu className="size-5 text-primary" />
-              <span>Engineering Tenets &amp; Principles ({principles.length})</span>
+      <div className="rounded-2xl border border-border bg-card p-4 sm:p-6 shadow-soft space-y-4">
+        <div className="flex items-start sm:items-center justify-between gap-3 border-b border-border pb-3">
+          <div className="min-w-0">
+            <h2 className="font-display font-bold text-base sm:text-lg text-foreground flex items-center gap-2">
+              <Cpu className="size-5 text-primary shrink-0" />
+              <span>Engineering Tenets ({principles.length})</span>
             </h2>
             <p className="text-xs text-muted-foreground mt-0.5">
               Core pillars shown in the About section Core Pillars tab with custom icons and
@@ -480,9 +485,9 @@ export function AboutTab({ data, updateData }: AboutTabProps) {
           <button
             type="button"
             onClick={handleAddPrinciple}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-primary hover:bg-primary/90 px-3.5 py-2 text-xs font-semibold text-primary-foreground shadow-sm transition-all cursor-pointer"
+            className="min-h-9 inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary hover:opacity-90 px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-opacity cursor-pointer shrink-0 whitespace-nowrap"
           >
-            <Plus className="size-4" />
+            <Plus className="size-3.5 shrink-0" />
             <span>Add Pillar</span>
           </button>
         </div>
@@ -512,7 +517,7 @@ export function AboutTab({ data, updateData }: AboutTabProps) {
                     type="button"
                     onClick={() => handleDeletePrinciple(pIdx)}
                     title="Delete pillar"
-                    className="p-1.5 rounded-lg border border-destructive/20 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground transition-colors cursor-pointer"
+                    className="inline-flex size-9 sm:size-8 items-center justify-center rounded-lg border border-destructive/20 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground transition-colors cursor-pointer touch-manipulation"
                   >
                     <Trash2 className="size-3.5" />
                   </button>
@@ -580,7 +585,7 @@ export function AboutTab({ data, updateData }: AboutTabProps) {
       </div>
 
       {/* 5. Academic Coursework using TagListInput */}
-      <div className="rounded-2xl border border-border bg-card p-6 sm:p-7 shadow-soft space-y-5">
+      <div className="rounded-2xl border border-border bg-card p-4 sm:p-6 shadow-soft space-y-5">
         <div className="border-b border-border pb-3">
           <h2 className="font-display font-bold text-lg text-foreground flex items-center gap-2">
             <Layers className="size-5 text-primary" />
@@ -601,6 +606,15 @@ export function AboutTab({ data, updateData }: AboutTabProps) {
           helpText="Up to 6 subjects are shown cleanly in the About section Education tab."
         />
       </div>
+
+      <ConfirmDialog
+        open={pendingDeleteEdu !== null}
+        title="Delete education entry?"
+        description={`Remove "${pendingDeleteEdu !== null ? education[pendingDeleteEdu]?.title || "degree" : "degree"}" from your Education timeline?`}
+        confirmLabel="Delete"
+        onConfirm={confirmDeleteEducation}
+        onCancel={() => setPendingDeleteEdu(null)}
+      />
     </div>
   );
 }

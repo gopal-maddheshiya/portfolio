@@ -1,7 +1,6 @@
 import { useState, useEffect, type ComponentType } from "react";
 import {
   Save,
-  RotateCcw,
   ExternalLink,
   LogOut,
   User,
@@ -17,8 +16,11 @@ import {
   Settings,
   Menu,
   X,
+  ChevronLeft,
   ChevronRight,
   Search,
+  AlertTriangle,
+  RotateCcw,
 } from "lucide-react";
 import { ThemeToggleButton } from "@/components/common/ThemeToggleButton";
 import { usePortfolio } from "@/context/PortfolioContext";
@@ -67,10 +69,19 @@ interface NavGroup {
 }
 
 export function AdminDashboard({ onSignOut, userEmail }: AdminDashboardProps) {
-  const { data, updateData, saveData, resetToDefaults, isSaving, isDirty, isAutoSavePaused } =
-    usePortfolio();
+  const {
+    data,
+    updateData,
+    saveData,
+    resetToDefaults,
+    discardChanges,
+    isSaving,
+    isDirty,
+    isAutoSavePaused,
+  } = usePortfolio();
   const [activeTab, setActiveTab] = useState<TabType>("hero");
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isRestoring, setIsRestoring] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
   // Debounced auto-save: persist user edits 2.5s after typing stops, but never auto-publish a factory reset.
@@ -117,6 +128,30 @@ export function AdminDashboard({ onSignOut, userEmail }: AdminDashboardProps) {
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
   }, []);
+
+  // Lock body scroll and allow Escape key dismissal while mobile drawer is open
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsMobileMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [isMobileMenuOpen]);
+
+  const handleDiscardReset = async () => {
+    setIsRestoring(true);
+    try {
+      await discardChanges();
+    } finally {
+      setIsRestoring(false);
+    }
+  };
 
   const navGroups: NavGroup[] = [
     {
@@ -241,11 +276,19 @@ export function AdminDashboard({ onSignOut, userEmail }: AdminDashboardProps) {
   const defaultGroup = navGroups[0]!;
   const defaultItem = defaultGroup.items[0]!;
 
+  const allNavItems = navGroups.flatMap((g) => g.items);
+  const currentTabIndex = Math.max(
+    0,
+    allNavItems.findIndex((item) => item.id === activeTab),
+  );
+  const prevTabItem = currentTabIndex > 0 ? allNavItems[currentTabIndex - 1] : null;
+  const nextTabItem =
+    currentTabIndex < allNavItems.length - 1 ? allNavItems[currentTabIndex + 1] : null;
+
   const currentTabGroup =
     navGroups.find((g) => g.items.some((item) => item.id === activeTab)) ?? defaultGroup;
 
-  const currentTabItem =
-    navGroups.flatMap((g) => g.items).find((item) => item.id === activeTab) ?? defaultItem;
+  const currentTabItem = allNavItems[currentTabIndex] ?? defaultItem;
 
   const CurrentTabIcon = currentTabItem.icon;
 
@@ -256,39 +299,31 @@ export function AdminDashboard({ onSignOut, userEmail }: AdminDashboardProps) {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col md:flex-row">
+    <div className="min-h-screen bg-background text-foreground flex flex-col md:flex-row overflow-x-clip">
       {/* ─── 1. FIXED LEFT SIDEBAR (DESKTOP) ─── */}
-      <aside className="hidden md:flex flex-col w-64 lg:w-72 border-r border-border/80 bg-card/95 backdrop-blur-xl h-screen fixed inset-y-0 left-0 z-40 select-none shadow-xs">
+      <aside className="hidden md:flex flex-col w-64 lg:w-68 border-r border-border/80 bg-card h-screen fixed inset-y-0 left-0 z-40 select-none">
         {/* Brand / Studio Header */}
-        <div className="p-4 lg:p-5 border-b border-border/70 flex items-center justify-between">
+        <div className="px-4 py-4 border-b border-border/70">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="size-9 rounded-xl bg-gradient-to-br from-primary via-primary/95 to-amber-600 text-white flex items-center justify-center font-display font-black text-base shadow-md shadow-primary/25 ring-1 ring-white/20 shrink-0">
+            <div className="size-9 rounded-xl bg-primary text-primary-foreground flex items-center justify-center font-display font-bold text-base shrink-0">
               G
             </div>
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <h1 className="font-display font-bold text-sm tracking-tight text-foreground truncate">
-                  Portfolio Studio
-                </h1>
-                <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold uppercase tracking-wider bg-primary/10 text-primary border border-primary/20 shrink-0">
-                  PRO
-                </span>
-              </div>
-              <div className="flex items-center gap-1.5 mt-0.5">
-                <span className="relative flex size-2 shrink-0">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary/70 opacity-75" />
-                  <span className="relative inline-flex size-2 rounded-full bg-primary" />
-                </span>
-                <span className="text-[11px] font-medium text-primary truncate">
-                  Cloud Live Sync
-                </span>
-              </div>
+              <h1 className="font-display font-bold text-sm tracking-tight text-foreground truncate">
+                Portfolio Studio
+              </h1>
+              <p
+                className="text-[11px] text-muted-foreground font-mono truncate mt-0.5"
+                title={userEmail}
+              >
+                {userEmail || "Admin"}
+              </p>
             </div>
           </div>
         </div>
 
         {/* Live Filter / Search Input */}
-        <div className="px-3.5 pt-2.5 pb-1">
+        <div className="px-3.5 pt-3 pb-2">
           <div className="relative">
             <Search className="size-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
             <input
@@ -299,7 +334,7 @@ export function AdminDashboard({ onSignOut, userEmail }: AdminDashboardProps) {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search sections..."
-              className="w-full pl-8 pr-7 py-1.5 rounded-lg border border-border/70 bg-surface/60 text-xs text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary/50 transition-all font-sans"
+              className="w-full min-h-9 pl-8 pr-7 py-1.5 rounded-lg border border-border/80 bg-surface/60 text-xs text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary/60 transition-colors font-sans"
             />
             {searchQuery && (
               <button
@@ -314,26 +349,8 @@ export function AdminDashboard({ onSignOut, userEmail }: AdminDashboardProps) {
           </div>
         </div>
 
-        {/* User Badge */}
-        <div className="mx-3.5 my-1.5 px-2.5 py-1.5 rounded-xl bg-surface/60 border border-border/60 flex items-center justify-between text-xs backdrop-blur-xs">
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="size-6 rounded-full bg-primary/15 text-primary flex items-center justify-center font-bold text-[11px] shrink-0 border border-primary/25">
-              {userEmail ? userEmail.charAt(0).toUpperCase() : "A"}
-            </div>
-            <span
-              className="text-muted-foreground truncate font-mono text-[11px]"
-              title={userEmail}
-            >
-              {userEmail}
-            </span>
-          </div>
-          <span className="px-1.5 py-0.5 rounded-full bg-primary/10 text-primary text-[9px] font-bold uppercase tracking-wider border border-primary/20 shrink-0">
-            Admin
-          </span>
-        </div>
-
         {/* Navigation List (Scrollable, Independent from page) */}
-        <nav className="flex-1 min-h-0 overflow-y-auto px-3.5 py-1.5 space-y-2.5 [scrollbar-width:thin] [scrollbar-color:var(--color-border)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-border/60 hover:[&::-webkit-scrollbar-thumb]:bg-border">
+        <nav className="flex-1 min-h-0 overflow-y-auto px-3 py-1.5 space-y-3 [scrollbar-width:thin] [scrollbar-color:var(--color-border)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-border/60 hover:[&::-webkit-scrollbar-thumb]:bg-border">
           {filteredNavGroups.length === 0 ? (
             <div className="px-3 py-6 text-center text-xs text-muted-foreground">
               No section matching &ldquo;{searchQuery}&rdquo;
@@ -341,7 +358,7 @@ export function AdminDashboard({ onSignOut, userEmail }: AdminDashboardProps) {
           ) : (
             filteredNavGroups.map((group) => (
               <div key={group.groupTitle} className="space-y-0.5">
-                <div className="px-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/75 mb-1">
+                <div className="px-2.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/75 mb-1">
                   {group.groupTitle}
                 </div>
                 <div className="space-y-0.5">
@@ -352,11 +369,12 @@ export function AdminDashboard({ onSignOut, userEmail }: AdminDashboardProps) {
                       <button
                         key={item.id}
                         type="button"
+                        aria-current={isActive ? "page" : undefined}
                         onClick={() => handleSelectTab(item.id)}
-                        className={`w-full group relative flex items-center justify-between rounded-xl px-3 py-1.5 text-xs font-medium transition-all duration-150 cursor-pointer text-left ${
+                        className={`w-full group relative flex items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium transition-colors duration-150 cursor-pointer text-left ${
                           isActive
-                            ? "bg-primary text-primary-foreground font-semibold shadow-xs shadow-primary/20 ring-1 ring-primary/40"
-                            : "text-muted-foreground hover:text-foreground hover:bg-secondary/70 hover:translate-x-0.5"
+                            ? "bg-primary text-primary-foreground font-semibold"
+                            : "text-muted-foreground hover:text-foreground hover:bg-secondary/75"
                         }`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
@@ -372,16 +390,16 @@ export function AdminDashboard({ onSignOut, userEmail }: AdminDashboardProps) {
 
                         {item.count !== undefined ? (
                           <span
-                            className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold shrink-0 transition-colors ${
+                            className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono font-semibold shrink-0 leading-none ${
                               isActive
-                                ? "bg-white/25 text-white"
-                                : "bg-secondary text-muted-foreground border border-border/50 group-hover:border-border"
+                                ? "bg-black/15 text-primary-foreground"
+                                : "bg-secondary text-muted-foreground"
                             }`}
                           >
                             {item.count}
                           </span>
                         ) : isActive ? (
-                          <ChevronRight className="size-3.5 opacity-70 shrink-0" />
+                          <ChevronRight className="size-3.5 opacity-75 shrink-0" />
                         ) : null}
                       </button>
                     );
@@ -393,24 +411,11 @@ export function AdminDashboard({ onSignOut, userEmail }: AdminDashboardProps) {
         </nav>
 
         {/* Sidebar Footer Controls */}
-        <div className="p-3.5 border-t border-border/80 bg-card/60 backdrop-blur-sm space-y-2">
-          <a
-            href="/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-xs font-medium text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
-          >
-            <div className="flex items-center gap-2">
-              <ExternalLink className="size-3.5 text-primary" />
-              <span>Preview Live Site</span>
-            </div>
-            <span className="text-[10px] font-mono text-muted-foreground">↗</span>
-          </a>
-
+        <div className="p-3 border-t border-border/70">
           <button
             type="button"
             onClick={onSignOut}
-            className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
+            className="w-full min-h-9 flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
           >
             <LogOut className="size-3.5" />
             <span>Sign Out</span>
@@ -420,36 +425,46 @@ export function AdminDashboard({ onSignOut, userEmail }: AdminDashboardProps) {
 
       {/* ─── 2. MOBILE DRAWER OVERLAY ─── */}
       {isMobileMenuOpen && (
-        <div className="md:hidden fixed inset-0 z-50 flex">
+        <div
+          className="md:hidden fixed inset-0 z-50 flex"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Admin navigation"
+        >
           {/* Backdrop */}
           <div
-            className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity"
+            className="fixed inset-0 bg-black/60 transition-opacity"
             onClick={() => setIsMobileMenuOpen(false)}
           />
 
           {/* Drawer Menu */}
-          <div className="relative w-4/5 max-w-xs bg-card border-r border-border h-full flex flex-col z-10 shadow-2xl animate-in slide-in-from-left duration-200">
-            <div className="p-4 border-b border-border flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="size-8 rounded-lg bg-gradient-to-br from-primary to-amber-600 text-white flex items-center justify-center font-bold text-sm">
+          <div className="relative w-[84%] max-w-xs bg-card border-r border-border h-full flex flex-col z-10 shadow-2xl animate-in slide-in-from-left duration-200">
+            <div className="p-4 border-b border-border flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="size-8 rounded-lg bg-primary text-primary-foreground flex items-center justify-center font-bold text-sm shrink-0">
                   G
                 </div>
-                <div>
-                  <span className="font-display font-bold text-sm block">Portfolio Studio</span>
-                  <span className="text-[10px] text-primary font-medium">Cloud Live Sync</span>
+                <div className="min-w-0">
+                  <span className="font-display font-bold text-sm block truncate">
+                    Portfolio Studio
+                  </span>
+                  <span className="text-[10px] font-mono text-muted-foreground block truncate">
+                    {userEmail || "Admin"}
+                  </span>
                 </div>
               </div>
               <button
                 type="button"
+                aria-label="Close navigation menu"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="p-1.5 rounded-lg border border-border text-muted-foreground hover:text-foreground"
+                className="inline-flex size-9 items-center justify-center rounded-lg border border-border text-muted-foreground hover:text-foreground shrink-0 cursor-pointer"
               >
                 <X className="size-4" />
               </button>
             </div>
 
             {/* Mobile Filter Input */}
-            <div className="p-3 border-b border-border/50">
+            <div className="p-3 border-b border-border/60">
               <div className="relative">
                 <Search className="size-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
                 <input
@@ -460,61 +475,68 @@ export function AdminDashboard({ onSignOut, userEmail }: AdminDashboardProps) {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Filter sections..."
-                  className="w-full pl-8 pr-7 py-1.5 rounded-lg border border-border/70 bg-surface/60 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="w-full min-h-10 pl-8 pr-8 py-2 rounded-lg border border-border/80 bg-surface/60 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     aria-label="Clear filter"
                     onClick={() => setSearchQuery("")}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground cursor-pointer"
                   >
-                    <X className="size-3" />
+                    <X className="size-3.5" />
                   </button>
                 )}
               </div>
             </div>
 
-            <nav className="flex-1 overflow-y-auto p-3 space-y-4">
-              {filteredNavGroups.map((group) => (
-                <div key={group.groupTitle} className="space-y-1">
-                  <div className="px-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1">
-                    {group.groupTitle}
-                  </div>
-                  {group.items.map((item) => {
-                    const Icon = item.icon;
-                    const isActive = activeTab === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => handleSelectTab(item.id)}
-                        className={`w-full flex items-center justify-between rounded-lg px-3 py-2 text-xs font-medium ${
-                          isActive
-                            ? "bg-primary text-primary-foreground font-semibold"
-                            : "text-muted-foreground hover:bg-secondary"
-                        }`}
-                      >
-                        <div className="flex items-center gap-2.5">
-                          <Icon className="size-4" />
-                          <span>{item.label}</span>
-                        </div>
-                        {item.count !== undefined && (
-                          <span
-                            className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                              isActive
-                                ? "bg-white/25 text-white"
-                                : "bg-secondary text-muted-foreground"
-                            }`}
-                          >
-                            {item.count}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
+            <nav className="flex-1 min-h-0 overflow-y-auto p-3 space-y-4 overscroll-contain">
+              {filteredNavGroups.length === 0 ? (
+                <div className="px-3 py-6 text-center text-xs text-muted-foreground">
+                  No section matching &ldquo;{searchQuery}&rdquo;
                 </div>
-              ))}
+              ) : (
+                filteredNavGroups.map((group) => (
+                  <div key={group.groupTitle} className="space-y-1">
+                    <div className="px-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1">
+                      {group.groupTitle}
+                    </div>
+                    {group.items.map((item) => {
+                      const Icon = item.icon;
+                      const isActive = activeTab === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          aria-current={isActive ? "page" : undefined}
+                          onClick={() => handleSelectTab(item.id)}
+                          className={`w-full min-h-11 flex items-center justify-between rounded-lg px-3 py-2.5 text-xs font-medium cursor-pointer text-left ${
+                            isActive
+                              ? "bg-primary text-primary-foreground font-semibold"
+                              : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <Icon className="size-4 shrink-0" />
+                            <span className="truncate">{item.label}</span>
+                          </div>
+                          {item.count !== undefined && (
+                            <span
+                              className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono font-semibold leading-none shrink-0 ${
+                                isActive
+                                  ? "bg-black/15 text-primary-foreground"
+                                  : "bg-secondary text-muted-foreground"
+                              }`}
+                            >
+                              {item.count}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ))
+              )}
             </nav>
 
             <div className="p-3 border-t border-border space-y-1.5">
@@ -523,10 +545,10 @@ export function AdminDashboard({ onSignOut, userEmail }: AdminDashboardProps) {
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => {
-                  if (isDirty) saveData();
+                  if (isDirty && !isAutoSavePaused) saveData();
                   setIsMobileMenuOpen(false);
                 }}
-                className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-xs font-medium text-foreground hover:text-primary hover:bg-primary/10 transition-colors"
+                className="w-full min-h-11 flex items-center justify-between rounded-lg px-3 py-2 text-xs font-medium text-foreground hover:text-primary hover:bg-primary/10 transition-colors"
               >
                 <div className="flex items-center gap-2">
                   <ExternalLink className="size-4 text-primary" />
@@ -537,7 +559,7 @@ export function AdminDashboard({ onSignOut, userEmail }: AdminDashboardProps) {
               <button
                 type="button"
                 onClick={onSignOut}
-                className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-destructive hover:bg-destructive/10 cursor-pointer"
+                className="w-full min-h-11 flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-destructive hover:bg-destructive/10 cursor-pointer"
               >
                 <LogOut className="size-4" />
                 <span>Sign Out</span>
@@ -548,30 +570,28 @@ export function AdminDashboard({ onSignOut, userEmail }: AdminDashboardProps) {
       )}
 
       {/* ─── 3. MAIN WORKSPACE AREA ─── */}
-      <div className="flex-1 flex flex-col min-w-0 min-h-screen md:pl-64 lg:pl-72">
-        {/* Sticky Workspace Top Header */}
-        <header className="sticky top-0 z-30 border-b border-border/70 bg-card/90 backdrop-blur-xl px-4 sm:px-8 py-3.5 shadow-2xs">
-          <div className="max-w-5xl mx-auto flex items-center justify-between gap-4">
-            {/* Left: Mobile hamburger + Active Section Breadcrumb */}
-            <div className="flex items-center gap-3 min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 min-h-screen md:pl-64 lg:pl-68">
+        {/* Sticky Workspace Top Header — clean single row on both mobile and desktop */}
+        <header className="sticky top-0 z-30 border-b border-border/75 bg-card/98 lg:bg-card/92 lg:backdrop-blur-md px-3.5 sm:px-6 lg:px-8 py-2.5 sm:py-3">
+          <div className="max-w-5xl mx-auto flex items-center justify-between gap-2.5 sm:gap-4">
+            {/* Left: Mobile hamburger + Active Section Title */}
+            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
               <button
                 type="button"
                 onClick={() => setIsMobileMenuOpen(true)}
-                className="md:hidden p-2 rounded-lg border border-border bg-card text-foreground hover:bg-secondary cursor-pointer"
+                className="md:hidden inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-surface/60 text-foreground hover:bg-secondary cursor-pointer touch-manipulation"
                 aria-label="Open navigation menu"
               >
-                <Menu className="size-4" />
+                <Menu className="size-4.5" />
               </button>
 
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="size-9 rounded-xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center shrink-0">
-                  <CurrentTabIcon className="size-4.5" />
+              <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                <div className="hidden sm:flex size-9 rounded-lg bg-primary/10 border border-primary/20 text-primary items-center justify-center shrink-0">
+                  <CurrentTabIcon className="size-4" />
                 </div>
                 <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground font-mono truncate">
-                    <span>Studio</span>
-                    <span>›</span>
-                    <span className="text-muted-foreground/80">{currentTabGroup.groupTitle}</span>
+                  <div className="hidden sm:flex items-center gap-1.5 text-[11px] text-muted-foreground font-mono truncate">
+                    <span>{currentTabGroup.groupTitle}</span>
                   </div>
                   <h2 className="font-display font-bold text-sm sm:text-base text-foreground tracking-tight truncate">
                     {currentTabItem.label}
@@ -580,39 +600,23 @@ export function AdminDashboard({ onSignOut, userEmail }: AdminDashboardProps) {
               </div>
             </div>
 
-            {/* Right: Quick Action Buttons */}
+            {/* Right: Minimal Quick Actions (No dangerous Reset button here!) */}
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-              {/* Sync Status Badge */}
-              <div className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border border-border/80 bg-card/60 shadow-2xs">
-                {isSaving ? (
-                  <>
-                    <span className="size-2 rounded-full bg-amber-500 animate-pulse" />
-                    <span className="text-amber-500 font-mono text-[11px]">Saving...</span>
-                  </>
-                ) : isDirty && isAutoSavePaused ? (
-                  <>
-                    <span className="size-2 rounded-full bg-amber-400" />
-                    <span className="text-amber-500 font-mono text-[11px]">
-                      Reset preview (click Save Live)
-                    </span>
-                  </>
-                ) : isDirty ? (
-                  <>
-                    <span className="size-2 rounded-full bg-amber-400" />
-                    <span className="text-amber-500 font-mono text-[11px]">
-                      Unsaved (Auto-saving)
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <span className="size-2 rounded-full bg-primary" />
-                    <span className="text-primary font-mono text-[11px]">Saved live</span>
-                  </>
-                )}
-              </div>
+              {/* Desktop Sync Status (shown only during active changes) */}
+              {(isSaving || isDirty) && (
+                <div className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono border border-border/80 bg-surface/60">
+                  <span
+                    className={`size-1.5 rounded-full bg-amber-500 ${isSaving ? "animate-pulse" : ""}`}
+                  />
+                  <span className="text-amber-600 dark:text-amber-400">
+                    {isSaving ? "Saving..." : isAutoSavePaused ? "Reset preview" : "Auto-saving"}
+                  </span>
+                </div>
+              )}
 
-              <ThemeToggleButton className="size-8 rounded-lg border border-border-strong bg-card hover:bg-secondary text-foreground transition-colors shadow-2xs" />
+              <ThemeToggleButton className="size-9 sm:size-8 rounded-lg border border-border bg-surface/60 hover:bg-secondary text-foreground transition-colors" />
 
+              {/* Preview button on tablet/desktop (lives inside drawer on mobile) */}
               <a
                 href={`/${currentTabItem.sectionHash || ""}`}
                 target="_blank"
@@ -628,44 +632,29 @@ export function AdminDashboard({ onSignOut, userEmail }: AdminDashboardProps) {
                     : "Preview portfolio live"
                 }
                 aria-label="Preview live site"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-card hover:bg-secondary px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-foreground transition-all shadow-2xs cursor-pointer"
+                className="hidden md:inline-flex h-8 items-center gap-1.5 rounded-lg border border-border-strong bg-card hover:bg-secondary px-3 text-xs font-medium text-foreground transition-colors cursor-pointer"
               >
                 <ExternalLink className="size-3.5 text-primary" />
-                <span className="hidden sm:inline">Preview</span>
+                <span>Preview</span>
               </a>
-
-              <button
-                type="button"
-                onClick={() => {
-                  if (confirm("Reset portfolio fields back to default profile values?")) {
-                    resetToDefaults();
-                  }
-                }}
-                title="Reset to local profile defaults"
-                aria-label="Reset to defaults"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card hover:bg-secondary px-2.5 sm:px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-              >
-                <RotateCcw className="size-3.5" />
-                <span className="hidden sm:inline">Reset</span>
-              </button>
 
               <button
                 type="button"
                 onClick={() => saveData()}
                 disabled={isSaving}
                 title="Save live changes (Shortcut: Ctrl+S)"
-                className="inline-flex items-center gap-1.5 sm:gap-2 rounded-lg bg-gradient-to-r from-primary to-primary/95 hover:from-primary/95 hover:to-primary px-3 sm:px-4 py-1.5 text-xs sm:text-sm font-semibold text-primary-foreground shadow-md shadow-primary/25 transition-all active:scale-[0.98] disabled:opacity-50 cursor-pointer"
+                className="inline-flex h-9 sm:h-8 items-center gap-1.5 rounded-lg bg-primary hover:opacity-90 px-3 sm:px-3.5 text-xs sm:text-sm font-semibold text-primary-foreground transition-[opacity,transform] active:scale-[0.98] disabled:opacity-50 cursor-pointer whitespace-nowrap"
               >
                 {isSaving ? (
                   <span className="size-3.5 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" />
                 ) : (
-                  <Save className="size-3.5" />
+                  <Save className="size-3.5 shrink-0" />
                 )}
                 <span>
-                  {isSaving ? "Saving..." : "Save"}
-                  <span className="hidden sm:inline"> Live</span>
+                  {isSaving ? "Saving" : "Save"}
+                  <span className="hidden sm:inline">{isSaving ? "..." : " Live"}</span>
                 </span>
-                <kbd className="hidden lg:inline-flex items-center ml-0.5 px-1.5 py-0.5 rounded bg-black/20 text-[10px] font-mono font-medium text-primary-foreground/90 border border-white/15">
+                <kbd className="hidden xl:inline-flex items-center ml-0.5 px-1.5 py-0.5 rounded bg-black/15 text-[10px] font-mono font-medium text-primary-foreground/90">
                   Ctrl+S
                 </kbd>
               </button>
@@ -673,8 +662,56 @@ export function AdminDashboard({ onSignOut, userEmail }: AdminDashboardProps) {
           </div>
         </header>
 
+        {/* Recovery Strip for Reset Preview (prevents accidental loss without page refresh) */}
+        {isDirty && isAutoSavePaused && (
+          <div className="border-b border-amber-500/30 bg-amber-500/10 px-3.5 sm:px-6 lg:px-8 py-2.5">
+            <div className="max-w-5xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="flex items-start sm:items-center gap-2 text-xs text-foreground">
+                <AlertTriangle
+                  className="size-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5 sm:mt-0"
+                  aria-hidden="true"
+                />
+                <span>
+                  <strong>Reset preview active:</strong> showing hardcoded defaults. Auto-save is
+                  paused so your live site is untouched.
+                </span>
+              </div>
+              <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
+                <button
+                  type="button"
+                  onClick={handleDiscardReset}
+                  disabled={isRestoring || isSaving}
+                  className="flex-1 sm:flex-initial min-h-9 inline-flex items-center justify-center gap-1.5 rounded-lg border border-border-strong bg-card hover:bg-secondary px-3 py-1.5 text-xs font-semibold text-foreground transition-colors disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                >
+                  <RotateCcw className={`size-3.5 shrink-0 ${isRestoring ? "animate-spin" : ""}`} />
+                  <span>{isRestoring ? "Restoring..." : "Cancel & Restore"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => saveData()}
+                  disabled={isSaving || isRestoring}
+                  className="flex-1 sm:flex-initial min-h-9 inline-flex items-center justify-center gap-1.5 rounded-lg bg-destructive hover:opacity-90 px-3 py-1.5 text-xs font-semibold text-destructive-foreground transition-opacity disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                >
+                  <span>Publish Reset</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Tab Forms Body Container */}
-        <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-8 py-6 sm:py-8 pb-16">
+        <main className="flex-1 max-w-5xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 lg:py-8 pb-16">
+          {/* Compact Inline Save Status on Mobile/Tablet (only when saving or dirty) */}
+          {(isSaving || isDirty) && (
+            <div className="lg:hidden mb-3 flex items-center justify-end text-[11px] font-mono text-amber-600 dark:text-amber-400">
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  className={`size-1.5 rounded-full bg-amber-500 ${isSaving ? "animate-pulse" : ""}`}
+                />
+                {isSaving ? "Saving..." : isAutoSavePaused ? "Reset preview" : "Auto-saving..."}
+              </span>
+            </div>
+          )}
           {activeTab === "hero" && (
             <HeroTab data={data} updateData={updateData} saveData={saveData} />
           )}
@@ -691,6 +728,58 @@ export function AdminDashboard({ onSignOut, userEmail }: AdminDashboardProps) {
           {activeTab === "contact" && <ContactTab data={data} updateData={updateData} />}
           {activeTab === "settings" && (
             <SettingsTab data={data} updateData={updateData} resetToDefaults={resetToDefaults} />
+          )}
+
+          {/* Bottom Prev / Next Section Stepper (seamless mobile & desktop navigation) */}
+          {(prevTabItem || nextTabItem) && (
+            <nav
+              aria-label="Section navigation"
+              className="mt-8 pt-5 border-t border-border/70 flex items-stretch justify-between gap-3"
+            >
+              {prevTabItem ? (
+                <button
+                  type="button"
+                  onClick={() => handleSelectTab(prevTabItem.id)}
+                  className="group flex-1 sm:flex-initial min-h-11 inline-flex items-center gap-2 rounded-xl border border-border bg-card hover:bg-secondary hover:border-border-strong px-3.5 py-2.5 text-left transition-colors cursor-pointer min-w-0"
+                >
+                  <ChevronLeft
+                    className="size-4 text-muted-foreground group-hover:text-primary shrink-0 transition-transform group-hover:-translate-x-0.5"
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0">
+                    <span className="block text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
+                      Previous
+                    </span>
+                    <span className="block text-xs font-semibold text-foreground truncate">
+                      {prevTabItem.label}
+                    </span>
+                  </div>
+                </button>
+              ) : (
+                <div className="hidden sm:block" />
+              )}
+
+              {nextTabItem ? (
+                <button
+                  type="button"
+                  onClick={() => handleSelectTab(nextTabItem.id)}
+                  className="group flex-1 sm:flex-initial min-h-11 inline-flex items-center justify-end gap-2 rounded-xl border border-border bg-card hover:bg-secondary hover:border-border-strong px-3.5 py-2.5 text-right transition-colors cursor-pointer min-w-0 ml-auto"
+                >
+                  <div className="min-w-0">
+                    <span className="block text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
+                      Next
+                    </span>
+                    <span className="block text-xs font-semibold text-foreground truncate">
+                      {nextTabItem.label}
+                    </span>
+                  </div>
+                  <ChevronRight
+                    className="size-4 text-muted-foreground group-hover:text-primary shrink-0 transition-transform group-hover:translate-x-0.5"
+                    aria-hidden="true"
+                  />
+                </button>
+              ) : null}
+            </nav>
           )}
         </main>
       </div>

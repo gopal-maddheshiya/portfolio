@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Award, ChevronDown, ChevronUp, Plus, Star, Trash2, Trophy } from "lucide-react";
 import { toast } from "sonner";
 
+import { ConfirmDialog } from "@/components/admin/ui/ConfirmDialog";
 import { FileUploader } from "@/components/admin/ui/FileUploader";
 import { ReorderControls } from "@/components/admin/ui/ReorderControls";
 import { SectionHeadingEditor } from "@/components/admin/ui/SectionHeadingEditor";
@@ -19,6 +20,7 @@ interface CertificationsTabProps {
 export function CertificationsTab({ data, updateData }: CertificationsTabProps) {
   const certifications = data.certifications || [];
   const [expandedIndex, setExpandedIndex] = useState<number | null>(0);
+  const [pendingDeleteIndex, setPendingDeleteIndex] = useState<number | null>(null);
 
   const handleAddCertification = () => {
     const newCert: Certification = {
@@ -37,16 +39,19 @@ export function CertificationsTab({ data, updateData }: CertificationsTabProps) 
   };
 
   const handleDeleteCertification = (index: number) => {
-    const item = certifications[index];
-    if (confirm(`Delete certificate "${item?.title || "item"}"?`)) {
-      updateData({ certifications: certifications.filter((_, i) => i !== index) });
-      setExpandedIndex((prev) => {
-        if (prev === null) return null;
-        if (prev === index) return null;
-        return prev > index ? prev - 1 : prev;
-      });
-      toast.info("Certificate removed.");
-    }
+    setPendingDeleteIndex(index);
+  };
+
+  const confirmDeleteCertification = () => {
+    if (pendingDeleteIndex === null) return;
+    const index = pendingDeleteIndex;
+    updateData({ certifications: certifications.filter((_, i) => i !== index) });
+    setExpandedIndex((prev) => {
+      if (prev === null) return null;
+      if (prev === index) return null;
+      return prev > index ? prev - 1 : prev;
+    });
+    toast.info("Certificate removed.");
   };
 
   const handleMoveCertification = (index: number, direction: "up" | "down") => {
@@ -65,7 +70,7 @@ export function CertificationsTab({ data, updateData }: CertificationsTabProps) 
   };
 
   return (
-    <div className="space-y-6 max-w-4xl animate-in fade-in duration-200">
+    <div className="space-y-6 animate-in fade-in duration-200">
       <SectionHeadingEditor
         sectionKey="certifications"
         sectionLabel="Certifications"
@@ -73,11 +78,11 @@ export function CertificationsTab({ data, updateData }: CertificationsTabProps) 
         updateData={updateData}
       />
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 className="font-display font-bold text-xl text-foreground flex items-center gap-2.5">
-            <Award className="size-6 text-primary" />
-            <span>Certifications &amp; Contests ({certifications.length})</span>
+      <div className="flex items-start sm:items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="font-display font-bold text-lg sm:text-xl text-foreground flex items-center gap-2">
+            <Award className="size-5 sm:size-6 text-primary shrink-0" />
+            <span>Certifications ({certifications.length})</span>
           </h2>
           <p className="text-xs text-muted-foreground mt-1">
             Add unlimited certificates, contest awards, categories, and PDF/image credentials.
@@ -86,10 +91,11 @@ export function CertificationsTab({ data, updateData }: CertificationsTabProps) 
         <button
           type="button"
           onClick={handleAddCertification}
-          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary hover:bg-primary/90 px-4 py-2.5 text-xs sm:text-sm font-semibold text-primary-foreground shadow-sm transition-all cursor-pointer shrink-0"
+          className="min-h-9 inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary hover:opacity-90 px-3.5 py-2 text-xs sm:text-sm font-semibold text-primary-foreground transition-opacity cursor-pointer shrink-0 whitespace-nowrap"
         >
-          <Plus className="size-4" />
-          <span>Add Certificate</span>
+          <Plus className="size-4 shrink-0" />
+          <span>Add</span>
+          <span className="hidden sm:inline">Certificate</span>
         </button>
       </div>
 
@@ -103,7 +109,7 @@ export function CertificationsTab({ data, updateData }: CertificationsTabProps) 
               className="rounded-2xl border border-border bg-card shadow-soft overflow-hidden"
             >
               {/* Collapsible Header Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-3 p-4 sm:px-6 sm:py-4 bg-surface/35">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:px-5 sm:py-4 bg-surface/35">
                 <button
                   type="button"
                   onClick={() => setExpandedIndex(isExpanded ? null : idx)}
@@ -135,7 +141,7 @@ export function CertificationsTab({ data, updateData }: CertificationsTabProps) 
                   </div>
                 </button>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center justify-between sm:justify-end gap-2 pt-2.5 border-t border-border/50 sm:border-none sm:pt-0 shrink-0">
                   <button
                     type="button"
                     onClick={() => {
@@ -144,55 +150,58 @@ export function CertificationsTab({ data, updateData }: CertificationsTabProps) 
                       updateData({ certifications: updated });
                     }}
                     title={cert.featured ? "Unpin Featured badge" : "Mark as Featured"}
-                    className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                    className={`h-9 sm:h-8 inline-flex items-center gap-1 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap touch-manipulation ${
                       cert.featured
                         ? "border-primary/35 bg-primary/15 text-primary"
                         : "border-border bg-card text-muted-foreground hover:text-foreground"
                     }`}
                   >
                     <Star
-                      className={cert.featured ? "size-3 fill-current" : "size-3"}
+                      className={
+                        cert.featured ? "size-3.5 fill-current shrink-0" : "size-3.5 shrink-0"
+                      }
                       aria-hidden="true"
                     />
-                    <span className="hidden sm:inline">
-                      {cert.featured ? "Featured" : "Feature"}
-                    </span>
+                    <span>{cert.featured ? "Featured" : "Feature"}</span>
                   </button>
 
-                  <ReorderControls
-                    index={idx}
-                    total={certifications.length}
-                    onMove={handleMoveCertification}
-                    label="certificate"
-                  />
+                  <div className="flex items-center gap-1.5">
+                    <ReorderControls
+                      index={idx}
+                      total={certifications.length}
+                      onMove={handleMoveCertification}
+                      label="certificate"
+                    />
 
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteCertification(idx)}
-                    title="Delete certificate"
-                    className="p-1.5 rounded-lg border border-destructive/20 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground transition-colors cursor-pointer shadow-2xs"
-                  >
-                    <Trash2 className="size-3.5" />
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteCertification(idx)}
+                      title="Delete certificate"
+                      aria-label="Delete certificate"
+                      className="inline-flex size-9 sm:size-8 items-center justify-center rounded-lg border border-destructive/20 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground transition-colors cursor-pointer touch-manipulation"
+                    >
+                      <Trash2 className="size-3.5" />
+                    </button>
 
-                  <button
-                    type="button"
-                    onClick={() => setExpandedIndex(isExpanded ? null : idx)}
-                    aria-label={isExpanded ? "Collapse details" : "Expand details"}
-                    className="p-1.5 rounded-lg border border-border bg-card text-muted-foreground hover:text-foreground cursor-pointer"
-                  >
-                    {isExpanded ? (
-                      <ChevronUp className="size-4" />
-                    ) : (
-                      <ChevronDown className="size-4" />
-                    )}
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => setExpandedIndex(isExpanded ? null : idx)}
+                      aria-label={isExpanded ? "Collapse details" : "Expand details"}
+                      className="inline-flex size-9 sm:size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:text-foreground cursor-pointer touch-manipulation"
+                    >
+                      {isExpanded ? (
+                        <ChevronUp className="size-4" />
+                      ) : (
+                        <ChevronDown className="size-4" />
+                      )}
+                    </button>
+                  </div>
                 </div>
               </div>
 
               {/* Expanded Editor Body */}
               {isExpanded ? (
-                <div className="border-t border-border/80 p-5 sm:p-6 grid gap-4 sm:grid-cols-2">
+                <div className="border-t border-border/80 p-4 sm:p-6 grid gap-4 sm:grid-cols-2">
                   <div className="sm:col-span-2">
                     <label
                       htmlFor={`cert-title-${idx}`}
@@ -351,6 +360,15 @@ export function CertificationsTab({ data, updateData }: CertificationsTabProps) 
           );
         })}
       </div>
+
+      <ConfirmDialog
+        open={pendingDeleteIndex !== null}
+        title="Delete certificate?"
+        description={`Remove "${pendingDeleteIndex !== null ? certifications[pendingDeleteIndex]?.title || "item" : "item"}" from your Credentials?`}
+        confirmLabel="Delete"
+        onConfirm={confirmDeleteCertification}
+        onCancel={() => setPendingDeleteIndex(null)}
+      />
     </div>
   );
 }

@@ -1,7 +1,8 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Layers, Plus, Trash2, Star, X, RotateCcw } from "lucide-react";
 import type { PortfolioData } from "@/lib/supabase";
 import type { SkillGroup } from "@/data/profile";
+import { ConfirmDialog } from "@/components/admin/ui/ConfirmDialog";
 import { TagListInput } from "@/components/admin/ui/TagListInput";
 import { ReorderControls } from "@/components/admin/ui/ReorderControls";
 import { SectionHeadingEditor } from "@/components/admin/ui/SectionHeadingEditor";
@@ -13,6 +14,7 @@ interface SkillsTabProps {
 }
 
 export function SkillsTab({ data, updateData }: SkillsTabProps) {
+  const [pendingDeleteIndex, setPendingDeleteIndex] = useState<number | null>(null);
   const skillGroups = useMemo(() => data.skillGroups || [], [data.skillGroups]);
   const featuredSkills = useMemo(() => data.featuredSkills || [], [data.featuredSkills]);
 
@@ -81,13 +83,15 @@ export function SkillsTab({ data, updateData }: SkillsTabProps) {
   };
 
   const handleDeleteSkillGroup = (index: number) => {
-    const item = skillGroups[index];
-    if (confirm(`Are you sure you want to delete category "${item?.title || "skill group"}"?`)) {
-      const nextGroups = skillGroups.filter((_, i) => i !== index);
-      const nextPins = pruneOrphanedPins(nextGroups, featuredSkills);
-      updateData({ skillGroups: nextGroups, featuredSkills: nextPins });
-      toast.info("Category removed.");
-    }
+    setPendingDeleteIndex(index);
+  };
+
+  const confirmDeleteSkillGroup = () => {
+    if (pendingDeleteIndex === null) return;
+    const nextGroups = skillGroups.filter((_, i) => i !== pendingDeleteIndex);
+    const nextPins = pruneOrphanedPins(nextGroups, featuredSkills);
+    updateData({ skillGroups: nextGroups, featuredSkills: nextPins });
+    toast.info("Category removed.");
   };
 
   const handleMoveSkillGroup = (index: number, direction: "up" | "down") => {
@@ -104,7 +108,7 @@ export function SkillsTab({ data, updateData }: SkillsTabProps) {
   };
 
   return (
-    <div className="space-y-6 max-w-4xl animate-in fade-in duration-200">
+    <div className="space-y-6 animate-in fade-in duration-200">
       <SectionHeadingEditor
         sectionKey="skills"
         sectionLabel="Skills & Tech Stack"
@@ -113,12 +117,12 @@ export function SkillsTab({ data, updateData }: SkillsTabProps) {
       />
 
       {/* Core Stack Showcase Picker */}
-      <div className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-soft space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border pb-3">
-          <div>
+      <div className="rounded-2xl border border-border bg-card p-4 sm:p-6 shadow-soft space-y-4">
+        <div className="flex items-start sm:items-center justify-between gap-3 border-b border-border pb-3">
+          <div className="min-w-0">
             <h3 className="font-display font-bold text-base sm:text-lg text-foreground flex items-center gap-2">
-              <Layers className="size-5 text-primary" aria-hidden="true" />
-              <span>Core Stack Animated Cards ({featuredSkills.length}/8)</span>
+              <Layers className="size-5 text-primary shrink-0" aria-hidden="true" />
+              <span>Core Stack ({featuredSkills.length}/8)</span>
             </h3>
             <p className="text-xs text-muted-foreground mt-0.5">
               Choose up to 8 headline technologies displayed in the default Core Stack tab (leave
@@ -129,10 +133,10 @@ export function SkillsTab({ data, updateData }: SkillsTabProps) {
             <button
               type="button"
               onClick={() => updateData({ featuredSkills: [] })}
-              className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface hover:bg-secondary px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer shrink-0"
+              className="min-h-9 inline-flex items-center justify-center gap-1 rounded-lg border border-border bg-surface hover:bg-secondary px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer shrink-0 whitespace-nowrap"
             >
-              <RotateCcw className="size-3" />
-              <span>Use Auto Top 8</span>
+              <RotateCcw className="size-3 shrink-0" />
+              <span>Auto Top 8</span>
             </button>
           )}
         </div>
@@ -168,7 +172,7 @@ export function SkillsTab({ data, updateData }: SkillsTabProps) {
                         </span>
                       ) : null}
                     </div>
-                    <div className="flex items-center gap-1 shrink-0">
+                    <div className="flex items-center gap-1.5 shrink-0">
                       <ReorderControls
                         index={sIdx}
                         total={featuredSkills.length}
@@ -179,7 +183,8 @@ export function SkillsTab({ data, updateData }: SkillsTabProps) {
                         type="button"
                         onClick={() => toggleFeaturedSkill(skill)}
                         title={`Remove ${skill} from Core Stack`}
-                        className="p-1.5 rounded-lg border border-border bg-card text-muted-foreground hover:text-destructive transition-colors cursor-pointer"
+                        aria-label={`Remove ${skill} from Core Stack`}
+                        className="inline-flex size-9 sm:size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:text-destructive transition-colors cursor-pointer touch-manipulation"
                       >
                         <X className="size-3.5" />
                       </button>
@@ -223,11 +228,11 @@ export function SkillsTab({ data, updateData }: SkillsTabProps) {
         </div>
       </div>
 
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="font-display font-bold text-xl text-foreground flex items-center gap-2.5">
-            <Layers className="size-6 text-primary" />
-            <span>Skill Groups &amp; Tech Stack ({skillGroups.length})</span>
+      <div className="flex items-start sm:items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="font-display font-bold text-lg sm:text-xl text-foreground flex items-center gap-2">
+            <Layers className="size-5 sm:size-6 text-primary shrink-0" />
+            <span>Skill Groups ({skillGroups.length})</span>
           </h2>
           <p className="text-xs text-muted-foreground mt-1">
             Manage skill categories, Primary category priority for Auto Core Stack, and individual
@@ -237,10 +242,11 @@ export function SkillsTab({ data, updateData }: SkillsTabProps) {
         <button
           type="button"
           onClick={handleAddSkillGroup}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-primary hover:bg-primary/90 px-4 py-2 text-xs sm:text-sm font-semibold text-primary-foreground shadow-sm transition-all cursor-pointer"
+          className="min-h-9 inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary hover:opacity-90 px-3.5 py-2 text-xs sm:text-sm font-semibold text-primary-foreground transition-opacity cursor-pointer shrink-0 whitespace-nowrap"
         >
-          <Plus className="size-4" />
-          <span>Add Category</span>
+          <Plus className="size-4 shrink-0" />
+          <span>Add</span>
+          <span className="hidden sm:inline">Category</span>
         </button>
       </div>
 
@@ -253,7 +259,7 @@ export function SkillsTab({ data, updateData }: SkillsTabProps) {
         {skillGroups.map((group, idx) => (
           <div
             key={idx}
-            className="rounded-2xl border border-border bg-card p-6 shadow-soft space-y-4"
+            className="rounded-2xl border border-border bg-card p-4 sm:p-6 shadow-soft space-y-4"
           >
             <div className="flex items-center justify-between border-b border-border pb-3">
               <div className="flex items-center gap-2.5">
@@ -279,7 +285,7 @@ export function SkillsTab({ data, updateData }: SkillsTabProps) {
                   type="button"
                   onClick={() => handleDeleteSkillGroup(idx)}
                   title="Delete category"
-                  className="p-1.5 rounded-lg border border-destructive/20 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground transition-colors cursor-pointer shadow-2xs"
+                  className="inline-flex size-9 sm:size-8 items-center justify-center rounded-lg border border-destructive/20 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground transition-colors cursor-pointer touch-manipulation"
                 >
                   <Trash2 className="size-3.5" />
                 </button>
@@ -348,6 +354,15 @@ export function SkillsTab({ data, updateData }: SkillsTabProps) {
           </div>
         ))}
       </div>
+
+      <ConfirmDialog
+        open={pendingDeleteIndex !== null}
+        title="Delete skill category?"
+        description={`Remove "${pendingDeleteIndex !== null ? skillGroups[pendingDeleteIndex]?.title || "skill group" : "skill group"}" and any orphaned Core Stack pins?`}
+        confirmLabel="Delete"
+        onConfirm={confirmDeleteSkillGroup}
+        onCancel={() => setPendingDeleteIndex(null)}
+      />
     </div>
   );
 }

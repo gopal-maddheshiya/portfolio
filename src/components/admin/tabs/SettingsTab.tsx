@@ -1,5 +1,6 @@
-import { useRef, type ChangeEvent } from "react";
+import { useRef, useState, type ChangeEvent } from "react";
 import {
+  AlertTriangle,
   Download,
   ExternalLink,
   Globe,
@@ -8,7 +9,9 @@ import {
   RotateCcw,
   ShieldCheck,
   Share2,
+  X,
 } from "lucide-react";
+import { ModalDialog } from "@/components/common/ModalDialog";
 import {
   resolveGalleryCrawlableEntries,
   resolveProfileCrawlableImages,
@@ -33,6 +36,8 @@ interface SettingsTabProps {
 export function SettingsTab({ data, updateData, resetToDefaults }: SettingsTabProps) {
   const info = data.personalInfo;
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isResetModalOpen, setIsResetModalOpen] = useState(false);
+  const [resetConfirmText, setResetConfirmText] = useState("");
   const baseUrl = (info.siteUrl || "https://gopal-maddheshiya.vercel.app")
     .trim()
     .replace(/\/$/, "");
@@ -100,10 +105,21 @@ export function SettingsTab({ data, updateData, resetToDefaults }: SettingsTabPr
     reader.readAsText(file);
   };
 
+  const closeResetModal = () => {
+    setIsResetModalOpen(false);
+    setResetConfirmText("");
+  };
+
+  const handleConfirmReset = () => {
+    if (resetConfirmText.trim().toUpperCase() !== "RESET") return;
+    resetToDefaults();
+    closeResetModal();
+  };
+
   return (
-    <div className="space-y-6 max-w-4xl animate-in fade-in duration-200">
+    <div className="space-y-5 sm:space-y-6 animate-in fade-in duration-200">
       {/* 1. SEO & Social Meta */}
-      <div className="rounded-2xl border border-border bg-card p-6 sm:p-7 shadow-soft space-y-5">
+      <div className="rounded-2xl border border-border bg-card p-4 sm:p-6 shadow-soft space-y-5">
         <div className="border-b border-border pb-3">
           <h2 className="font-display font-bold text-lg text-foreground flex items-center gap-2">
             <Share2 className="size-5 text-primary" />
@@ -248,7 +264,7 @@ export function SettingsTab({ data, updateData, resetToDefaults }: SettingsTabPr
       </div>
 
       {/* 2. Backup, Restore & Reset Operations */}
-      <div className="rounded-2xl border border-border bg-card p-6 sm:p-7 shadow-soft space-y-5">
+      <div className="rounded-2xl border border-border bg-card p-4 sm:p-6 shadow-soft space-y-5">
         <div className="border-b border-border pb-3">
           <h2 className="font-display font-bold text-lg text-foreground flex items-center gap-2">
             <ShieldCheck className="size-5 text-primary" />
@@ -310,10 +326,10 @@ export function SettingsTab({ data, updateData, resetToDefaults }: SettingsTabPr
 
           {/* Reset to Factory Defaults Card */}
           <div className="sm:col-span-2 rounded-xl border border-primary/25 bg-primary/5 p-5 space-y-3">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-primary font-semibold text-sm">
-                <RefreshCw className="size-4" aria-hidden="true" />
-                <span>Sync Latest Layout Defaults (Keep My Uploads &amp; Content)</span>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-primary font-semibold text-sm min-w-0">
+                <RefreshCw className="size-4 shrink-0" aria-hidden="true" />
+                <span>Sync Latest Layout Defaults</span>
               </div>
               <button
                 type="button"
@@ -323,9 +339,9 @@ export function SettingsTab({ data, updateData, resetToDefaults }: SettingsTabPr
                     "Synced studio cutout portrait, 8-card Core Stack, SIH spotlight, and Open to Work status! Click 'Save Live' to publish.",
                   );
                 }}
-                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-primary/35 bg-primary/15 text-primary hover:bg-primary hover:text-primary-foreground px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer shrink-0"
+                className="min-h-9 inline-flex items-center justify-center gap-1.5 rounded-lg border border-primary/35 bg-primary/15 text-primary hover:bg-primary hover:text-primary-foreground px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer shrink-0 whitespace-nowrap"
               >
-                <span>Sync Layout Defaults</span>
+                <span>Sync Defaults</span>
               </button>
             </div>
             <p className="text-xs text-muted-foreground">
@@ -335,36 +351,119 @@ export function SettingsTab({ data, updateData, resetToDefaults }: SettingsTabPr
             </p>
           </div>
 
-          <div className="sm:col-span-2 rounded-xl border border-destructive/20 bg-destructive/5 p-5 space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-destructive font-semibold text-sm">
-                <RotateCcw className="size-4" />
-                <span>Reset to Factory Code Defaults</span>
+          <div className="sm:col-span-2 rounded-xl border border-destructive/25 bg-destructive/5 p-4 sm:p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-destructive font-semibold text-sm min-w-0">
+                <RotateCcw className="size-4 shrink-0" />
+                <span>Danger Zone: Factory Reset</span>
               </div>
               <button
                 type="button"
                 onClick={() => {
-                  if (
-                    confirm(
-                      "Are you sure you want to reset all data back to the default profile.ts constants? This cannot be undone.",
-                    )
-                  ) {
-                    resetToDefaults();
-                  }
+                  setResetConfirmText("");
+                  setIsResetModalOpen(true);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-destructive/30 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer"
+                className="min-h-9 inline-flex items-center justify-center gap-1.5 rounded-lg border border-destructive/35 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer shrink-0 whitespace-nowrap"
               >
-                <span>Reset All Fields</span>
+                <RotateCcw className="size-3.5 shrink-0" />
+                <span>Reset All Fields...</span>
               </button>
             </div>
-            <p className="text-xs text-muted-foreground">
-              Reverts all sections (hero, about, projects, skills, DSA, gallery, contact) to the
-              default code constants. Remember to click "Save Live" if you want to publish the reset
-              state.
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              Reverts draft fields in all sections back to hardcoded{" "}
+              <code className="font-mono">profile.ts</code> defaults. Your live site is never
+              overwritten automatically — you can preview or cancel reset before publishing.
             </p>
           </div>
         </div>
       </div>
+
+      {/* Safe Typed RESET Confirmation Dialog */}
+      <ModalDialog
+        open={isResetModalOpen}
+        onClose={closeResetModal}
+        labelledBy="reset-confirm-dialog-title"
+        className="max-w-md"
+      >
+        <div className="p-5 sm:p-6 space-y-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-2.5 text-destructive">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-destructive/10 border border-destructive/20">
+                <AlertTriangle className="size-4.5" aria-hidden="true" />
+              </span>
+              <h3
+                id="reset-confirm-dialog-title"
+                className="font-display font-bold text-base text-foreground"
+              >
+                Reset all studio fields?
+              </h3>
+            </div>
+            <button
+              type="button"
+              onClick={closeResetModal}
+              aria-label="Close reset dialog"
+              className="inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground cursor-pointer"
+            >
+              <X className="size-4" />
+            </button>
+          </div>
+
+          <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+            This loads the hardcoded <code className="font-mono">profile.ts</code> constants into
+            your editor preview. Auto-save pauses immediately so your{" "}
+            <strong className="text-foreground">live site stays safe</strong> until you explicitly
+            publish.
+          </p>
+
+          <button
+            type="button"
+            onClick={handleExportJson}
+            className="w-full min-h-9 inline-flex items-center justify-center gap-2 rounded-lg border border-border-strong bg-surface hover:bg-secondary px-3.5 py-2 text-xs font-semibold text-foreground transition-colors cursor-pointer"
+          >
+            <Download className="size-3.5 text-primary" />
+            <span>Download JSON Backup First</span>
+          </button>
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor="reset-confirm-input"
+              className="block text-xs font-medium text-foreground"
+            >
+              Type <span className="font-mono font-bold text-destructive">RESET</span> to confirm
+            </label>
+            <input
+              id="reset-confirm-input"
+              type="text"
+              autoComplete="off"
+              placeholder="RESET"
+              value={resetConfirmText}
+              onChange={(e) => setResetConfirmText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") handleConfirmReset();
+              }}
+              className="w-full min-h-10 rounded-lg border border-border-strong bg-card px-3.5 py-2 text-sm font-mono text-foreground focus:border-destructive focus:outline-none"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5 sm:flex sm:items-center sm:justify-end pt-1">
+            <button
+              type="button"
+              onClick={closeResetModal}
+              className="min-h-10 sm:min-h-9 inline-flex items-center justify-center rounded-lg border border-border-strong bg-card hover:bg-secondary px-4 py-2 text-xs font-semibold text-foreground transition-colors cursor-pointer whitespace-nowrap"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleConfirmReset}
+              disabled={resetConfirmText.trim().toUpperCase() !== "RESET"}
+              className="min-h-10 sm:min-h-9 inline-flex items-center justify-center rounded-lg bg-destructive hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed px-4 py-2 text-xs font-semibold text-destructive-foreground transition-opacity cursor-pointer whitespace-nowrap"
+            >
+              Load Reset Preview
+            </button>
+          </div>
+        </div>
+      </ModalDialog>
     </div>
   );
 }

@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { ConfirmDialog } from "@/components/admin/ui/ConfirmDialog";
 import { FileUploader } from "@/components/admin/ui/FileUploader";
 import { ImageUploader } from "@/components/admin/ui/ImageUploader";
 import { ReorderControls } from "@/components/admin/ui/ReorderControls";
@@ -57,6 +58,7 @@ function formatFileTitle(filename: string): string {
 
 export function GalleryTab({ data, updateData }: GalleryTabProps) {
   const [searchQuery, setSearchQuery] = useState("");
+  const [pendingDeleteIndex, setPendingDeleteIndex] = useState<number | null>(null);
   const [typeFilter, setTypeFilter] = useState<"all" | "image" | "video">("all");
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [isBatchUploading, setIsBatchUploading] = useState(false);
@@ -146,12 +148,15 @@ export function GalleryTab({ data, updateData }: GalleryTabProps) {
   };
 
   const handleDeleteGalleryItem = (originalIndex: number) => {
-    const item = gallery[originalIndex];
-    if (confirm(`Delete media "${item?.title || "item"}"?`)) {
-      updateData({ academicGallery: gallery.filter((_, i) => i !== originalIndex) });
-      if (item && expandedId === item.id) setExpandedId(null);
-      toast.info("Media item removed.");
-    }
+    setPendingDeleteIndex(originalIndex);
+  };
+
+  const confirmDeleteGalleryItem = () => {
+    if (pendingDeleteIndex === null) return;
+    const item = gallery[pendingDeleteIndex];
+    updateData({ academicGallery: gallery.filter((_, i) => i !== pendingDeleteIndex) });
+    if (item && expandedId === item.id) setExpandedId(null);
+    toast.info("Media item removed.");
   };
 
   const handleMoveGalleryItem = (originalIndex: number, direction: "up" | "down") => {
@@ -210,7 +215,7 @@ export function GalleryTab({ data, updateData }: GalleryTabProps) {
       />
 
       {/* Header + Multi-Upload / Quick Add Bar */}
-      <div className="rounded-2xl border border-border bg-card p-5 sm:p-6 shadow-soft space-y-4">
+      <div className="rounded-2xl border border-border bg-card p-4 sm:p-6 shadow-soft space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             <h2 className="font-display font-bold text-xl text-foreground flex items-center gap-2.5">
@@ -223,12 +228,12 @@ export function GalleryTab({ data, updateData }: GalleryTabProps) {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
             <label
               htmlFor="gallery-batch-upload"
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-primary/30 bg-primary/10 hover:bg-primary/20 px-3.5 py-2 text-xs font-semibold text-primary transition-colors cursor-pointer"
+              className="col-span-2 sm:col-span-1 min-h-10 sm:min-h-9 inline-flex items-center justify-center gap-1.5 rounded-lg border border-primary/30 bg-primary/10 hover:bg-primary/18 px-3.5 py-2 text-xs font-semibold text-primary transition-colors cursor-pointer whitespace-nowrap"
             >
-              <Upload className="size-3.5" />
+              <Upload className="size-3.5 shrink-0" />
               <span>{isBatchUploading ? "Uploading Photos..." : "Upload Multiple Photos"}</span>
               <input
                 id="gallery-batch-upload"
@@ -245,18 +250,18 @@ export function GalleryTab({ data, updateData }: GalleryTabProps) {
             <button
               type="button"
               onClick={() => handleAddGalleryItem("image")}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-primary hover:bg-primary/90 px-3.5 py-2 text-xs font-semibold text-primary-foreground shadow-sm transition-all cursor-pointer"
+              className="min-h-10 sm:min-h-9 inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary hover:opacity-90 px-3.5 py-2 text-xs font-semibold text-primary-foreground transition-opacity cursor-pointer whitespace-nowrap"
             >
-              <Plus className="size-4" />
+              <Plus className="size-4 shrink-0" />
               <span>Add Photo</span>
             </button>
 
             <button
               type="button"
               onClick={() => handleAddGalleryItem("video")}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-border-strong bg-surface hover:bg-secondary px-3.5 py-2 text-xs font-semibold text-foreground transition-colors cursor-pointer"
+              className="min-h-10 sm:min-h-9 inline-flex items-center justify-center gap-1.5 rounded-lg border border-border-strong bg-surface hover:bg-secondary px-3.5 py-2 text-xs font-semibold text-foreground transition-colors cursor-pointer whitespace-nowrap"
             >
-              <Video className="size-3.5 text-primary" />
+              <Video className="size-3.5 text-primary shrink-0" />
               <span>Add Video</span>
             </button>
           </div>
@@ -264,7 +269,7 @@ export function GalleryTab({ data, updateData }: GalleryTabProps) {
 
         {/* Filter Pills + Search */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-border/70">
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {[
               { id: "all" as const, label: `All (${gallery.length})`, icon: Layers },
               { id: "image" as const, label: `Photos (${photoCount})`, icon: Camera },
@@ -326,7 +331,7 @@ export function GalleryTab({ data, updateData }: GalleryTabProps) {
 
       {/* Media Accordion List */}
       {filteredItems.length === 0 ? (
-        <div className="rounded-2xl border-2 border-dashed border-border bg-card/60 p-10 text-center flex flex-col items-center justify-center space-y-3">
+        <div className="rounded-2xl border border-dashed border-border bg-card/60 p-8 sm:p-10 text-center flex flex-col items-center justify-center space-y-3">
           <div className="size-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
             <Camera className="size-6" />
           </div>
@@ -354,7 +359,7 @@ export function GalleryTab({ data, updateData }: GalleryTabProps) {
                 className="rounded-2xl border border-border bg-card shadow-soft overflow-hidden"
               >
                 {/* Summary Header Row */}
-                <div className="flex flex-wrap items-center justify-between gap-3 p-4 sm:px-6 bg-surface/35">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:px-5 sm:py-3.5 bg-surface/35">
                   <button
                     type="button"
                     onClick={() => setExpandedId(isExpanded ? null : itemKey)}
@@ -404,7 +409,7 @@ export function GalleryTab({ data, updateData }: GalleryTabProps) {
                     </div>
                   </button>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center justify-between sm:justify-end gap-2 pt-2.5 border-t border-border/50 sm:border-none sm:pt-0 shrink-0">
                     <button
                       type="button"
                       onClick={() => handleSetSpotlight(originalIndex)}
@@ -413,55 +418,58 @@ export function GalleryTab({ data, updateData }: GalleryTabProps) {
                           ? "Spotlight Hero Card (pinned)"
                           : "Set as Gallery Spotlight Hero"
                       }
-                      className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-colors cursor-pointer ${
+                      className={`h-9 sm:h-8 inline-flex items-center gap-1 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap touch-manipulation ${
                         item.featured
                           ? "border-primary/35 bg-primary/15 text-primary"
                           : "border-border bg-card text-muted-foreground hover:text-foreground"
                       }`}
                     >
                       <Star
-                        className={item.featured ? "size-3 fill-current" : "size-3"}
+                        className={
+                          item.featured ? "size-3.5 fill-current shrink-0" : "size-3.5 shrink-0"
+                        }
                         aria-hidden="true"
                       />
-                      <span className="hidden sm:inline">
-                        {item.featured ? "Spotlight" : "Set Spotlight"}
-                      </span>
+                      <span>{item.featured ? "Spotlight" : "Pin"}</span>
                     </button>
 
-                    <ReorderControls
-                      index={originalIndex}
-                      total={gallery.length}
-                      onMove={handleMoveGalleryItem}
-                      label="media item"
-                    />
+                    <div className="flex items-center gap-1.5">
+                      <ReorderControls
+                        index={originalIndex}
+                        total={gallery.length}
+                        onMove={handleMoveGalleryItem}
+                        label="media item"
+                      />
 
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteGalleryItem(originalIndex)}
-                      title="Delete media"
-                      className="p-1.5 rounded-lg border border-destructive/20 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground transition-colors cursor-pointer shadow-2xs"
-                    >
-                      <Trash2 className="size-3.5" />
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteGalleryItem(originalIndex)}
+                        title="Delete media"
+                        aria-label="Delete media"
+                        className="inline-flex size-9 sm:size-8 items-center justify-center rounded-lg border border-destructive/20 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground transition-colors cursor-pointer touch-manipulation"
+                      >
+                        <Trash2 className="size-3.5" />
+                      </button>
 
-                    <button
-                      type="button"
-                      onClick={() => setExpandedId(isExpanded ? null : itemKey)}
-                      aria-label={isExpanded ? "Collapse media form" : "Expand media form"}
-                      className="p-1.5 rounded-lg border border-border bg-card text-muted-foreground hover:text-foreground cursor-pointer"
-                    >
-                      {isExpanded ? (
-                        <ChevronUp className="size-4" />
-                      ) : (
-                        <ChevronDown className="size-4" />
-                      )}
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => setExpandedId(isExpanded ? null : itemKey)}
+                        aria-label={isExpanded ? "Collapse media form" : "Expand media form"}
+                        className="inline-flex size-9 sm:size-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:text-foreground cursor-pointer touch-manipulation"
+                      >
+                        {isExpanded ? (
+                          <ChevronUp className="size-4" />
+                        ) : (
+                          <ChevronDown className="size-4" />
+                        )}
+                      </button>
+                    </div>
                   </div>
                 </div>
 
                 {/* Expanded Edit Body */}
                 {isExpanded ? (
-                  <div className="border-t border-border/80 p-5 sm:p-6 grid gap-4 sm:grid-cols-2">
+                  <div className="border-t border-border/80 p-4 sm:p-6 grid gap-4 sm:grid-cols-2">
                     <div>
                       <label className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
                         Media Type
@@ -585,7 +593,7 @@ export function GalleryTab({ data, updateData }: GalleryTabProps) {
                       />
                     </div>
 
-                    <div className="sm:col-span-2 rounded-xl border-2 border-primary/20 bg-primary/5 p-4 space-y-2">
+                    <div className="sm:col-span-2 rounded-xl border border-primary/25 bg-primary/5 p-3.5 sm:p-4 space-y-2">
                       <div className="flex items-center justify-between">
                         <label
                           htmlFor={`gallery-caption-${originalIndex}`}
@@ -723,6 +731,15 @@ export function GalleryTab({ data, updateData }: GalleryTabProps) {
           })}
         </div>
       )}
+
+      <ConfirmDialog
+        open={pendingDeleteIndex !== null}
+        title="Delete gallery item?"
+        description={`Remove "${pendingDeleteIndex !== null ? gallery[pendingDeleteIndex]?.title || "item" : "item"}" from your Academic Gallery?`}
+        confirmLabel="Delete"
+        onConfirm={confirmDeleteGalleryItem}
+        onCancel={() => setPendingDeleteIndex(null)}
+      />
     </div>
   );
 }

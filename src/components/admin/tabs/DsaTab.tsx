@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   Code2,
   ExternalLink,
@@ -13,6 +14,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { ConfirmDialog } from "@/components/admin/ui/ConfirmDialog";
 import { IconPicker } from "@/components/admin/ui/IconPicker";
 import { ReorderControls } from "@/components/admin/ui/ReorderControls";
 import { SectionHeadingEditor } from "@/components/admin/ui/SectionHeadingEditor";
@@ -27,6 +29,7 @@ interface DsaTabProps {
 }
 
 export function DsaTab({ data, updateData }: DsaTabProps) {
+  const [pendingDeleteIndex, setPendingDeleteIndex] = useState<number | null>(null);
   const info = data.personalInfo;
   const dsa = data.dsaInfo;
   const codingProfiles = data.codingProfiles || [];
@@ -61,11 +64,13 @@ export function DsaTab({ data, updateData }: DsaTabProps) {
   };
 
   const handleDeleteProfile = (index: number) => {
-    const target = codingProfiles[index];
-    if (confirm(`Delete coding profile for "${target?.name || "platform"}"?`)) {
-      updateData({ codingProfiles: codingProfiles.filter((_, i) => i !== index) });
-      toast.info("Profile removed.");
-    }
+    setPendingDeleteIndex(index);
+  };
+
+  const confirmDeleteProfile = () => {
+    if (pendingDeleteIndex === null) return;
+    updateData({ codingProfiles: codingProfiles.filter((_, i) => i !== pendingDeleteIndex) });
+    toast.info("Profile removed.");
   };
 
   const handleMoveProfile = (index: number, direction: "up" | "down") => {
@@ -82,7 +87,7 @@ export function DsaTab({ data, updateData }: DsaTabProps) {
   };
 
   return (
-    <div className="space-y-6 max-w-4xl animate-in fade-in duration-200">
+    <div className="space-y-6 animate-in fade-in duration-200">
       <SectionHeadingEditor
         sectionKey="dsa"
         sectionLabel="DSA & Problem Solving"
@@ -91,15 +96,15 @@ export function DsaTab({ data, updateData }: DsaTabProps) {
       />
 
       {/* 1. Read-Only Live LeetCode Sync Monitor + Handle Settings */}
-      <div className="rounded-2xl border border-border bg-card p-6 sm:p-7 shadow-soft space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border pb-3">
-          <div>
-            <h2 className="font-display font-bold text-lg text-foreground flex items-center gap-2">
-              <Code2 className="size-5 text-primary" />
-              <span>LeetCode Live Sync Monitor</span>
+      <div className="rounded-2xl border border-border bg-card p-4 sm:p-6 shadow-soft space-y-5">
+        <div className="flex items-start sm:items-center justify-between gap-3 border-b border-border pb-3">
+          <div className="min-w-0">
+            <h2 className="font-display font-bold text-base sm:text-lg text-foreground flex flex-wrap items-center gap-2">
+              <Code2 className="size-5 text-primary shrink-0" />
+              <span>LeetCode Live Sync</span>
               <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-mono text-emerald-600 dark:text-emerald-400">
                 <Lock className="size-2.5" aria-hidden="true" />
-                <span>{isLive ? "Live API Synced" : "Auto Synced"}</span>
+                <span>{isLive ? "Live Synced" : "Auto Synced"}</span>
               </span>
             </h2>
             <p className="text-xs text-muted-foreground mt-0.5">
@@ -112,10 +117,12 @@ export function DsaTab({ data, updateData }: DsaTabProps) {
             type="button"
             onClick={() => refetch()}
             disabled={isFetching}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-border-strong bg-surface hover:bg-secondary px-3.5 py-2 text-xs font-semibold text-foreground transition-colors disabled:opacity-50 cursor-pointer shrink-0"
+            className="min-h-9 inline-flex items-center justify-center gap-1.5 rounded-lg border border-border-strong bg-surface hover:bg-secondary px-3 py-1.5 text-xs font-semibold text-foreground transition-colors disabled:opacity-50 cursor-pointer shrink-0 whitespace-nowrap"
           >
-            <RefreshCw className={`size-3.5 ${isFetching ? "animate-spin text-primary" : ""}`} />
-            <span>{isFetching ? "Syncing..." : "Refresh Live Sync"}</span>
+            <RefreshCw
+              className={`size-3.5 shrink-0 ${isFetching ? "animate-spin text-primary" : ""}`}
+            />
+            <span>{isFetching ? "Syncing..." : "Refresh"}</span>
           </button>
         </div>
 
@@ -198,15 +205,15 @@ export function DsaTab({ data, updateData }: DsaTabProps) {
       </div>
 
       {/* 1B. Read-Only Live GitHub Sync Monitor + Handle Settings */}
-      <div className="rounded-2xl border border-border bg-card p-6 sm:p-7 shadow-soft space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border pb-3">
-          <div>
-            <h2 className="font-display font-bold text-lg text-foreground flex items-center gap-2">
-              <Github className="size-5 text-emerald-500" />
-              <span>GitHub Live Sync Monitor</span>
+      <div className="rounded-2xl border border-border bg-card p-4 sm:p-6 shadow-soft space-y-5">
+        <div className="flex items-start sm:items-center justify-between gap-3 border-b border-border pb-3">
+          <div className="min-w-0">
+            <h2 className="font-display font-bold text-base sm:text-lg text-foreground flex flex-wrap items-center gap-2">
+              <Github className="size-5 text-emerald-500 shrink-0" />
+              <span>GitHub Live Sync</span>
               <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-mono text-emerald-600 dark:text-emerald-400">
                 <Lock className="size-2.5" aria-hidden="true" />
-                <span>{isGhLive ? "Live API Synced" : "Auto Synced"}</span>
+                <span>{isGhLive ? "Live Synced" : "Auto Synced"}</span>
               </span>
             </h2>
             <p className="text-xs text-muted-foreground mt-0.5">
@@ -219,12 +226,12 @@ export function DsaTab({ data, updateData }: DsaTabProps) {
             type="button"
             onClick={() => refetchGh()}
             disabled={isGhFetching}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-border-strong bg-surface hover:bg-secondary px-3.5 py-2 text-xs font-semibold text-foreground transition-colors disabled:opacity-50 cursor-pointer shrink-0"
+            className="min-h-9 inline-flex items-center justify-center gap-1.5 rounded-lg border border-border-strong bg-surface hover:bg-secondary px-3 py-1.5 text-xs font-semibold text-foreground transition-colors disabled:opacity-50 cursor-pointer shrink-0 whitespace-nowrap"
           >
             <RefreshCw
-              className={`size-3.5 ${isGhFetching ? "animate-spin text-emerald-500" : ""}`}
+              className={`size-3.5 shrink-0 ${isGhFetching ? "animate-spin text-emerald-500" : ""}`}
             />
-            <span>{isGhFetching ? "Syncing..." : "Refresh GitHub"}</span>
+            <span>{isGhFetching ? "Syncing..." : "Refresh"}</span>
           </button>
         </div>
 
@@ -302,7 +309,7 @@ export function DsaTab({ data, updateData }: DsaTabProps) {
       </div>
 
       {/* 2. GitHub DSA Repository Settings */}
-      <div className="rounded-2xl border border-border bg-card p-6 sm:p-7 shadow-soft space-y-5">
+      <div className="rounded-2xl border border-border bg-card p-4 sm:p-6 shadow-soft space-y-5">
         <div className="border-b border-border pb-3">
           <h2 className="font-display font-bold text-lg text-foreground flex items-center gap-2">
             <FolderGit2 className="size-5 text-primary" />
@@ -387,12 +394,12 @@ export function DsaTab({ data, updateData }: DsaTabProps) {
         updateData={updateData}
       />
 
-      <div className="rounded-2xl border border-border bg-card p-6 sm:p-7 shadow-soft space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border pb-3">
-          <div>
-            <h2 className="font-display font-bold text-lg text-foreground flex items-center gap-2">
-              <Globe className="size-5 text-primary" />
-              <span>Competitive Coding Platform Profiles ({codingProfiles.length})</span>
+      <div className="rounded-2xl border border-border bg-card p-4 sm:p-6 shadow-soft space-y-4">
+        <div className="flex items-start sm:items-center justify-between gap-3 border-b border-border pb-3">
+          <div className="min-w-0">
+            <h2 className="font-display font-bold text-base sm:text-lg text-foreground flex items-center gap-2">
+              <Globe className="size-5 text-primary shrink-0" />
+              <span>Coding Profiles ({codingProfiles.length})</span>
             </h2>
             <p className="text-xs text-muted-foreground mt-0.5">
               Manage platform handles (LeetCode, GFG, CodeChef, HackerRank, etc.) with icons, links,
@@ -402,10 +409,11 @@ export function DsaTab({ data, updateData }: DsaTabProps) {
           <button
             type="button"
             onClick={handleAddProfile}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary hover:bg-primary/90 px-3.5 py-2 text-xs font-semibold text-primary-foreground shadow-sm transition-all cursor-pointer shrink-0"
+            className="min-h-9 inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary hover:opacity-90 px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-opacity cursor-pointer shrink-0 whitespace-nowrap"
           >
-            <Plus className="size-4" />
-            <span>Add Platform</span>
+            <Plus className="size-3.5 shrink-0" />
+            <span>Add</span>
+            <span className="hidden sm:inline">Platform</span>
           </button>
         </div>
 
@@ -464,7 +472,7 @@ export function DsaTab({ data, updateData }: DsaTabProps) {
                       type="button"
                       onClick={() => handleDeleteProfile(idx)}
                       title="Delete profile"
-                      className="p-1.5 rounded-lg border border-destructive/20 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground transition-colors cursor-pointer"
+                      className="inline-flex size-9 sm:size-8 items-center justify-center rounded-lg border border-destructive/20 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground transition-colors cursor-pointer touch-manipulation"
                     >
                       <Trash2 className="size-3.5" />
                     </button>
@@ -612,6 +620,15 @@ export function DsaTab({ data, updateData }: DsaTabProps) {
           })}
         </div>
       </div>
+
+      <ConfirmDialog
+        open={pendingDeleteIndex !== null}
+        title="Delete coding profile?"
+        description={`Remove "${pendingDeleteIndex !== null ? codingProfiles[pendingDeleteIndex]?.name || "platform" : "platform"}" from your Coding Profiles?`}
+        confirmLabel="Delete"
+        onConfirm={confirmDeleteProfile}
+        onCancel={() => setPendingDeleteIndex(null)}
+      />
     </div>
   );
 }

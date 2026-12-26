@@ -56,7 +56,7 @@ export function SectionHeadingEditor({
         type="button"
         onClick={() => setExpanded((v) => !v)}
         aria-expanded={expanded}
-        className="w-full flex items-center justify-between gap-3 px-5 py-3.5 text-left hover:bg-surface/60 transition-colors cursor-pointer"
+        className="w-full flex items-center justify-between gap-3 px-4 py-3 sm:px-5 sm:py-3.5 text-left hover:bg-surface/60 transition-colors cursor-pointer"
       >
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary border border-primary/20">
@@ -78,7 +78,7 @@ export function SectionHeadingEditor({
       </button>
 
       {expanded && (
-        <div className="border-t border-border/80 bg-surface/35 p-5 space-y-4">
+        <div className="border-t border-border/80 bg-surface/35 p-4 sm:p-5 space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label
@@ -115,7 +115,7 @@ export function SectionHeadingEditor({
             </div>
 
             <div className="sm:col-span-2">
-              <div className="flex items-center justify-between mb-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                 <label
                   htmlFor={`${baseId}-description`}
                   className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground"
