@@ -108,7 +108,7 @@ function HighlightCard({
       style={{
         backgroundImage: isOpportunity
           ? "radial-gradient(180px circle at var(--spot-x, -300px) var(--spot-y, -300px), oklch(0.68 0.17 155 / 0.10), transparent 72%)"
-          : "radial-gradient(180px circle at var(--spot-x, -300px) var(--spot-y, -300px), oklch(0.72 0.15 52 / 0.09), transparent 72%)",
+          : "radial-gradient(180px circle at var(--spot-x, -300px) var(--spot-y, -300px), color-mix(in oklch, var(--color-primary) 9%, transparent), transparent 72%)",
       }}
       className={cn(
         "group relative inline-flex items-center gap-2.5 sm:gap-3 rounded-lg px-2.5 py-2 sm:px-3.5 sm:py-2 transition-[transform,background-color] duration-200 hover:bg-surface/65 dark:hover:bg-surface/40 active:scale-[0.98]",
@@ -139,12 +139,6 @@ function HighlightCard({
           >
             {item.label}
           </span>
-          {isOpportunity ? (
-            <span className="relative flex size-2 shrink-0" aria-hidden="true">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75" />
-              <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
-            </span>
-          ) : null}
         </div>
         <p className="mt-0.5 text-[11px] font-mono text-muted-foreground leading-tight">
           {resolvedDetail}

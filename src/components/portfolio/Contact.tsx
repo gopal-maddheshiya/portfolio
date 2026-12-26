@@ -314,7 +314,7 @@ export function Contact() {
               <button
                 type="submit"
                 disabled={sending || cooldown > 0}
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded-md bg-primary px-5 py-3 text-xs sm:text-sm font-medium text-primary-foreground transition-[opacity,transform] hover:opacity-90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 shadow-soft cursor-pointer"
+                className="btn-primary-premium inline-flex flex-1 items-center justify-center gap-2 rounded-full px-6 py-3 text-xs sm:text-sm font-semibold cursor-pointer"
               >
                 {sending ? (
                   <>
@@ -339,7 +339,7 @@ export function Contact() {
                 type="button"
                 onClick={() => handleWhatsApp()}
                 disabled={sending}
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded-md border border-border-strong bg-secondary/60 px-5 py-3 text-xs sm:text-sm font-medium transition-[background-color,transform] hover:bg-secondary active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+                className="btn-secondary-premium group inline-flex flex-1 items-center justify-center gap-2 rounded-full px-6 py-3 text-xs sm:text-sm font-medium cursor-pointer"
               >
                 <MessageCircle className="size-4 shrink-0 text-primary" aria-hidden="true" />
                 <span>Send via WhatsApp</span>

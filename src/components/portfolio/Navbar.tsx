@@ -305,7 +305,7 @@ export function Navbar() {
                 href={info.resume}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-full bg-primary px-3.5 text-sm font-semibold text-primary-foreground shadow-soft transition-[opacity,transform] duration-150 hover:opacity-90 active:scale-[0.97]"
+                className="btn-primary-premium hidden sm:inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-sm font-semibold cursor-pointer"
               >
                 <Download className="size-3.5 shrink-0" aria-hidden="true" />
                 <span>Resume</span>
@@ -474,7 +474,7 @@ export function Navbar() {
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => setOpen(false)}
-                className="flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-soft hover:opacity-95 active:scale-[0.98] transition-[opacity,transform] cursor-pointer"
+                className="btn-primary-premium flex min-h-10 w-full items-center justify-center gap-2 rounded-full px-5 py-2 text-sm font-semibold cursor-pointer"
               >
                 <Download className="size-4 shrink-0" aria-hidden="true" />
                 <span>Download Resume (PDF)</span>

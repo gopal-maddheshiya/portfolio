@@ -80,7 +80,7 @@ function ResumePreviewDialog({
                 href={resumeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex-1 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border-strong bg-card px-4 py-2.5 text-xs sm:text-sm font-medium text-foreground hover:bg-secondary transition-colors cursor-pointer"
+                className="btn-secondary-premium flex-1 inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-xs sm:text-sm font-medium cursor-pointer"
               >
                 <ExternalLink className="size-4 text-primary shrink-0" aria-hidden="true" />
                 <span>Open PDF Tab</span>
@@ -88,7 +88,7 @@ function ResumePreviewDialog({
               <a
                 href={resumeUrl}
                 download={downloadName}
-                className="flex-1 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs sm:text-sm font-medium text-primary-foreground shadow-soft hover:opacity-90 transition-opacity cursor-pointer"
+                className="btn-primary-premium flex-1 inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-xs sm:text-sm font-semibold cursor-pointer"
               >
                 <Download className="size-4 shrink-0" aria-hidden="true" />
                 <span>Download Resume</span>
@@ -183,7 +183,7 @@ export function ResumeCTA() {
                 <a
                   href={info.resume}
                   download={downloadFilename}
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-xs sm:text-sm font-medium text-primary-foreground whitespace-nowrap shadow-soft transition-opacity hover:opacity-90 active:scale-[0.98] cursor-pointer"
+                  className="btn-primary-premium inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-6 py-2.5 text-xs sm:text-sm font-semibold whitespace-nowrap cursor-pointer"
                 >
                   <Download className="size-4 shrink-0" aria-hidden="true" />
                   <span>{cta.buttonText || RESUME_CTA_DATA.buttonText}</span>

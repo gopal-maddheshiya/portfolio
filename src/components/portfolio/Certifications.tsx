@@ -13,6 +13,7 @@ import {
 
 import { ModalDialog } from "@/components/common/ModalDialog";
 import { usePortfolio } from "@/context/PortfolioContext";
+import { useScrollEdgeFade } from "@/hooks/useScrollEdgeFade";
 import { DEFAULT_SECTION_HEADERS, type Certification } from "@/data/profile";
 import { scrollToId } from "@/lib/scroll";
 import { cn } from "@/lib/utils";
@@ -136,7 +137,7 @@ function CertificationPreviewDialog({
                 href={url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex-1 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border-strong bg-card px-4 py-2.5 text-xs sm:text-sm font-medium text-foreground hover:bg-secondary transition-colors cursor-pointer"
+                className="btn-secondary-premium flex-1 inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-xs sm:text-sm font-medium cursor-pointer"
               >
                 <ExternalLink className="size-4 text-primary shrink-0" aria-hidden="true" />
                 <span>Open Full File</span>
@@ -144,7 +145,7 @@ function CertificationPreviewDialog({
               <a
                 href={url}
                 download
-                className="flex-1 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs sm:text-sm font-medium text-primary-foreground shadow-soft hover:opacity-90 transition-opacity cursor-pointer"
+                className="btn-primary-premium flex-1 inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-xs sm:text-sm font-semibold cursor-pointer"
               >
                 <Download className="size-4 shrink-0" aria-hidden="true" />
                 <span>Download Certificate</span>
@@ -165,6 +166,7 @@ export function Certifications() {
   const [showAll, setShowAll] = useState(false);
   const [previewCert, setPreviewCert] = useState<Certification | null>(null);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const tabsScrollRef = useScrollEdgeFade<HTMLDivElement>();
 
   const handleSelectCategory = (category: string, tabIndex: number) => {
     setSelectedCategory(category);
@@ -220,7 +222,10 @@ export function Certifications() {
       {/* Underline Category Filter Strip (matches Skills & Projects) */}
       {(categories.length >= 2 || certifications.length > 3) && (
         <div className="mt-5 sm:mt-6 border-b border-border/80">
-          <div className="skills-edge-mask overflow-x-auto py-0.5 touch-pan-x [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div
+            ref={tabsScrollRef}
+            className="skills-edge-mask overflow-x-auto py-0.5 touch-pan-x [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
             <div
               role="tablist"
               aria-label="Filter certificates by category"
@@ -377,7 +382,7 @@ export function Certifications() {
                       <button
                         type="button"
                         onClick={() => setPreviewCert(cert)}
-                        className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/18 transition-colors active:scale-[0.98] cursor-pointer whitespace-nowrap"
+                        className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-3.5 py-1.5 text-xs font-medium text-primary transition-[background-color,border-color,transform] duration-200 hover:border-primary/35 hover:bg-primary/18 active:scale-[0.98] cursor-pointer whitespace-nowrap"
                       >
                         <Eye className="size-3.5 shrink-0" aria-hidden="true" />
                         <span>Preview</span>
@@ -419,7 +424,7 @@ export function Certifications() {
                 setShowAll(true);
               }
             }}
-            className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-border-strong bg-card px-5 py-2 text-xs sm:text-sm font-medium text-foreground shadow-2xs hover:border-primary/45 hover:bg-secondary transition-colors cursor-pointer"
+            className="btn-secondary-premium group inline-flex min-h-10 items-center gap-2 rounded-full px-5 py-2 text-xs sm:text-sm font-medium cursor-pointer"
           >
             {showAll ? (
               <>

@@ -22,6 +22,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { MagneticWrap } from "@/components/common/MagneticWrap";
 import { canHoverFinePointer, prefersReducedMotion } from "@/lib/motion";
 import { usePortfolio } from "@/context/PortfolioContext";
+import { useScrollEdgeFade } from "@/hooks/useScrollEdgeFade";
 import { DEFAULT_SECTION_HEADERS, type Project } from "@/data/profile";
 import { pauseSmoothScroll, resumeSmoothScroll, scrollToId } from "@/lib/scroll";
 import { cn } from "@/lib/utils";
@@ -810,7 +811,7 @@ function ProjectCaseDialog({
                     href={project.liveUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex-1 sm:flex-initial min-h-9 inline-flex items-center justify-center gap-1.5 rounded-full sm:rounded-xl bg-primary px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold text-primary-foreground shadow-xs transition-opacity hover:opacity-90 cursor-pointer whitespace-nowrap"
+                    className="btn-primary-premium flex-1 sm:flex-initial min-h-9 inline-flex items-center justify-center gap-1.5 rounded-full px-4 sm:px-5 py-2 text-xs sm:text-sm font-semibold cursor-pointer whitespace-nowrap"
                   >
                     <span>Live Demo</span>
                     <ExternalLink className="size-3.5 shrink-0" aria-hidden="true" />
@@ -821,7 +822,7 @@ function ProjectCaseDialog({
                   href={project.githubUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full sm:rounded-xl border border-border-strong bg-card px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-medium text-foreground transition-colors hover:bg-secondary cursor-pointer whitespace-nowrap shrink-0"
+                  className="btn-secondary-premium inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full px-4 sm:px-5 py-2 text-xs sm:text-sm font-medium cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <Github className="size-4 shrink-0" aria-hidden="true" />
                   <span className="hidden sm:inline">Source Code</span>
@@ -845,6 +846,7 @@ export function Projects() {
 
   const sectionRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const tabsScrollRef = useScrollEdgeFade<HTMLDivElement>();
   const prevViewSignatureRef = useRef<string | null>(null);
 
   const categoryCounts = useMemo(() => {
@@ -1033,7 +1035,10 @@ export function Projects() {
 
       {/* Accessible Scrollable Segmented Category Tabs with Live Counts */}
       <div className="projects-anim-tabs mt-5 sm:mt-7 border-b border-border/80">
-        <div className="skills-edge-mask overflow-x-auto py-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div
+          ref={tabsScrollRef}
+          className="skills-edge-mask overflow-x-auto py-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
           <div
             role="tablist"
             aria-label="Filter projects by category"
@@ -1082,7 +1087,7 @@ export function Projects() {
           <button
             type="button"
             onClick={() => handleCategoryChange("All", 0)}
-            className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 font-mono text-xs font-medium text-primary-foreground cursor-pointer"
+            className="btn-primary-premium mt-3 inline-flex items-center gap-1.5 rounded-full px-4 py-2 font-mono text-xs font-semibold cursor-pointer"
           >
             Show All Projects
           </button>
@@ -1179,7 +1184,7 @@ export function Projects() {
                             href={project.liveUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="min-h-10 sm:min-h-9 inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs sm:text-sm font-medium text-primary-foreground shadow-soft transition-opacity hover:opacity-90 active:scale-[0.98] cursor-pointer whitespace-nowrap"
+                            className="btn-primary-premium group min-h-10 sm:min-h-9 inline-flex items-center justify-center gap-1.5 rounded-full px-4 sm:px-5 py-2 text-xs sm:text-sm font-semibold cursor-pointer whitespace-nowrap"
                           >
                             <span>Live Demo</span>
                             <ExternalLink className="size-3.5 shrink-0" aria-hidden="true" />
@@ -1224,7 +1229,7 @@ export function Projects() {
               type="button"
               onClick={toggleShowAll}
               aria-expanded={showAll}
-              className="group min-h-10 inline-flex items-center gap-2.5 rounded-full border border-border-strong bg-card/96 lg:bg-card/90 px-5 py-2.5 font-mono text-xs sm:text-sm font-medium text-foreground lg:backdrop-blur-xs shadow-soft transition-[background-color,border-color,transform] hover:border-primary/60 hover:bg-secondary active:scale-[0.98] cursor-pointer"
+              className="btn-secondary-premium group min-h-10 inline-flex items-center gap-2.5 rounded-full px-5 py-2.5 font-mono text-xs sm:text-sm font-medium cursor-pointer"
             >
               <span>{showAll ? "Show Less" : "View More Projects"}</span>
               {!showAll && (

@@ -243,7 +243,7 @@ export function CutoutPortrait({
         {/* ── Synchronized Portrait Core: Layer 1 (Blob) + Layer 3 (Opaque Subject Cutout) ── */}
         <div className="portrait-core-entrance relative z-20 size-full flex items-center justify-center isolate">
           {/* Layer 1: Large Organic Orange Abstract Blob with Soft Shadow on Static Wrapper (Avoids Animated Filter Repaints) */}
-          <div className="absolute inset-0 size-[92%] sm:size-[90%] m-auto pointer-events-none z-10 flex items-center justify-center drop-shadow-[0_8px_18px_rgba(234,88,12,0.16)]">
+          <div className="absolute inset-0 size-[92%] sm:size-[90%] m-auto pointer-events-none z-10 flex items-center justify-center drop-shadow-[0_8px_18px_color-mix(in_oklch,var(--color-primary)_18%,transparent)]">
             <svg
               viewBox="0 0 500 500"
               className="size-full cutout-blob-floating will-change-transform"
@@ -252,10 +252,19 @@ export function CutoutPortrait({
             >
               <defs>
                 <linearGradient id={cutoutBlobGradId} x1="15%" y1="5%" x2="85%" y2="95%">
-                  <stop offset="0%" stopColor="#FFA24C" />
-                  <stop offset="25%" stopColor="#FF7300" />
-                  <stop offset="70%" stopColor="#EA580C" />
-                  <stop offset="100%" stopColor="#C2410C" />
+                  <stop
+                    offset="0%"
+                    stopColor="color-mix(in oklch, var(--color-primary) 88%, white 12%)"
+                  />
+                  <stop offset="30%" stopColor="var(--color-primary)" />
+                  <stop
+                    offset="75%"
+                    stopColor="color-mix(in oklch, var(--color-primary) 90%, black 10%)"
+                  />
+                  <stop
+                    offset="100%"
+                    stopColor="color-mix(in oklch, var(--color-primary) 76%, black 24%)"
+                  />
                 </linearGradient>
                 <linearGradient id={blobInnerShineId} x1="25%" y1="0%" x2="75%" y2="100%">
                   <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.25" />
@@ -263,8 +272,12 @@ export function CutoutPortrait({
                   <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
                 </linearGradient>
                 <radialGradient id={blobCoreGlowId} cx="50%" cy="40%" r="55%">
-                  <stop offset="0%" stopColor="#FFB366" stopOpacity="0.28" />
-                  <stop offset="100%" stopColor="#FF7300" stopOpacity="0" />
+                  <stop
+                    offset="0%"
+                    stopColor="color-mix(in oklch, var(--color-primary) 78%, white 22%)"
+                    stopOpacity="0.28"
+                  />
+                  <stop offset="100%" stopColor="var(--color-primary)" stopOpacity="0" />
                 </radialGradient>
               </defs>
               {/* Main Organic Blob Path - Balanced to cradle head, left shoulder, and right shoulder */}
@@ -317,7 +330,7 @@ export function CutoutPortrait({
           <div className="transition-transform duration-300 hover:-translate-y-0.5 hover:scale-105 active:scale-[0.97]">
             <div className="aurora-badge-wrapper rounded-full shadow-[0_6px_16px_-4px_rgba(32,26,20,0.10)] dark:shadow-md dark:shadow-black/25">
               <div className="inline-flex items-center gap-2 rounded-full bg-card/98 dark:bg-[#0f1016]/96 px-3 py-1.5 sm:px-3.5">
-                <div className="flex size-5 sm:size-5.5 items-center justify-center rounded-full bg-amber-500/10 border border-amber-500/20 text-[#E76F00] shrink-0">
+                <div className="flex size-5 sm:size-5.5 items-center justify-center rounded-full bg-primary/10 border border-primary/20 text-primary shrink-0">
                   <JavaIcon className="size-3.5" />
                 </div>
                 <span className="font-display font-semibold text-xs text-foreground tracking-tight whitespace-nowrap">

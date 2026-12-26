@@ -5,6 +5,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 import { canHoverFinePointer, prefersReducedMotion } from "@/lib/motion";
 import { usePortfolio } from "@/context/PortfolioContext";
+import { useScrollEdgeFade } from "@/hooks/useScrollEdgeFade";
 import {
   DEFAULT_SECTION_HEADERS,
   PROJECTS,
@@ -217,7 +218,7 @@ function AnimatedSkillCard({
         )}
         style={{
           backgroundImage:
-            "radial-gradient(200px circle at var(--spot-x, -300px) var(--spot-y, -300px), oklch(0.72 0.15 52 / 0.08), transparent 72%)",
+            "radial-gradient(200px circle at var(--spot-x, -300px) var(--spot-y, -300px), color-mix(in oklch, var(--color-primary) 8%, transparent), transparent 72%)",
         }}
       >
         <span
@@ -255,6 +256,7 @@ export function Skills() {
   const sectionRef = useRef<HTMLElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const tabsScrollRef = useScrollEdgeFade<HTMLDivElement>();
   const prevTabRef = useRef<string>(CORE_TAB);
 
   // Build balanced up-to-8-card Core Stack dynamically from Admin pins, Primary categories, or canonical tokens
@@ -469,7 +471,10 @@ export function Skills() {
 
         {/* Accessible Scrollable Domain Switcher */}
         <div className="border-b border-border/80 lg:border-none max-w-full">
-          <div className="skills-edge-mask overflow-x-auto py-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div
+            ref={tabsScrollRef}
+            className="skills-edge-mask overflow-x-auto py-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
             <div
               role="tablist"
               aria-label="Filter skills by engineering category"

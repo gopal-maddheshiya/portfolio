@@ -192,7 +192,7 @@ export function FAQ() {
             <button
               type="button"
               onClick={() => setIsDrawerOpen(true)}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-xs sm:text-sm font-semibold text-primary-foreground hover:opacity-90 shadow-soft transition-[opacity,transform] cursor-pointer group"
+              className="btn-primary-premium group inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-xs sm:text-sm font-semibold cursor-pointer"
             >
               <BookOpen className="size-4 shrink-0" aria-hidden="true" />
               <span>Explore Knowledge Base ({faqs.length} Q&amp;As)</span>
@@ -408,7 +408,7 @@ export function FAQ() {
             <button
               type="button"
               onClick={() => handleAskAI()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-primary/30 bg-primary/10 px-3.5 py-1.5 text-xs font-medium text-primary hover:bg-primary/20 transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-4 py-1.5 text-xs font-semibold text-primary transition-[background-color,border-color,transform] duration-200 hover:border-primary/40 hover:bg-primary/18 active:scale-[0.98] cursor-pointer"
             >
               <MessageSquareText className="size-3.5" aria-hidden="true" />
               <span>Ask Custom Question to AI</span>

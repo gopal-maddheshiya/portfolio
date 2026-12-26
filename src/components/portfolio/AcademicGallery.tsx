@@ -20,6 +20,7 @@ import {
 
 import { ModalDialog } from "@/components/common/ModalDialog";
 import { usePortfolio } from "@/context/PortfolioContext";
+import { useScrollEdgeFade } from "@/hooks/useScrollEdgeFade";
 import { DEFAULT_SECTION_HEADERS, type AcademicMediaItem } from "@/data/profile";
 import {
   buildYouTubeEmbedUrl,
@@ -1002,6 +1003,7 @@ export function AcademicGallery() {
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [showAllDesktop, setShowAllDesktop] = useState(false);
   const [activeItem, setActiveItem] = useState<AcademicMediaItem | null>(null);
+  const tabsScrollRef = useScrollEdgeFade<HTMLDivElement>();
 
   const categories = useMemo(
     () =>
@@ -1083,6 +1085,7 @@ export function AcademicGallery() {
         {/* Category Filter Strip */}
         <div className="border-b border-border/80">
           <div
+            ref={tabsScrollRef}
             role="tablist"
             aria-label="Filter gallery media"
             className="skills-edge-mask flex items-center gap-1 overflow-x-auto flex-nowrap sm:flex-wrap pb-0.5 pt-0.5 touch-pan-x [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden -mx-4 px-4 sm:mx-0 sm:px-0"
@@ -1243,7 +1246,7 @@ export function AcademicGallery() {
                     setShowAllDesktop(true);
                   }
                 }}
-                className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-border-strong bg-card px-5 py-2 text-xs sm:text-sm font-medium text-foreground shadow-2xs hover:border-primary/45 hover:bg-secondary transition-colors cursor-pointer"
+                className="btn-secondary-premium group inline-flex min-h-10 items-center gap-2 rounded-full px-5 py-2 text-xs sm:text-sm font-medium cursor-pointer"
               >
                 {showAllDesktop ? (
                   <>

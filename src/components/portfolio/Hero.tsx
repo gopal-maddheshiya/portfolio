@@ -339,11 +339,11 @@ export function Hero() {
                 <a
                   onClick={handleAnchorClick}
                   href="#projects"
-                  className="group inline-flex w-full items-center justify-center gap-2 rounded-md bg-primary px-4 py-2.5 sm:px-5 sm:py-3 text-xs sm:text-sm font-medium text-primary-foreground shadow-soft transition-[transform,opacity] duration-150 ease-out hover:-translate-y-0.5 hover:scale-[1.015] hover:opacity-90 active:scale-[0.975] motion-reduce:hover:translate-y-0 motion-reduce:hover:scale-100 motion-reduce:active:scale-100 cursor-pointer whitespace-nowrap"
+                  className="btn-primary-premium group inline-flex w-full items-center justify-center gap-2 rounded-full px-4 py-2.5 sm:px-6 sm:py-3 text-xs sm:text-sm font-semibold cursor-pointer whitespace-nowrap"
                 >
                   <span>{hero.ctaPrimary || "View my work"}</span>
                   <ArrowRight
-                    className="size-3.5 sm:size-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
+                    className="size-3.5 sm:size-4 shrink-0 transition-transform duration-200 ease-out group-hover:translate-x-1"
                     aria-hidden="true"
                   />
                 </a>
@@ -359,10 +359,10 @@ export function Hero() {
                   href={info.resume}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-md border border-border-strong bg-card px-4 py-2.5 sm:px-5 sm:py-3 text-xs sm:text-sm font-medium text-foreground transition-[transform,background-color] duration-150 ease-out hover:-translate-y-0.5 hover:scale-[1.015] hover:bg-secondary active:scale-[0.975] motion-reduce:hover:translate-y-0 motion-reduce:hover:scale-100 motion-reduce:active:scale-100 cursor-pointer whitespace-nowrap"
+                  className="btn-secondary-premium group inline-flex w-full items-center justify-center gap-2 rounded-full px-4 py-2.5 sm:px-6 sm:py-3 text-xs sm:text-sm font-medium cursor-pointer whitespace-nowrap"
                 >
                   <FileText
-                    className="size-3.5 sm:size-4 shrink-0 text-muted-foreground"
+                    className="size-3.5 sm:size-4 shrink-0 text-muted-foreground transition-colors duration-200 group-hover:text-primary"
                     aria-hidden="true"
                   />
                   <span>{hero.ctaSecondary || "View Resume"}</span>

@@ -1,22 +1,10 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-/* Register angle and scroll fade mask properties cleanly */
+/* Register conic aurora angle cleanly */
 @property --aurora-angle {
   syntax: "<angle>";
   initial-value: 0deg;
-  inherits: false;
-}
-
-@property --tab-fade-start {
-  syntax: "<length>";
-  initial-value: 0px;
-  inherits: false;
-}
-
-@property --tab-fade-end {
-  syntax: "<length>";
-  initial-value: 0px;
   inherits: false;
 }
 
@@ -100,7 +88,7 @@
   --shadow-lift-value:
     0 2px 4px oklch(0.24 0.015 70 / 0.06), 0 18px 40px oklch(0.24 0.015 70 / 0.1);
 
-  --orbit-warm: #ea580c;
+  --orbit-warm: var(--primary);
   --orbit-cool: #0891b2;
 }
 
@@ -134,7 +122,7 @@
   --shadow-soft-value: 0 1px 2px oklch(0 0 0 / 0.4), 0 8px 24px oklch(0 0 0 / 0.3);
   --shadow-lift-value: 0 2px 4px oklch(0 0 0 / 0.45), 0 18px 40px oklch(0 0 0 / 0.45);
 
-  --orbit-warm: #f97316;
+  --orbit-warm: var(--primary);
   --orbit-cool: #06b6d4;
 }
 
@@ -683,49 +671,96 @@
     animation: skeleton-shimmer 1.8s infinite;
   }
 
+  /* ── Original Brand Color Primary & Clean Secondary Pill Buttons ── */
+  .btn-primary-premium {
+    color: var(--color-primary-foreground);
+    background-color: var(--color-primary);
+    box-shadow: var(--shadow-soft);
+    transition:
+      transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 180ms ease-out;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .btn-primary-premium:not(:disabled):hover {
+      opacity: 0.9;
+      transform: translateY(-1px);
+    }
+  }
+
+  .btn-primary-premium:not(:disabled):active {
+    transform: translateY(0) scale(0.98);
+  }
+
+  .btn-primary-premium:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .btn-secondary-premium {
+    color: var(--color-foreground);
+    border: 1px solid var(--color-border-strong);
+    background-color: var(--color-card);
+    box-shadow: var(--shadow-soft);
+    transition:
+      transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 180ms ease-out,
+      background-color 180ms ease-out;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .btn-secondary-premium:not(:disabled):hover {
+      transform: translateY(-1px);
+      border-color: color-mix(in oklch, var(--color-primary) 50%, transparent);
+      background-color: var(--color-secondary);
+    }
+  }
+
+  .btn-secondary-premium:not(:disabled):active {
+    transform: translateY(0) scale(0.98);
+  }
+
+  .btn-secondary-premium:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .btn-primary-premium,
+    .btn-secondary-premium {
+      transition: none;
+    }
+  }
+
   /* ── Hardware-Accelerated Technical Stack Motion & Interactive Controls ── */
-  /* Scroll-driven dynamic horizontal fade cue: only fades edges that actually overflow */
-  .skills-edge-mask {
-    --tab-fade-size: 2.25rem;
-    scroll-padding-inline: var(--tab-fade-size);
-    mask:
-      linear-gradient(black, black) no-clip subtract,
-      linear-gradient(to right, black, transparent) 0 0 / var(--tab-fade-start) 100% no-repeat
-        no-clip,
-      linear-gradient(to right, transparent, black) 100% 0 / var(--tab-fade-end) 100% no-repeat
-        no-clip;
-    animation:
-      reveal-tab-fade-start linear both,
-      hide-tab-fade-end linear both;
-    animation-timeline: scroll(self inline);
-    animation-range:
-      0 var(--tab-fade-size),
-      calc(100% - var(--tab-fade-size)) 100%;
+  /* Scroll-aware horizontal edge fade: never dims the left edge at scrollLeft === 0 */
+  .skills-edge-mask[data-fade-left="true"],
+  .skills-edge-mask[data-fade-right="true"] {
+    --tab-fade-left: 0px;
+    --tab-fade-right: 0px;
+    scroll-padding-inline: 2rem;
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      black var(--tab-fade-left),
+      black calc(100% - var(--tab-fade-right)),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      black var(--tab-fade-left),
+      black calc(100% - var(--tab-fade-right)),
+      transparent 100%
+    );
   }
 
-  @supports not (animation-timeline: scroll()) {
-    .skills-edge-mask {
-      mask-image: linear-gradient(to right, black 0%, black 92%, transparent 100%);
-    }
+  .skills-edge-mask[data-fade-left="true"] {
+    --tab-fade-left: 1.5rem;
   }
 
-  @keyframes reveal-tab-fade-start {
-    to {
-      --tab-fade-start: var(--tab-fade-size);
-    }
-  }
-
-  @keyframes hide-tab-fade-end {
-    from {
-      --tab-fade-end: var(--tab-fade-size);
-    }
-  }
-
-  @media (min-width: 768px) {
-    .skills-edge-mask {
-      mask: none;
-      animation: none;
-    }
+  .skills-edge-mask[data-fade-right="true"] {
+    --tab-fade-right: 2rem;
   }
 
   /* Conic aurora border shimmer on skill card hover/active */
