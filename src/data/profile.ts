@@ -179,6 +179,23 @@ export const RESUME_CTA_DATA: ResumeCTAData = {
   updatedLabel: "Updated 2026 · 1-Page PDF",
 };
 
+export interface AiConfig {
+  enabled: boolean;
+  welcomeMessage: string;
+  starterQuestions: string[];
+}
+
+export const DEFAULT_AI_CONFIG: AiConfig = {
+  enabled: true,
+  welcomeMessage:
+    "Hello! I'm **Ask Gopal**, Gopal Maddheshiya's portfolio assistant.\n\nFeel free to ask me anything about his projects, skills, DSA problem solving, or background!",
+  starterQuestions: [
+    "What projects has Gopal built?",
+    "Tell me about his DSA skills",
+    "Download Resume",
+  ],
+};
+
 export interface ContactData {
   eyebrow: string;
   title: string;

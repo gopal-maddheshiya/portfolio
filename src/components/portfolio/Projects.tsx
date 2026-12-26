@@ -844,6 +844,28 @@ export function Projects() {
   const [showAll, setShowAll] = useState(false);
   const [activeDialogProject, setActiveDialogProject] = useState<Project | null>(null);
 
+  useEffect(() => {
+    const handleOpenCaseStudy = (e: Event) => {
+      const customEvent = e as CustomEvent<{ title?: string }>;
+      const targetTitle = customEvent.detail?.title?.trim().toLowerCase();
+      if (!targetTitle) return;
+      const found = data.projects.find((p) => {
+        const lower = p.title.toLowerCase();
+        const short = lower.split("—")[0]?.trim() || "";
+        return (
+          lower === targetTitle ||
+          lower.includes(targetTitle) ||
+          (short.length >= 4 && targetTitle.includes(short))
+        );
+      });
+      if (found) {
+        setActiveDialogProject(found);
+      }
+    };
+    window.addEventListener("open-project-case-study", handleOpenCaseStudy);
+    return () => window.removeEventListener("open-project-case-study", handleOpenCaseStudy);
+  }, [data.projects]);
+
   const sectionRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const tabsScrollRef = useScrollEdgeFade<HTMLDivElement>();

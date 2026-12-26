@@ -13,6 +13,7 @@ import {
   Mail,
   Camera,
   HelpCircle,
+  Bot,
   Settings,
   Menu,
   X,
@@ -36,6 +37,7 @@ import { GalleryTab } from "@/components/admin/tabs/GalleryTab";
 import { HighlightsTab } from "@/components/admin/tabs/HighlightsTab";
 import { FaqTab } from "@/components/admin/tabs/FaqTab";
 import { ContactTab } from "@/components/admin/tabs/ContactTab";
+import { ChatbotTab } from "@/components/admin/tabs/ChatbotTab";
 import { SettingsTab } from "@/components/admin/tabs/SettingsTab";
 
 interface AdminDashboardProps {
@@ -54,6 +56,7 @@ export type TabType =
   | "highlights"
   | "faq"
   | "contact"
+  | "chatbot"
   | "settings";
 
 interface NavGroup {
@@ -247,6 +250,12 @@ export function AdminDashboard({ onSignOut, userEmail }: AdminDashboardProps) {
           icon: Mail,
           sectionHash: "#contact",
           description: "Contact availability, Resume CTA & Footer tagline",
+        },
+        {
+          id: "chatbot",
+          label: "AI Assistant",
+          icon: Bot,
+          description: "Enable/disable Ask Gopal, welcome text & starter prompts",
         },
         {
           id: "settings",
@@ -726,6 +735,7 @@ export function AdminDashboard({ onSignOut, userEmail }: AdminDashboardProps) {
           {activeTab === "highlights" && <HighlightsTab data={data} updateData={updateData} />}
           {activeTab === "faq" && <FaqTab data={data} updateData={updateData} />}
           {activeTab === "contact" && <ContactTab data={data} updateData={updateData} />}
+          {activeTab === "chatbot" && <ChatbotTab data={data} updateData={updateData} />}
           {activeTab === "settings" && (
             <SettingsTab data={data} updateData={updateData} resetToDefaults={resetToDefaults} />
           )}

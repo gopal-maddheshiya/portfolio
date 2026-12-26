@@ -21,11 +21,7 @@ export default defineConfig(({ command, mode }) => {
 
   // Expose server-only AI keys strictly to Node dev server memory without bundling them into client chunks.
   if (command === "serve") {
-    const serverGeminiKey =
-      env["GEMINI_API_KEY"] ||
-      env["AI_API_KEY"] ||
-      env["GOOGLE_AI_KEY"] ||
-      env["VITE_GEMINI_API_KEY"];
+    const serverGeminiKey = env["GEMINI_API_KEY"] || env["AI_API_KEY"] || env["GOOGLE_AI_KEY"];
     if (serverGeminiKey && !process.env["GEMINI_API_KEY"]) {
       process.env["GEMINI_API_KEY"] = serverGeminiKey;
     }

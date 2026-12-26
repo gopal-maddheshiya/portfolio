@@ -1,5 +1,6 @@
 import { PERSONAL_INFO } from "@/data/profile";
 import {
+  buildContextualFollowUps,
   generateInstantKnowledgeResponse,
   type ChatAction,
   type ChatMessage,
@@ -8,7 +9,7 @@ import type { PortfolioData } from "@/lib/supabase";
 
 /**
  * Client-side SSE streaming helper for Ask Gopal chat.
- * Falls back once to the synchronized instant knowledge engine if `/api/chat` is unavailable.
+ * Falls back cleanly to the synchronized instant knowledge engine if `/api/chat` is unavailable.
  */
 export async function askGopalAiStream({
   message,
@@ -37,6 +38,15 @@ export async function askGopalAiStream({
   const activeWhatsapp =
     whatsappNumber || portfolioData?.personalInfo?.whatsapp || PERSONAL_INFO.whatsapp;
 
+  const sanitizeActions = (actions?: ChatAction[]): ChatAction[] | undefined =>
+    actions?.map((act) => {
+      if (act.action === "resume") return { ...act, url: activeResume };
+      if (act.action === "whatsapp") return { ...act, url: `https://wa.me/${activeWhatsapp}` };
+      return act;
+    });
+
+  let rateLimited = false;
+
   try {
     const res = await fetch("/api/chat", {
       method: "POST",
@@ -45,17 +55,17 @@ export async function askGopalAiStream({
       body: JSON.stringify({
         message,
         history,
-        stream: true,
-        resumeUrl: activeResume,
-        whatsappNumber: activeWhatsapp,
       }),
     });
 
-    if (res.ok && res.body) {
+    if (res.status === 429) {
+      rateLimited = true;
+    } else if (res.ok && res.body) {
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
       let hasReceivedAnyChunk = false;
+      let streamError: Error | null = null;
 
       while (true) {
         const { done, value } = await reader.read();
@@ -71,52 +81,69 @@ export async function askGopalAiStream({
           const dataStr = trimmed.slice(5).trim();
           if (!dataStr) continue;
 
+          let data: {
+            chunk?: string;
+            done?: boolean;
+            error?: string;
+            suggestions?: string[];
+            actions?: ChatAction[];
+          };
           try {
-            const data = JSON.parse(dataStr) as {
-              chunk?: string;
-              done?: boolean;
-              suggestions?: string[];
-              actions?: ChatAction[];
-            };
+            data = JSON.parse(dataStr) as typeof data;
+          } catch {
+            // Partial SSE chunk line
+            continue;
+          }
 
-            if (data.chunk) {
-              hasReceivedAnyChunk = true;
-              onChunk(data.chunk);
-            }
+          if (data.chunk) {
+            hasReceivedAnyChunk = true;
+            onChunk(data.chunk);
+          }
 
-            if (data.done) {
-              const sanitizedActions = data.actions?.map((act) => {
-                if (act.action === "resume") return { ...act, url: activeResume };
-                if (act.action === "whatsapp")
-                  return { ...act, url: `https://wa.me/${activeWhatsapp}` };
-                return act;
+          if (data.error) {
+            if (hasReceivedAnyChunk) {
+              const followUps = buildContextualFollowUps(message, {
+                portfolioData,
+                resumeUrl: activeResume,
+                whatsappNumber: activeWhatsapp,
               });
-
               onComplete({
-                suggestions: data.suggestions ?? [],
-                actions: sanitizedActions,
+                suggestions: data.suggestions ?? followUps.suggestions,
+                actions: sanitizeActions(data.actions ?? followUps.actions),
               });
               return;
             }
-          } catch {
-            // Partial SSE chunk line
+            streamError = new Error(data.error);
+            break;
+          }
+
+          if (data.done) {
+            onComplete({
+              suggestions: data.suggestions ?? [],
+              actions: sanitizeActions(data.actions),
+            });
+            return;
           }
         }
+
+        if (streamError) break;
+      }
+
+      if (streamError) {
+        throw streamError;
       }
 
       if (signal?.aborted) return;
 
       if (hasReceivedAnyChunk) {
+        const followUps = buildContextualFollowUps(message, {
+          portfolioData,
+          resumeUrl: activeResume,
+          whatsappNumber: activeWhatsapp,
+        });
         onComplete({
-          suggestions: ["What projects has Gopal built?", "Tell me about his DSA skills"],
-          actions: [
-            { label: "📄 Download Resume", url: activeResume, action: "resume" },
-            {
-              label: "💬 Message on WhatsApp",
-              url: `https://wa.me/${activeWhatsapp}`,
-              action: "whatsapp",
-            },
-          ],
+          suggestions: followUps.suggestions,
+          actions: sanitizeActions(followUps.actions),
         });
         return;
       }
@@ -137,7 +164,10 @@ export async function askGopalAiStream({
       resumeUrl: activeResume,
       whatsappNumber: activeWhatsapp,
     });
-    const words = instant.reply.split(" ");
+    const fullReply = rateLimited
+      ? `*Live AI is temporarily busy (rate limit). Showing an instant verified answer:*\n\n${instant.reply}`
+      : instant.reply;
+    const words = fullReply.split(" ");
     await new Promise<void>((resolve) => {
       let i = 0;
       const timer = setInterval(() => {
@@ -147,9 +177,9 @@ export async function askGopalAiStream({
           return;
         }
         if (i < words.length) {
-          const chunk = words.slice(i, i + 3).join(" ") + (i + 3 < words.length ? " " : "");
+          const chunk = words.slice(i, i + 4).join(" ") + (i + 4 < words.length ? " " : "");
           onChunk(chunk);
-          i += 3;
+          i += 4;
         } else {
           clearInterval(timer);
           onComplete({

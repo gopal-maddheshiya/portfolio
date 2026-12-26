@@ -1,5 +1,6 @@
 import { PERSONAL_INFO } from "@/data/profile";
 import {
+  buildContextualFollowUps,
   buildSystemContextFromData,
   generateInstantKnowledgeResponse,
   type ChatMessage,
@@ -7,13 +8,16 @@ import {
 import { DEFAULT_PORTFOLIO_DATA, fetchPortfolioData, type PortfolioData } from "@/lib/supabase";
 import { fetchLeetCodeStats } from "@/server/leetcode";
 
-// Verified Google Gemini API models in latency-first fallback priority order
+// Verified live Gemini Flash-Lite models benchmarked against Google Generative Language API (Dec 2026)
 const STABLE_FAST_MODELS = [
-  "gemini-2.5-flash-lite",
-  "gemini-2.5-flash",
-  "gemini-2.0-flash",
-  "gemini-flash-latest",
+  "gemini-3.5-flash-lite",
+  "gemini-flash-lite-latest",
+  "gemini-3.1-flash-lite",
 ];
+
+const MODEL_CONNECT_TIMEOUT_MS = 7000;
+const STREAM_IDLE_TIMEOUT_MS = 15000;
+const OVERALL_TRY_BUDGET_MS = 18000;
 
 function formatConversationContents(
   history: ChatMessage[],
@@ -57,37 +61,67 @@ function formatConversationContents(
   return contents;
 }
 
+function withTimeout<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
+  return new Promise<T>((resolve) => {
+    const timer = setTimeout(() => resolve(fallback), ms);
+    promise
+      .then((val) => {
+        clearTimeout(timer);
+        resolve(val);
+      })
+      .catch(() => {
+        clearTimeout(timer);
+        resolve(fallback);
+      });
+  });
+}
+
 async function resolveLiveContext(): Promise<{
   portfolioData: PortfolioData;
   leetCodeTotal?: number;
 }> {
-  let portfolioData = DEFAULT_PORTFOLIO_DATA;
-  try {
-    portfolioData = await Promise.race([
-      fetchPortfolioData(),
-      new Promise<PortfolioData>((resolve) =>
-        setTimeout(() => resolve(DEFAULT_PORTFOLIO_DATA), 1500),
-      ),
-    ]);
-  } catch {
-    portfolioData = DEFAULT_PORTFOLIO_DATA;
-  }
+  const portfolioData = await withTimeout(fetchPortfolioData(), 1500, DEFAULT_PORTFOLIO_DATA);
 
   let leetCodeTotal: number | undefined;
-  try {
-    const handle = portfolioData.personalInfo.leetcodeUsername || PERSONAL_INFO.leetcodeUsername;
-    const stats = await Promise.race([
-      fetchLeetCodeStats(handle),
-      new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500)),
-    ]);
-    if (stats && typeof stats.totalSolved === "number" && stats.totalSolved > 0) {
-      leetCodeTotal = stats.totalSolved;
-    }
-  } catch {
-    leetCodeTotal = undefined;
+  const handle = portfolioData.personalInfo.leetcodeUsername || PERSONAL_INFO.leetcodeUsername;
+  const stats = await withTimeout(fetchLeetCodeStats(handle), 1500, null);
+  if (stats && typeof stats.totalSolved === "number" && stats.totalSolved > 0) {
+    leetCodeTotal = stats.totalSolved;
   }
 
   return leetCodeTotal !== undefined ? { portfolioData, leetCodeTotal } : { portfolioData };
+}
+
+function enqueueInstantFallback(
+  controller: ReadableStreamDefaultController<Uint8Array>,
+  encoder: TextEncoder,
+  message: string,
+  portfolioData: PortfolioData,
+  leetCodeTotal?: number,
+) {
+  const instantResult = generateInstantKnowledgeResponse(message, {
+    portfolioData,
+    leetCodeTotal,
+  });
+  const words = instantResult.reply.split(" ");
+  let idx = 0;
+  const chunkSize = 4;
+  while (idx < words.length) {
+    const piece =
+      words.slice(idx, idx + chunkSize).join(" ") + (idx + chunkSize < words.length ? " " : "");
+    controller.enqueue(encoder.encode(`data: ${JSON.stringify({ chunk: piece })}\n\n`));
+    idx += chunkSize;
+  }
+
+  controller.enqueue(
+    encoder.encode(
+      `data: ${JSON.stringify({
+        done: true,
+        suggestions: instantResult.suggestions,
+        actions: instantResult.actions,
+      })}\n\n`,
+    ),
+  );
 }
 
 function streamInstantResponse(
@@ -96,32 +130,9 @@ function streamInstantResponse(
   leetCodeTotal?: number,
 ): Response {
   const encoder = new TextEncoder();
-  const instantResult = generateInstantKnowledgeResponse(message, {
-    portfolioData,
-    leetCodeTotal,
-  });
-
   const stream = new ReadableStream({
     start(controller) {
-      const words = instantResult.reply.split(" ");
-      let idx = 0;
-      const chunkSize = 4;
-      while (idx < words.length) {
-        const piece =
-          words.slice(idx, idx + chunkSize).join(" ") + (idx + chunkSize < words.length ? " " : "");
-        controller.enqueue(encoder.encode(`data: ${JSON.stringify({ chunk: piece })}\n\n`));
-        idx += chunkSize;
-      }
-
-      controller.enqueue(
-        encoder.encode(
-          `data: ${JSON.stringify({
-            done: true,
-            suggestions: instantResult.suggestions,
-            actions: instantResult.actions,
-          })}\n\n`,
-        ),
-      );
+      enqueueInstantFallback(controller, encoder, message, portfolioData, leetCodeTotal);
       controller.close();
     },
   });
@@ -155,6 +166,23 @@ function readServerApiKey(serverEnv?: Record<string, unknown>): string {
   return "";
 }
 
+async function readChunkWithIdleTimeout(
+  reader: ReadableStreamDefaultReader<Uint8Array>,
+  ms: number,
+): Promise<ReadableStreamReadResult<Uint8Array>> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      reader.read(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("Upstream stream idle timeout")), ms);
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
+
 /**
  * Server-only SSE streaming chat handler for `/api/chat`.
  */
@@ -162,6 +190,7 @@ export async function handleAiChatStream(
   message: string,
   history: ChatMessage[],
   serverEnv?: Record<string, unknown>,
+  requestSignal?: AbortSignal,
 ): Promise<Response> {
   const apiKey = readServerApiKey(serverEnv);
   const { portfolioData, leetCodeTotal } = await resolveLiveContext();
@@ -173,19 +202,32 @@ export async function handleAiChatStream(
 
   const systemInstruction = buildSystemContextFromData(portfolioData, leetCodeTotal);
   const contents = formatConversationContents(history, message);
+  const deadline = Date.now() + OVERALL_TRY_BUDGET_MS;
 
   let upstreamResponse: Response | null = null;
 
   for (const model of STABLE_FAST_MODELS) {
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 12000);
+    if (requestSignal?.aborted) break;
+    const remainingMs = deadline - Date.now();
+    if (remainingMs <= 1000) break;
 
+    const controller = new AbortController();
+    const timeoutId = setTimeout(
+      () => controller.abort(),
+      Math.min(MODEL_CONNECT_TIMEOUT_MS, remainingMs),
+    );
+    const onRequestAbort = () => controller.abort();
+    requestSignal?.addEventListener("abort", onRequestAbort, { once: true });
+
+    try {
       const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${apiKey}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`,
         {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey,
+          },
           signal: controller.signal,
           body: JSON.stringify({
             contents,
@@ -193,7 +235,7 @@ export async function handleAiChatStream(
               parts: [{ text: systemInstruction }],
             },
             generationConfig: {
-              temperature: 0.7,
+              temperature: 0.6,
               maxOutputTokens: 800,
             },
           }),
@@ -207,10 +249,18 @@ export async function handleAiChatStream(
         break;
       } else {
         console.warn(`Model ${model} returned non-200:`, res.status);
+        requestSignal?.removeEventListener("abort", onRequestAbort);
       }
     } catch (modelErr) {
+      clearTimeout(timeoutId);
+      requestSignal?.removeEventListener("abort", onRequestAbort);
+      if (requestSignal?.aborted) break;
       console.warn(`Model ${model} failed, trying next:`, modelErr);
     }
+  }
+
+  if (requestSignal?.aborted) {
+    return new Response(null, { status: 499 });
   }
 
   if (!upstreamResponse || !upstreamResponse.body) {
@@ -220,14 +270,20 @@ export async function handleAiChatStream(
   const reader = upstreamResponse.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
+  let emittedAnyChunk = false;
   const activeResume = portfolioData.personalInfo.resume || PERSONAL_INFO.resume;
   const activeWhatsapp = portfolioData.personalInfo.whatsapp || PERSONAL_INFO.whatsapp;
+  const followUps = buildContextualFollowUps(message, {
+    portfolioData,
+    resumeUrl: activeResume,
+    whatsappNumber: activeWhatsapp,
+  });
 
   const customStream = new ReadableStream({
     async start(controller) {
       try {
-        while (true) {
-          const { done, value } = await reader.read();
+        while (!requestSignal?.aborted) {
+          const { done, value } = await readChunkWithIdleTimeout(reader, STREAM_IDLE_TIMEOUT_MS);
           if (done) break;
 
           buffer += decoder.decode(value, { stream: true });
@@ -248,6 +304,7 @@ export async function handleAiChatStream(
               if (Array.isArray(parts)) {
                 for (const p of parts) {
                   if (p && typeof p.text === "string" && p.text) {
+                    emittedAnyChunk = true;
                     controller.enqueue(
                       encoder.encode(`data: ${JSON.stringify({ chunk: p.text })}\n\n`),
                     );
@@ -260,31 +317,51 @@ export async function handleAiChatStream(
           }
         }
 
+        if (requestSignal?.aborted) {
+          await reader.cancel().catch(() => {});
+          return;
+        }
+
+        if (!emittedAnyChunk) {
+          enqueueInstantFallback(controller, encoder, message, portfolioData, leetCodeTotal);
+          return;
+        }
+
         controller.enqueue(
           encoder.encode(
             `data: ${JSON.stringify({
               done: true,
-              suggestions: [
-                "What projects has Gopal built?",
-                "Tell me about his DSA skills",
-                "Download Gopal's Resume",
-              ],
-              actions: [
-                { label: "📄 Download Resume", url: activeResume, action: "resume" },
-                {
-                  label: "💬 Message on WhatsApp",
-                  url: `https://wa.me/${activeWhatsapp}`,
-                  action: "whatsapp",
-                },
-              ],
+              suggestions: followUps.suggestions,
+              actions: followUps.actions,
             })}\n\n`,
           ),
         );
       } catch (err) {
         console.error("Stream forward error:", err);
+        if (!emittedAnyChunk) {
+          enqueueInstantFallback(controller, encoder, message, portfolioData, leetCodeTotal);
+        } else {
+          controller.enqueue(
+            encoder.encode(
+              `data: ${JSON.stringify({
+                error: "Response stream was interrupted.",
+                suggestions: followUps.suggestions,
+                actions: followUps.actions,
+              })}\n\n`,
+            ),
+          );
+        }
       } finally {
-        controller.close();
+        await reader.cancel().catch(() => {});
+        try {
+          controller.close();
+        } catch {
+          // Stream already closed
+        }
       }
+    },
+    cancel() {
+      void reader.cancel().catch(() => {});
     },
   });
 

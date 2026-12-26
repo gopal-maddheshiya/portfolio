@@ -22,9 +22,10 @@ const rateBuckets = new Map<string, { count: number; windowStart: number }>();
 
 function getClientIp(request: Request): string {
   return (
-    request.headers.get("cf-connecting-ip") ||
-    request.headers.get("x-real-ip") ||
+    request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ||
+    request.headers.get("x-real-ip")?.trim() ||
     request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    request.headers.get("cf-connecting-ip")?.trim() ||
     "unknown"
   );
 }
@@ -110,10 +111,40 @@ export default {
         }
 
         try {
-          const body = (await request.json()) as {
-            message?: unknown;
-            history?: unknown;
-          };
+          const contentLength = Number(request.headers.get("content-length") || "0");
+          if (Number.isFinite(contentLength) && contentLength > 32_768) {
+            return new Response(JSON.stringify({ error: "Request payload too large." }), {
+              status: 413,
+              headers: { "content-type": "application/json; charset=utf-8" },
+            });
+          }
+
+          let rawText: string;
+          try {
+            rawText = await request.text();
+          } catch {
+            return new Response(JSON.stringify({ error: "Invalid request body." }), {
+              status: 400,
+              headers: { "content-type": "application/json; charset=utf-8" },
+            });
+          }
+          if (rawText.length > 32_768) {
+            return new Response(JSON.stringify({ error: "Request payload too large." }), {
+              status: 413,
+              headers: { "content-type": "application/json; charset=utf-8" },
+            });
+          }
+
+          let body: { message?: unknown; history?: unknown };
+          try {
+            body = JSON.parse(rawText) as { message?: unknown; history?: unknown };
+          } catch {
+            return new Response(JSON.stringify({ error: "Invalid JSON payload." }), {
+              status: 400,
+              headers: { "content-type": "application/json; charset=utf-8" },
+            });
+          }
+
           const rawMessage = typeof body.message === "string" ? body.message.trim() : "";
           if (!rawMessage) {
             return new Response(JSON.stringify({ error: "Message is required." }), {
@@ -151,7 +182,7 @@ export default {
             unknown
           >;
 
-          return await handleAiChatStream(rawMessage, history, serverEnv);
+          return await handleAiChatStream(rawMessage, history, serverEnv, request.signal);
         } catch (apiErr) {
           console.error("API /api/chat error:", apiErr);
           return new Response(JSON.stringify({ error: "Failed to process AI chat request" }), {

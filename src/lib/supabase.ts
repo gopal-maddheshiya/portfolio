@@ -8,6 +8,7 @@ import {
   CERTIFICATIONS,
   CODING_PROFILES,
   CONTACT_DATA,
+  DEFAULT_AI_CONFIG,
   DEFAULT_SECTION_HEADERS,
   DSA_INFO,
   EDUCATION,
@@ -20,6 +21,7 @@ import {
   SKILL_GROUPS,
   type AboutData,
   type AcademicMediaItem,
+  type AiConfig,
   type Certification,
   type CodingProfile,
   type ContactData,
@@ -66,6 +68,7 @@ export interface PortfolioData {
   faqs: FAQItem[];
   resumeCTA: ResumeCTAData;
   contactData: ContactData;
+  aiConfig?: AiConfig | undefined;
   sectionHeaders?: SectionHeadersMap | undefined;
   updatedAt?: string | undefined;
 }
@@ -87,6 +90,7 @@ export const DEFAULT_PORTFOLIO_DATA: PortfolioData = {
   faqs: FAQS,
   resumeCTA: RESUME_CTA_DATA,
   contactData: CONTACT_DATA,
+  aiConfig: DEFAULT_AI_CONFIG,
   sectionHeaders: DEFAULT_SECTION_HEADERS,
 };
 
@@ -198,6 +202,22 @@ export function parsePortfolioContent(rawContent: unknown, updatedAt?: string): 
         ? { availabilityNote: resolvedAvailabilityNote }
         : {}),
     },
+    aiConfig: (() => {
+      const rawAi = pickObject<Partial<AiConfig>>("aiConfig");
+      const rawStarters = Array.isArray(rawAi.starterQuestions)
+        ? rawAi.starterQuestions
+            .filter((item): item is string => typeof item === "string" && item.trim().length > 0)
+            .slice(0, 5)
+        : DEFAULT_AI_CONFIG.starterQuestions;
+      return {
+        enabled: typeof rawAi.enabled === "boolean" ? rawAi.enabled : DEFAULT_AI_CONFIG.enabled,
+        welcomeMessage:
+          typeof rawAi.welcomeMessage === "string" && rawAi.welcomeMessage.trim().length > 0
+            ? rawAi.welcomeMessage
+            : DEFAULT_AI_CONFIG.welcomeMessage,
+        starterQuestions: rawStarters,
+      };
+    })(),
     featuredSkills: pickArray<string>("featuredSkills", []),
     sectionHeaders: (() => {
       const rawHeaders = pickObject<Record<string, unknown>>("sectionHeaders");
@@ -473,6 +493,8 @@ export async function fetchPortfolioData(forceFresh = false): Promise<PortfolioD
         console.warn("Supabase fetch warning (using fallback cache):", error.message);
         const fallback = cachedPortfolioData || DEFAULT_PORTFOLIO_DATA;
         cachedPortfolioData = fallback;
+        // Brief cooldown prevents repeated slow timeouts during transient outages
+        lastPortfolioFetchTime = Date.now() - PORTFOLIO_CACHE_TTL_MS + 30_000;
         return fallback;
       }
 
@@ -488,6 +510,7 @@ export async function fetchPortfolioData(forceFresh = false): Promise<PortfolioD
 
     const fallback = cachedPortfolioData || DEFAULT_PORTFOLIO_DATA;
     cachedPortfolioData = fallback;
+    lastPortfolioFetchTime = Date.now() - PORTFOLIO_CACHE_TTL_MS + 30_000;
     return fallback;
   })();
 

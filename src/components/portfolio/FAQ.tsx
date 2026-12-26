@@ -30,6 +30,7 @@ type Category = (typeof CATEGORIES)[number];
 
 export function FAQ() {
   const { data } = usePortfolio();
+  const aiEnabled = data.aiConfig?.enabled !== false;
   const { total: leetCodeTotal } = useLeetCodeStats(data.personalInfo?.leetcodeUsername);
   const rawFaqs = data.faqs && data.faqs.length > 0 ? data.faqs : FAQS;
   const faqs = useMemo(() => {
@@ -202,14 +203,16 @@ export function FAQ() {
               />
             </button>
 
-            <button
-              type="button"
-              onClick={() => handleAskAI()}
-              className="inline-flex items-center justify-center gap-2 py-2 text-xs sm:text-sm font-medium text-muted-foreground hover:text-primary hover:underline underline-offset-4 transition-colors cursor-pointer"
-            >
-              <MessageSquareText className="size-4 text-primary shrink-0" aria-hidden="true" />
-              <span>Ask Custom Question to AI</span>
-            </button>
+            {aiEnabled ? (
+              <button
+                type="button"
+                onClick={() => handleAskAI()}
+                className="inline-flex items-center justify-center gap-2 py-2 text-xs sm:text-sm font-medium text-muted-foreground hover:text-primary hover:underline underline-offset-4 transition-colors cursor-pointer"
+              >
+                <MessageSquareText className="size-4 text-primary shrink-0" aria-hidden="true" />
+                <span>Ask Custom Question to AI</span>
+              </button>
+            ) : null}
           </div>
         </div>
       </div>
@@ -380,16 +383,18 @@ export function FAQ() {
                           {faq.answer}
                         </div>
 
-                        <div className="mt-3 pl-3 flex items-center gap-3">
-                          <button
-                            type="button"
-                            onClick={() => handleAskAI(faq.question)}
-                            className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline underline-offset-2 cursor-pointer"
-                          >
-                            <MessageSquareText className="size-3.5" />
-                            <span>Ask AI more about this</span>
-                          </button>
-                        </div>
+                        {aiEnabled ? (
+                          <div className="mt-3 pl-3 flex items-center gap-3">
+                            <button
+                              type="button"
+                              onClick={() => handleAskAI(faq.question)}
+                              className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline underline-offset-2 cursor-pointer"
+                            >
+                              <MessageSquareText className="size-3.5" />
+                              <span>Ask AI more about this</span>
+                            </button>
+                          </div>
+                        ) : null}
                       </div>
                     )}
                   </article>
@@ -405,14 +410,16 @@ export function FAQ() {
               <span className="font-mono text-[11px]">Verified Portfolio Quick Facts</span>
             </div>
 
-            <button
-              type="button"
-              onClick={() => handleAskAI()}
-              className="inline-flex items-center justify-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-4 py-1.5 text-xs font-semibold text-primary transition-[background-color,border-color,transform] duration-200 hover:border-primary/40 hover:bg-primary/18 active:scale-[0.98] cursor-pointer"
-            >
-              <MessageSquareText className="size-3.5" aria-hidden="true" />
-              <span>Ask Custom Question to AI</span>
-            </button>
+            {aiEnabled ? (
+              <button
+                type="button"
+                onClick={() => handleAskAI()}
+                className="inline-flex items-center justify-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-4 py-1.5 text-xs font-semibold text-primary transition-[background-color,border-color,transform] duration-200 hover:border-primary/40 hover:bg-primary/18 active:scale-[0.98] cursor-pointer"
+              >
+                <MessageSquareText className="size-3.5" aria-hidden="true" />
+                <span>Ask Custom Question to AI</span>
+              </button>
+            ) : null}
           </div>
         </div>
       </div>
