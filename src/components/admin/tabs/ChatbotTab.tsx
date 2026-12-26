@@ -1,4 +1,5 @@
-import { ArrowUpRight, Bot, RotateCcw } from "lucide-react";
+import { ArrowUpRight, RotateCcw } from "lucide-react";
+import { AskGopalIcon } from "@/components/ai/AskGopalIcon";
 import { DEFAULT_AI_CONFIG, type AiConfig } from "@/data/profile";
 import type { PortfolioData } from "@/lib/supabase";
 import { TagListInput } from "@/components/admin/ui/TagListInput";
@@ -35,7 +36,7 @@ export function ChatbotTab({ data, updateData }: ChatbotTabProps) {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border pb-4">
           <div>
             <h2 className="font-display font-bold text-lg text-foreground flex items-center gap-2">
-              <Bot className="size-5 text-primary" />
+              <AskGopalIcon className="size-5 text-primary" />
               <span>Ask Gopal AI Assistant</span>
             </h2>
             <p className="text-xs text-muted-foreground mt-0.5">
@@ -125,7 +126,7 @@ export function ChatbotTab({ data, updateData }: ChatbotTabProps) {
           }`}
         >
           <div className="flex items-center gap-1.5 text-[11px] font-mono font-medium text-primary border-b border-border/50 pb-1.5">
-            <Bot className="size-3.5" aria-hidden="true" />
+            <AskGopalIcon className="size-4" />
             <span>Ask Gopal</span>
           </div>
           <p className="text-xs sm:text-sm text-foreground/90 whitespace-pre-line leading-relaxed">

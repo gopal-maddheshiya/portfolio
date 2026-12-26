@@ -1,7 +1,6 @@
 import { memo, useState } from "react";
 import {
   ArrowUpRight,
-  Bot,
   Check,
   Code2,
   Copy,
@@ -38,9 +37,11 @@ function CodeBlock({
   };
 
   return (
-    <div className="relative my-2.5 overflow-hidden rounded-xl border border-border/80 bg-surface font-mono text-xs shadow-xs">
+    <div className="relative my-3 overflow-hidden rounded-xl border border-border/75 bg-surface font-mono text-xs">
       <div className="flex items-center justify-between border-b border-border/60 bg-muted/40 px-3 py-1.5 text-[11px] text-muted-foreground">
-        <span className="font-medium text-foreground/80 uppercase">{language || "code"}</span>
+        <span className="font-medium text-foreground/80 uppercase tracking-wide">
+          {language || "code"}
+        </span>
         <button
           type="button"
           onClick={handleCopy}
@@ -66,12 +67,49 @@ function CodeBlock({
         <code>
           {code}
           {isStreaming ? (
-            <span className="inline-block w-1.5 h-3.5 bg-primary animate-pulse ml-0.5 align-middle rounded-xs" />
+            <span
+              aria-hidden="true"
+              className="inline-block w-[2px] h-3.5 bg-primary ml-0.5 align-middle rounded-full"
+            />
           ) : null}
         </code>
       </pre>
     </div>
   );
+}
+
+/**
+ * Stabilizes partial markdown while streaming so bold/code/link syntax never pops or
+ * expands raw URLs across lines before collapsing once the closing delimiter arrives.
+ */
+function stabilizeStreamingMarkdown(raw: string): string {
+  let text = raw;
+
+  // Hide an incomplete trailing markdown URL `[Label](https://partial...` -> `Label`
+  // so the paragraph never expands across extra lines and snaps back on `)`.
+  text = text.replace(/\[([^\]\n]+)\]\([^)\n]*$/, "$1");
+  // Hide a dangling `[Label` opening only at the very end if followed by no closing `]`
+  text = text.replace(/\[([^\]\n]{1,40})$/, "$1");
+
+  // Auto-close an odd trailing **bold segment so text renders bold immediately without raw `**`
+  const boldCount = (text.match(/\*\*/g) || []).length;
+  if (boldCount % 2 === 1) {
+    text = text.endsWith("**") ? text.slice(0, -2) : `${text}**`;
+  }
+
+  // Strip a lone trailing `*` waiting for the next character
+  if (/(?<!\*)\*$/.test(text)) {
+    text = text.slice(0, -1);
+  }
+
+  // Auto-close an odd inline backtick outside fenced code blocks
+  const nonFenced = text.replace(/```[\s\S]*?(?:```|$)/g, "");
+  const tickCount = (nonFenced.match(/`/g) || []).length;
+  if (tickCount % 2 === 1) {
+    text = text.endsWith("`") ? text.slice(0, -1) : `${text}\``;
+  }
+
+  return text;
 }
 
 function formatInline(str: string, depth = 0): React.ReactNode[] {
@@ -109,11 +147,11 @@ function formatInline(str: string, depth = 0): React.ReactNode[] {
             href={href}
             target={isExternal ? "_blank" : undefined}
             rel={isExternal ? "noopener noreferrer" : undefined}
-            className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline underline-offset-2 transition-colors"
+            className="inline-flex items-center gap-0.5 font-medium text-primary hover:underline underline-offset-2"
           >
             <span>{label}</span>
             {isExternal ? (
-              <ExternalLink className="size-2.5 inline-block ml-0.5 opacity-70" />
+              <ExternalLink className="size-2.5 inline-block ml-0.5 opacity-75 shrink-0" />
             ) : null}
           </a>
         ),
@@ -154,7 +192,7 @@ function formatInline(str: string, depth = 0): React.ReactNode[] {
         render: () => (
           <code
             key={`${depth}-${key++}`}
-            className="rounded-md border border-border/70 bg-muted/70 px-1.5 py-0.5 font-mono text-[11px] font-medium text-primary"
+            className="rounded-md bg-muted/80 px-1.5 py-0.5 font-mono text-[11.5px] font-medium text-primary"
           >
             {codeText}
           </code>
@@ -189,7 +227,10 @@ function renderFormattedMarkdown(text: string, isStreaming?: boolean) {
   while (cursor < text.length) {
     const fenceStart = text.indexOf("```", cursor);
     if (fenceStart === -1) {
-      segments.push(renderTextLines(text.slice(cursor), segKey++, isStreaming));
+      const tail = isStreaming
+        ? stabilizeStreamingMarkdown(text.slice(cursor))
+        : text.slice(cursor);
+      segments.push(renderTextLines(tail, segKey++, isStreaming));
       cursor = text.length;
       break;
     }
@@ -200,7 +241,6 @@ function renderFormattedMarkdown(text: string, isStreaming?: boolean) {
 
     const headerEnd = text.indexOf("\n", fenceStart + 3);
     if (headerEnd === -1) {
-      // Opening fence still arriving mid-stream
       if (isStreaming) {
         segments.push(
           <CodeBlock
@@ -219,7 +259,6 @@ function renderFormattedMarkdown(text: string, isStreaming?: boolean) {
     const language = text.slice(fenceStart + 3, headerEnd).trim() || undefined;
     const fenceClose = text.indexOf("```", headerEnd + 1);
     if (fenceClose === -1) {
-      // Unclosed fenced code block (prevents flashing raw backticks while streaming)
       const code = text.slice(headerEnd + 1).replace(/^\n/, "");
       segments.push(
         <CodeBlock
@@ -241,17 +280,26 @@ function renderFormattedMarkdown(text: string, isStreaming?: boolean) {
   return segments;
 }
 
+function StreamCaret() {
+  return (
+    <span
+      aria-hidden="true"
+      className="inline-block w-[2px] h-[0.95em] bg-primary ml-1 align-[-0.12em] rounded-full opacity-90"
+    />
+  );
+}
+
 function renderTextLines(rawText: string, groupKey: number, isStreaming?: boolean) {
   const lines = rawText.split("\n");
 
   return (
-    <div key={`group-${groupKey}`} className="space-y-0.5">
+    <div key={`group-${groupKey}`} className="space-y-1.5">
       {lines.map((line, lineIdx) => {
         const trimmed = line.trim();
         const isLastLine = lineIdx === lines.length - 1;
 
         if (!trimmed) {
-          return <div key={lineIdx} className="h-1.5" />;
+          return <div key={lineIdx} className="h-1" />;
         }
 
         // Headings (###, ##, #)
@@ -259,10 +307,9 @@ function renderTextLines(rawText: string, groupKey: number, isStreaming?: boolea
           return (
             <h4
               key={lineIdx}
-              className="font-display text-xs sm:text-sm font-bold text-foreground mt-2.5 mb-1 flex items-center gap-1.5"
+              className="font-display text-[13px] sm:text-sm font-semibold text-foreground pt-2 pb-0.5 tracking-tight"
             >
-              <span className="size-1.5 rounded-full bg-primary shrink-0" />
-              <span>{formatInline(trimmed.slice(4))}</span>
+              {formatInline(trimmed.slice(4))}
             </h4>
           );
         }
@@ -271,7 +318,7 @@ function renderTextLines(rawText: string, groupKey: number, isStreaming?: boolea
           return (
             <h3
               key={lineIdx}
-              className="font-display text-sm font-bold text-foreground mt-2.5 mb-1 border-b border-border/40 pb-1"
+              className="font-display text-sm sm:text-[15px] font-semibold text-foreground pt-2 pb-1 border-b border-border/45 tracking-tight"
             >
               {formatInline(headingText)}
             </h3>
@@ -284,14 +331,12 @@ function renderTextLines(rawText: string, groupKey: number, isStreaming?: boolea
           return (
             <div
               key={lineIdx}
-              className="flex items-start gap-2 my-1 text-xs sm:text-sm leading-relaxed"
+              className="flex items-start gap-2.5 text-[13px] sm:text-[14px] leading-[1.6] text-foreground/92"
             >
-              <span className="size-1.5 rounded-full bg-primary mt-1.5 shrink-0" />
+              <span className="size-1.5 rounded-full bg-primary/85 mt-[0.58em] shrink-0" />
               <span className="flex-1 min-w-0">
                 {formatInline(bulletText)}
-                {isStreaming && isLastLine ? (
-                  <span className="inline-block w-1.5 h-3.5 bg-primary animate-pulse ml-0.5 align-middle rounded-xs" />
-                ) : null}
+                {isStreaming && isLastLine ? <StreamCaret /> : null}
               </span>
             </div>
           );
@@ -303,27 +348,23 @@ function renderTextLines(rawText: string, groupKey: number, isStreaming?: boolea
           return (
             <div
               key={lineIdx}
-              className="flex items-start gap-2 my-1 text-xs sm:text-sm leading-relaxed"
+              className="flex items-start gap-2.5 text-[13px] sm:text-[14px] leading-[1.6] text-foreground/92"
             >
-              <span className="font-mono text-[11px] font-bold text-primary shrink-0 mt-0.5 bg-primary/10 size-4.5 rounded-full flex items-center justify-center">
+              <span className="font-mono text-[11px] font-semibold text-primary shrink-0 mt-[0.18em] bg-primary/10 min-w-5 h-5 px-1 rounded-full inline-flex items-center justify-center tabular-nums">
                 {numMatch[1]}
               </span>
               <span className="flex-1 min-w-0">
                 {formatInline(numMatch[2])}
-                {isStreaming && isLastLine ? (
-                  <span className="inline-block w-1.5 h-3.5 bg-primary animate-pulse ml-0.5 align-middle rounded-xs" />
-                ) : null}
+                {isStreaming && isLastLine ? <StreamCaret /> : null}
               </span>
             </div>
           );
         }
 
         return (
-          <p key={lineIdx} className="text-xs sm:text-sm leading-relaxed my-1 text-foreground/90">
+          <p key={lineIdx} className="text-[13px] sm:text-[14px] leading-[1.62] text-foreground/92">
             {formatInline(line)}
-            {isStreaming && isLastLine ? (
-              <span className="inline-block w-1.5 h-3.5 bg-primary animate-pulse ml-0.5 align-middle rounded-xs" />
-            ) : null}
+            {isStreaming && isLastLine ? <StreamCaret /> : null}
           </p>
         );
       })}
@@ -381,99 +422,93 @@ export const AIChatMessage = memo(function AIChatMessage({
 
   if (isUser) {
     return (
-      <div className="flex justify-end w-full animate-in fade-in-50 slide-in-from-bottom-1">
-        <div className="max-w-[85%] sm:max-w-[78%] rounded-2xl rounded-tr-xs bg-primary text-primary-foreground px-4 py-2.5 text-xs sm:text-sm font-medium shadow-xs">
-          <p className="leading-relaxed whitespace-pre-wrap">{message.content}</p>
+      <div className="flex justify-end w-full [contain:layout_style]">
+        <div className="max-w-[84%] sm:max-w-[78%] rounded-2xl rounded-br-sm bg-primary text-primary-foreground px-3.5 py-2.5 text-[13px] sm:text-[14px] font-medium leading-relaxed shadow-2xs">
+          <p className="whitespace-pre-wrap break-words">{message.content}</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="w-full flex flex-col gap-1.5 animate-in fade-in-50 slide-in-from-bottom-1">
-      {/* Full-width Assistant Card (no mobile backdrop-blur for smooth scrolling) */}
-      <div className="w-full rounded-2xl rounded-tl-xs border border-border/80 bg-card px-4 py-3 text-xs sm:text-sm text-card-foreground shadow-soft">
-        <div className="flex items-center justify-between gap-2 mb-2 border-b border-border/50 pb-1.5">
-          <div className="flex items-center gap-1.5 text-[11px] font-mono font-medium text-primary">
-            <Bot className="size-3.5" aria-hidden="true" />
-            <span>Ask Gopal</span>
-          </div>
-
-          {!isStreaming ? (
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={handleCopyMessage}
-                aria-label="Copy response"
-                title="Copy response"
-                className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-mono text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors cursor-pointer"
-              >
-                {copiedMsg ? (
-                  <>
-                    <Check className="size-3 text-primary" aria-hidden="true" />
-                    <span className="text-primary">Copied</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="size-3" aria-hidden="true" />
-                    <span className="hidden sm:inline">Copy</span>
-                  </>
-                )}
-              </button>
-
-              {canRetry && onRetry ? (
-                <button
-                  type="button"
-                  onClick={() => onRetry(message)}
-                  aria-label="Regenerate response"
-                  title="Regenerate response"
-                  className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-mono text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors cursor-pointer"
-                >
-                  <RotateCcw className="size-3" aria-hidden="true" />
-                  <span className="hidden sm:inline">Retry</span>
-                </button>
-              ) : null}
-            </div>
-          ) : null}
-        </div>
-
-        <div className="space-y-0.5">{renderFormattedMarkdown(message.content, isStreaming)}</div>
+    <div className="w-full space-y-2 [contain:layout_style]">
+      {/* Full-width Open Content Column (zero wasted left gutter) */}
+      <div className="text-foreground break-words">
+        {renderFormattedMarkdown(message.content, isStreaming)}
       </div>
 
-      {/* Action Buttons (single clean Lucide icon, no duplicate emoji) */}
-      {message.actions && message.actions.length > 0 && !isStreaming ? (
-        <div className="flex flex-wrap gap-1.5 mt-0.5">
-          {message.actions.map((act, i) => (
-            <button
-              key={`${act.action || "link"}-${i}`}
-              type="button"
-              onClick={() => onActionClick?.(act)}
-              className="group inline-flex min-h-8 items-center gap-1.5 rounded-xl border border-border/80 bg-surface px-3 py-1.5 font-mono text-xs font-medium text-foreground shadow-2xs transition-colors duration-200 hover:border-primary/50 hover:bg-primary/10 hover:text-primary active:scale-95 cursor-pointer"
-            >
-              {getActionIcon(act.action)}
-              <span>{act.label}</span>
-            </button>
-          ))}
-        </div>
-      ) : null}
+      {/* Action Buttons + Subtle Copy/Retry Row (only after response finishes) */}
+      {!isStreaming ? (
+        <div className="space-y-2 pt-0.5">
+          {message.actions && message.actions.length > 0 ? (
+            <div className="flex flex-wrap gap-1.5">
+              {message.actions.map((act, i) => (
+                <button
+                  key={`${act.action || "link"}-${i}`}
+                  type="button"
+                  onClick={() => onActionClick?.(act)}
+                  className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-3 py-1 text-[11.5px] font-medium text-primary transition-colors hover:border-primary/45 hover:bg-primary/16 active:scale-95 cursor-pointer"
+                >
+                  {getActionIcon(act.action)}
+                  <span>{act.label}</span>
+                </button>
+              ))}
+            </div>
+          ) : null}
 
-      {/* Suggestion Chips */}
-      {message.suggestions && message.suggestions.length > 0 && !isStreaming ? (
-        <div className="flex flex-wrap gap-1.5 mt-1">
-          {message.suggestions.map((sug, i) => (
+          {message.suggestions && message.suggestions.length > 0 ? (
+            <div className="flex flex-wrap gap-1.5">
+              {message.suggestions.map((sug, i) => (
+                <button
+                  key={`${sug}-${i}`}
+                  type="button"
+                  onClick={() => onSuggestionClick?.(sug)}
+                  className="group inline-flex min-h-7.5 items-center gap-1 rounded-full border border-border/75 bg-surface/60 px-2.5 py-1 text-[11.5px] text-muted-foreground transition-colors hover:border-primary/40 hover:bg-secondary/75 hover:text-foreground active:scale-95 cursor-pointer text-left"
+                >
+                  <ArrowUpRight
+                    className="size-3 text-primary/85 shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                    aria-hidden="true"
+                  />
+                  <span>{sug}</span>
+                </button>
+              ))}
+            </div>
+          ) : null}
+
+          <div className="flex items-center gap-1 pt-0.5">
             <button
-              key={`${sug}-${i}`}
               type="button"
-              onClick={() => onSuggestionClick?.(sug)}
-              className="group inline-flex min-h-7 items-center gap-1 rounded-full border border-border/70 bg-secondary/75 px-2.5 py-1 text-[11px] text-muted-foreground transition-colors duration-200 hover:border-primary/40 hover:bg-secondary hover:text-foreground active:scale-95 cursor-pointer text-left"
+              onClick={handleCopyMessage}
+              aria-label="Copy response"
+              title="Copy response"
+              className="inline-flex min-h-7 items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-mono text-muted-foreground hover:bg-secondary/80 hover:text-foreground transition-colors cursor-pointer"
             >
-              <ArrowUpRight
-                className="size-2.5 text-primary shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                aria-hidden="true"
-              />
-              <span>{sug}</span>
+              {copiedMsg ? (
+                <>
+                  <Check className="size-3 text-primary" aria-hidden="true" />
+                  <span className="text-primary">Copied</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="size-3" aria-hidden="true" />
+                  <span>Copy</span>
+                </>
+              )}
             </button>
-          ))}
+
+            {canRetry && onRetry ? (
+              <button
+                type="button"
+                onClick={() => onRetry(message)}
+                aria-label="Regenerate response"
+                title="Regenerate response"
+                className="inline-flex min-h-7 items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-mono text-muted-foreground hover:bg-secondary/80 hover:text-foreground transition-colors cursor-pointer"
+              >
+                <RotateCcw className="size-3" aria-hidden="true" />
+                <span>Retry</span>
+              </button>
+            ) : null}
+          </div>
         </div>
       ) : null}
     </div>

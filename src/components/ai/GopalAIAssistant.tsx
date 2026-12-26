@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUp, Bot, Loader2, Maximize2, Minimize2, RotateCcw, Square, X } from "lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ArrowDown, ArrowUp, Maximize2, Minimize2, RotateCcw, Square, X } from "lucide-react";
 import { gsap } from "gsap";
 
 import { prefersReducedMotion } from "@/lib/motion";
@@ -11,8 +11,10 @@ import type { ChatAction, ChatMessage } from "@/lib/ai-knowledge";
 import { pauseSmoothScroll, resumeSmoothScroll, scrollToId } from "@/lib/scroll";
 import { cn } from "@/lib/utils";
 import { AIChatMessage } from "./AIChatMessage";
+import { AskGopalIcon } from "./AskGopalIcon";
 
 const CHAT_STORAGE_KEY = "ask_gopal_chat_session_v1";
+const CHAT_HISTORY_KEY = "__askGopalOpen";
 const MAX_STORED_MESSAGES = 40;
 
 let msgSeq = 0;
@@ -71,6 +73,7 @@ export function GopalAIAssistant() {
   const [isStreaming, setIsStreaming] = useState(false);
   const [showDiscoveryCue, setShowDiscoveryCue] = useState(false);
   const [isVisible, setIsVisible] = useState(true);
+  const [showScrollBottom, setShowScrollBottom] = useState(false);
   const [mobileViewportStyle, setMobileViewportStyle] = useState<{
     top: number;
     height: number;
@@ -91,15 +94,19 @@ export function GopalAIAssistant() {
   const abortControllerRef = useRef<AbortController | null>(null);
   const isNearBottomRef = useRef(true);
   const wasOpenRef = useRef(false);
+  const hasHistoryEntryRef = useRef(false);
 
-  // Typewriter Streaming Engine Refs
+  // Smooth requestAnimationFrame streaming engine refs
   const bufferRef = useRef<string>("");
   const isDoneRef = useRef<boolean>(false);
   const completionDataRef = useRef<{
     suggestions: string[];
     actions?: ChatAction[] | undefined;
   } | null>(null);
-  const timerRef = useRef<number | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const lastFrameTimeRef = useRef<number>(0);
+  const charCarryRef = useRef<number>(0);
+  const currentRateRef = useRef<number>(78);
 
   const dispatchVisibility = useCallback((visible: boolean) => {
     if (typeof window !== "undefined") {
@@ -114,10 +121,13 @@ export function GopalAIAssistant() {
       abortControllerRef.current.abort();
       abortControllerRef.current = null;
     }
-    if (timerRef.current !== null) {
-      clearTimeout(timerRef.current);
-      timerRef.current = null;
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
     }
+    lastFrameTimeRef.current = 0;
+    charCarryRef.current = 0;
+    currentRateRef.current = 78;
     // Flush any already-buffered text cleanly before stopping so partial answer stays readable
     const remaining = bufferRef.current;
     bufferRef.current = "";
@@ -246,7 +256,11 @@ export function GopalAIAssistant() {
 
     const handleMessagesScroll = () => {
       const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
-      isNearBottomRef.current = distanceFromBottom < 96;
+      const near = distanceFromBottom < 88;
+      isNearBottomRef.current = near;
+      setShowScrollBottom((prev) =>
+        prev !== !near && el.scrollHeight > el.clientHeight + 120 ? !near : near ? false : prev,
+      );
     };
 
     handleMessagesScroll();
@@ -254,14 +268,19 @@ export function GopalAIAssistant() {
     return () => el.removeEventListener("scroll", handleMessagesScroll);
   }, [isOpen]);
 
-  // Auto-scroll only when near bottom; instant during streaming to prevent smooth-scroll jitter
-  useEffect(() => {
+  // Synchronous layout scroll keeps bottom pinned with zero 1-frame rubber-band flicker
+  useLayoutEffect(() => {
     if (!isOpen || !scrollRef.current || !isNearBottomRef.current) return;
-    scrollRef.current.scrollTo({
-      top: scrollRef.current.scrollHeight,
-      behavior: isStreaming ? "auto" : "smooth",
-    });
+    scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
   }, [messages, isStreaming, loading, isOpen]);
+
+  const handleJumpToLatest = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    isNearBottomRef.current = true;
+    setShowScrollBottom(false);
+    el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+  }, []);
 
   // Mobile body scroll lock + soft-keyboard visualViewport tracking
   useEffect(() => {
@@ -403,6 +422,13 @@ export function GopalAIAssistant() {
   useEffect(() => {
     if (!aiConfig.enabled) {
       stopActiveStream();
+      if (hasHistoryEntryRef.current) {
+        hasHistoryEntryRef.current = false;
+        const st = window.history.state as Record<string, unknown> | null;
+        if (st && st[CHAT_HISTORY_KEY] === true) {
+          window.history.back();
+        }
+      }
       setIsOpen(false);
       isVisibleRef.current = true;
       setIsVisible(true);
@@ -440,29 +466,87 @@ export function GopalAIAssistant() {
     };
   }, [aiConfig.enabled, dispatchVisibility]);
 
-  const handleClose = useCallback(() => {
-    stopActiveStream();
-    if (pendingQuestionTimerRef.current) {
-      clearTimeout(pendingQuestionTimerRef.current);
-      pendingQuestionTimerRef.current = null;
+  const handleClose = useCallback(
+    (fromPopState = false) => {
+      stopActiveStream();
+      if (pendingQuestionTimerRef.current) {
+        clearTimeout(pendingQuestionTimerRef.current);
+        pendingQuestionTimerRef.current = null;
+      }
+      if (!fromPopState && hasHistoryEntryRef.current) {
+        hasHistoryEntryRef.current = false;
+        const st = window.history.state as Record<string, unknown> | null;
+        if (st && st[CHAT_HISTORY_KEY] === true) {
+          window.history.back();
+        }
+      } else if (fromPopState) {
+        hasHistoryEntryRef.current = false;
+      }
+      const modal = modalRef.current;
+      if (modal && !prefersReducedMotion()) {
+        gsap.to(modal, {
+          opacity: 0,
+          scale: 0.92,
+          y: 14,
+          duration: 0.2,
+          ease: "power2.in",
+          overwrite: "auto",
+          onComplete: () => {
+            setIsOpen(false);
+          },
+        });
+      } else {
+        setIsOpen(false);
+      }
+    },
+    [stopActiveStream],
+  );
+
+  // Clean up any stale history flag if page reloaded while chat was previously open
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const st = window.history.state as Record<string, unknown> | null;
+    if (st && st[CHAT_HISTORY_KEY] === true && !isOpen) {
+      const cleaned = { ...st };
+      delete cleaned[CHAT_HISTORY_KEY];
+      window.history.replaceState(cleaned, "", window.location.href);
     }
-    const modal = modalRef.current;
-    if (modal && !prefersReducedMotion()) {
-      gsap.to(modal, {
-        opacity: 0,
-        scale: 0.92,
-        y: 14,
-        duration: 0.2,
-        ease: "power2.in",
-        overwrite: "auto",
-        onComplete: () => {
-          setIsOpen(false);
-        },
-      });
-    } else {
-      setIsOpen(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Push a reversible history entry while chat is open so mobile Back button closes chat instead of leaving the site
+  useEffect(() => {
+    if (!isOpen || typeof window === "undefined") return;
+
+    const currentState =
+      window.history.state && typeof window.history.state === "object"
+        ? (window.history.state as Record<string, unknown>)
+        : {};
+
+    if (currentState[CHAT_HISTORY_KEY] !== true && !hasHistoryEntryRef.current) {
+      window.history.pushState(
+        { ...currentState, [CHAT_HISTORY_KEY]: true },
+        "",
+        window.location.href,
+      );
+      hasHistoryEntryRef.current = true;
+    } else if (currentState[CHAT_HISTORY_KEY] === true) {
+      hasHistoryEntryRef.current = true;
     }
-  }, [stopActiveStream]);
+
+    const onPopState = () => {
+      if (!hasHistoryEntryRef.current) return;
+      const st = window.history.state as Record<string, unknown> | null;
+      if (!st || st[CHAT_HISTORY_KEY] !== true) {
+        handleClose(true);
+      }
+    };
+
+    window.addEventListener("popstate", onPopState);
+    return () => {
+      window.removeEventListener("popstate", onPopState);
+    };
+  }, [isOpen, handleClose]);
 
   // Close open assistant window on Escape
   useEffect(() => {
@@ -545,33 +629,96 @@ export function GopalAIAssistant() {
   }, [stopActiveStream]);
 
   const startTypewriterLoop = () => {
-    if (timerRef.current !== null) {
-      clearTimeout(timerRef.current);
-      timerRef.current = null;
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
     }
+    lastFrameTimeRef.current = 0;
+    charCarryRef.current = 0;
+    currentRateRef.current = 78;
 
-    const tick = () => {
-      if (bufferRef.current.length > 0) {
-        // Smooth ~30fps typewriter cadence — fluid visuals with half the re-render churn
-        const len = bufferRef.current.length;
-        const charsToTake = len > 140 ? 28 : len > 70 ? 16 : len > 25 ? 8 : 3;
-        const piece = bufferRef.current.slice(0, charsToTake);
-        bufferRef.current = bufferRef.current.slice(charsToTake);
+    // Advance past hidden markdown URL syntax `[Label](https://...)` in one step so typing never stalls on URLs
+    const computeSliceEnd = (buf: string, rawTake: number): number => {
+      let end = Math.min(buf.length, rawTake);
+      if (end <= 0) return 0;
 
-        setMessages((prev) => {
-          const next = [...prev];
-          const last = next[next.length - 1];
-          if (last && last.role === "assistant") {
-            next[next.length - 1] = {
-              ...last,
-              content: last.content + piece,
-            };
+      // Avoid splitting a surrogate pair (emoji) in half
+      const lastCode = buf.charCodeAt(end - 1);
+      if (lastCode >= 0xd800 && lastCode <= 0xdbff && end < buf.length) {
+        end += 1;
+      }
+
+      // If cursor lands inside `](url...)`, jump cleanly to just after the closing `)`
+      const slice = buf.slice(0, end);
+      const openUrlIdx = slice.lastIndexOf("](");
+      if (openUrlIdx !== -1 && slice.indexOf(")", openUrlIdx) === -1) {
+        const closeIdx = buf.indexOf(")", openUrlIdx);
+        if (closeIdx !== -1) {
+          return closeIdx + 1;
+        }
+        // Wait briefly for closing `)` unless buffer is large/done
+        if (!isDoneRef.current && buf.length < 180) {
+          return openUrlIdx > 0 ? openUrlIdx : 0;
+        }
+      }
+
+      // Avoid splitting `**` delimiter across frames
+      if (end < buf.length && buf[end - 1] === "*" && buf[end] === "*") {
+        end += 1;
+      }
+
+      return end;
+    };
+
+    const reducedMotion = prefersReducedMotion();
+
+    const frame = (now: number) => {
+      if (lastFrameTimeRef.current === 0) {
+        lastFrameTimeRef.current = now;
+      }
+      const dt = Math.min(64, Math.max(0, now - lastFrameTimeRef.current));
+      lastFrameTimeRef.current = now;
+
+      const buf = bufferRef.current;
+      if (buf.length > 0) {
+        let take = 0;
+        if (reducedMotion) {
+          take = buf.length;
+        } else {
+          // Balanced ChatGPT-like reading cadence (~78 chars/sec base, gentle cap ~145 chars/sec for long answers)
+          const targetRate = 78 + Math.min(67, buf.length * 0.14);
+          currentRateRef.current += (targetRate - currentRateRef.current) * 0.1;
+          charCarryRef.current += (currentRateRef.current * dt) / 1000;
+          const whole = Math.floor(charCarryRef.current);
+          if (whole > 0) {
+            take = computeSliceEnd(buf, whole);
+            if (take > 0) {
+              charCarryRef.current = Math.max(0, charCarryRef.current - Math.min(whole, take));
+            }
           }
-          return next;
-        });
+        }
 
-        timerRef.current = window.setTimeout(tick, 32);
-      } else if (isDoneRef.current) {
+        if (take > 0) {
+          const piece = buf.slice(0, take);
+          bufferRef.current = buf.slice(take);
+          setMessages((prev) => {
+            const next = [...prev];
+            const last = next[next.length - 1];
+            if (last && last.role === "assistant") {
+              next[next.length - 1] = {
+                ...last,
+                content: last.content + piece,
+              };
+            }
+            return next;
+          });
+        }
+
+        rafRef.current = requestAnimationFrame(frame);
+        return;
+      }
+
+      if (isDoneRef.current) {
         if (completionDataRef.current) {
           const comp = completionDataRef.current;
           setMessages((prev) => {
@@ -590,13 +737,15 @@ export function GopalAIAssistant() {
         }
         setIsStreaming(false);
         setLoading(false);
-        timerRef.current = null;
-      } else {
-        timerRef.current = window.setTimeout(tick, 40);
+        rafRef.current = null;
+        return;
       }
+
+      // Stream still open, waiting for next network chunk
+      rafRef.current = requestAnimationFrame(frame);
     };
 
-    timerRef.current = window.setTimeout(tick, 24);
+    rafRef.current = requestAnimationFrame(frame);
   };
 
   const streamAssistantReply = async ({
@@ -849,7 +998,7 @@ export function GopalAIAssistant() {
                 className="group relative flex items-center justify-center sm:justify-start gap-2.5 rounded-full border border-primary/35 hover:border-primary bg-card/97 lg:bg-card/95 p-2 sm:px-3.5 sm:py-2 text-foreground shadow-[0_8px_30px_rgba(0,0,0,0.45)] ring-1 ring-white/10 hover:ring-primary/40 lg:backdrop-blur-xl transition-[transform,border-color,box-shadow] duration-300 hover:shadow-[0_8px_30px_rgba(0,0,0,0.55),0_0_22px_color-mix(in_oklch,var(--color-primary)_24%,transparent)] hover:scale-105 active:scale-95 cursor-pointer size-[44px] sm:size-auto"
               >
                 <div className="flex size-7.5 sm:size-7 items-center justify-center rounded-full bg-primary font-mono text-xs font-bold text-primary-foreground shadow-sm shadow-primary/30 shrink-0">
-                  <Bot className="size-4 shrink-0 transition-transform group-hover:rotate-12 duration-200" />
+                  <AskGopalIcon className="size-5.5 sm:size-5 shrink-0 transition-transform duration-200 ease-out group-hover:scale-110" />
                 </div>
 
                 <div className="hidden sm:flex flex-col text-left pr-1">
@@ -866,7 +1015,7 @@ export function GopalAIAssistant() {
         </div>
       )}
 
-      {/* Expandable Chat Window */}
+      {/* Expandable Chat Window — solid surface eliminates backdrop-blur repaint shimmer during streaming */}
       {isOpen && (
         <aside
           ref={modalRef}
@@ -880,51 +1029,43 @@ export function GopalAIAssistant() {
               : undefined
           }
           className={cn(
-            "fixed z-50 flex flex-col border border-primary/30 bg-background/99 lg:bg-background/98 lg:backdrop-blur-2xl shadow-2xl ring-1 ring-white/10 transition-[width,height] duration-300 overscroll-contain touch-pan-y",
+            "fixed z-50 flex flex-col border border-border bg-background shadow-[0_24px_60px_rgba(0,0,0,0.45)] transition-[width,height] duration-250 ease-out overscroll-contain touch-pan-y",
             "inset-x-2 bottom-2 top-3 max-h-[calc(100dvh-1.25rem)] sm:inset-auto sm:top-auto sm:max-h-none sm:right-6 sm:bottom-6 rounded-3xl overflow-hidden",
             isExpanded
               ? "sm:w-[min(44rem,calc(100vw-3rem))] sm:h-[min(44rem,calc(100dvh-5rem))]"
-              : "sm:w-[28rem] sm:h-[min(38rem,calc(100dvh-5rem))]",
+              : "sm:w-[27.5rem] sm:h-[min(38.5rem,calc(100dvh-5rem))]",
           )}
         >
-          {/* Header */}
-          <div className="flex items-center justify-between border-b border-border/70 bg-surface/95 lg:bg-surface/80 px-4 py-3 sm:px-5 sm:py-3.5 lg:backdrop-blur-md shrink-0">
-            <div className="flex items-center gap-2.5">
-              <div className="flex size-8 sm:size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground font-mono text-xs font-bold shadow-xs">
-                <Bot className="size-4.5" aria-hidden="true" />
+          {/* Clean Solid Header (zero backdrop-blur repaint, zero spinning icon jitter) */}
+          <div className="flex items-center justify-between border-b border-border/70 bg-card px-4 py-3 sm:px-5 shrink-0">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex size-8.5 items-center justify-center rounded-xl bg-primary text-primary-foreground shrink-0">
+                <AskGopalIcon className="size-6" />
               </div>
-              <div>
-                <div className="flex items-center gap-1.5">
-                  <h2
-                    id="ask-gopal-title"
-                    className="font-display text-sm sm:text-base font-bold text-foreground leading-none"
-                  >
-                    Ask Gopal
-                  </h2>
-                  <span className="rounded bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-primary uppercase">
-                    Assistant
-                  </span>
-                </div>
-                <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground mt-0.5">
+              <div className="min-w-0">
+                <h2
+                  id="ask-gopal-title"
+                  className="font-display text-sm sm:text-[15px] font-bold text-foreground leading-tight truncate"
+                >
+                  Ask Gopal
+                </h2>
+                <p className="text-[11px] text-muted-foreground leading-tight mt-0.5 truncate">
                   {isStreaming ? (
-                    <span className="flex items-center gap-1 text-primary">
-                      <Loader2 className="size-2.5 animate-spin" aria-hidden="true" />
-                      <span>Thinking & typing...</span>
-                    </span>
+                    <span className="text-primary font-medium">Responding…</span>
                   ) : (
-                    <span>Portfolio Representative</span>
+                    <span>Portfolio Assistant</span>
                   )}
-                </div>
+                </p>
               </div>
             </div>
 
             {/* Header control buttons (40px touch target on mobile) */}
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-0.5 shrink-0">
               <button
                 type="button"
                 onClick={handleClearHistory}
-                title="Clear Chat History"
-                aria-label="Clear Chat History"
+                title="New Chat"
+                aria-label="Clear chat and start new conversation"
                 className="flex size-10 sm:size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors active:scale-95 cursor-pointer"
               >
                 <RotateCcw className="size-4 sm:size-3.5" aria-hidden="true" />
@@ -946,7 +1087,7 @@ export function GopalAIAssistant() {
 
               <button
                 type="button"
-                onClick={handleClose}
+                onClick={() => handleClose()}
                 title="Close Assistant"
                 aria-label="Close Assistant"
                 className="flex size-10 sm:size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors active:scale-95 cursor-pointer"
@@ -956,69 +1097,80 @@ export function GopalAIAssistant() {
             </div>
           </div>
 
-          {/* Chat Messages Body */}
-          <div
-            ref={scrollRef}
-            data-lenis-prevent="true"
-            className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y p-4 sm:p-5 space-y-4 text-sm"
-          >
-            {messages
-              .filter((msg) => msg.content.length > 0)
-              .map((msg, index, visibleMessages) => {
-                const isLastAssistant =
-                  index === visibleMessages.length - 1 && msg.role === "assistant";
-                return (
-                  <AIChatMessage
-                    key={msg.id || `${msg.role}-${msg.timestamp ?? index}-${index}`}
-                    message={msg}
-                    isStreaming={isLastAssistant && isStreaming}
-                    canRetry={
-                      msg.role === "assistant" &&
-                      !msg.id?.startsWith("welcome-") &&
-                      !loading &&
-                      !isStreaming
-                    }
-                    onActionClick={handleActionClick}
-                    onSuggestionClick={handleSuggestionClick}
-                    onRetry={handleRetryMessage}
-                  />
-                );
-              })}
+          {/* Chat Messages Body (isolated layout container stops jitter propagating to header/footer) */}
+          <div className="relative flex-1 min-h-0 flex flex-col">
+            <div
+              ref={scrollRef}
+              data-lenis-prevent="true"
+              className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y px-4 py-5 sm:px-5 space-y-5 text-sm [overflow-anchor:none]"
+            >
+              {messages
+                .filter((msg) => msg.content.length > 0)
+                .map((msg, index, visibleMessages) => {
+                  const isLastAssistant =
+                    index === visibleMessages.length - 1 && msg.role === "assistant";
+                  return (
+                    <AIChatMessage
+                      key={msg.id || `${msg.role}-${msg.timestamp ?? index}-${index}`}
+                      message={msg}
+                      isStreaming={isLastAssistant && isStreaming}
+                      canRetry={
+                        msg.role === "assistant" &&
+                        !msg.id?.startsWith("welcome-") &&
+                        !loading &&
+                        !isStreaming
+                      }
+                      onActionClick={handleActionClick}
+                      onSuggestionClick={handleSuggestionClick}
+                      onRetry={handleRetryMessage}
+                    />
+                  );
+                })}
 
-            {/* Initial Typing indicator before first character arrives */}
-            {loading && !messages[messages.length - 1]?.content && (
-              <div className="w-full rounded-2xl rounded-tl-xs border border-border/80 bg-card px-4 py-3 text-xs sm:text-sm text-card-foreground shadow-soft animate-in fade-in-50">
-                <div className="flex items-center gap-1.5 text-[11px] font-mono font-medium text-primary mb-2 border-b border-border/50 pb-1.5">
-                  <Bot className="size-3.5" aria-hidden="true" />
-                  <span>Ask Gopal</span>
+              {/* Calm minimal Thinking state aligned full-width with messages */}
+              {loading && !messages[messages.length - 1]?.content && (
+                <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-mono">
+                  <span>Thinking</span>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="size-1 rounded-full bg-primary/80 animate-pulse [animation-delay:0ms]" />
+                    <span className="size-1 rounded-full bg-primary/80 animate-pulse [animation-delay:200ms]" />
+                    <span className="size-1 rounded-full bg-primary/80 animate-pulse [animation-delay:400ms]" />
+                  </span>
                 </div>
-                <div className="flex items-center gap-1.5 py-1">
-                  <span className="size-1.5 rounded-full bg-primary animate-bounce [animation-delay:-0.3s]" />
-                  <span className="size-1.5 rounded-full bg-primary animate-bounce [animation-delay:-0.15s]" />
-                  <span className="size-1.5 rounded-full bg-primary animate-bounce" />
-                </div>
-              </div>
-            )}
+              )}
+            </div>
+
+            {/* Subtle Jump-to-Latest pill when user scrolls up mid-conversation */}
+            {showScrollBottom ? (
+              <button
+                type="button"
+                onClick={handleJumpToLatest}
+                aria-label="Scroll to latest message"
+                className="absolute bottom-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[11px] font-medium text-foreground shadow-md hover:border-primary/40 hover:text-primary transition-colors cursor-pointer"
+              >
+                <ArrowDown className="size-3" aria-hidden="true" />
+                <span>Latest</span>
+              </button>
+            ) : null}
           </div>
 
-          {/* Input Footer */}
-          <div className="border-t border-border/80 bg-surface/95 lg:bg-surface/70 p-3 sm:p-3.5 lg:backdrop-blur-md shrink-0">
+          {/* Unified Clean Input Composer */}
+          <div className="border-t border-border/70 bg-card px-3 pt-2.5 pb-3 sm:px-4 shrink-0">
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 void handleSendMessage();
               }}
-              className="relative flex items-center gap-2"
+              className="flex items-center gap-2 rounded-2xl border border-input bg-background px-3 py-1.5 focus-within:border-primary/65 focus-within:ring-2 focus-within:ring-primary/15 transition-[border-color,box-shadow]"
             >
               <input
                 ref={inputRef}
                 type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Ask about projects, skills, DSA, college..."
-                disabled={loading}
+                placeholder="Ask about projects, skills, DSA…"
                 aria-label="Ask Gopal a question"
-                className="w-full rounded-xl border border-input bg-background/95 px-3.5 py-2.5 sm:py-3 text-base sm:text-sm text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary/30 focus-visible:outline-none disabled:opacity-60 pr-12 shadow-xs transition-colors"
+                className="flex-1 min-w-0 bg-transparent py-1.5 text-base sm:text-[14px] text-foreground placeholder:text-muted-foreground focus:outline-none"
               />
 
               {loading || isStreaming ? (
@@ -1027,7 +1179,7 @@ export function GopalAIAssistant() {
                   onClick={stopActiveStream}
                   aria-label="Stop generating response"
                   title="Stop generating"
-                  className="absolute right-1.5 flex size-9 sm:size-8.5 items-center justify-center rounded-lg bg-primary/15 text-primary border border-primary/30 hover:bg-primary/25 active:scale-95 transition-colors cursor-pointer"
+                  className="flex size-8.5 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary border border-primary/30 hover:bg-primary/25 active:scale-95 transition-colors cursor-pointer"
                 >
                   <Square className="size-3.5 fill-current" aria-hidden="true" />
                 </button>
@@ -1037,10 +1189,10 @@ export function GopalAIAssistant() {
                   disabled={!input.trim()}
                   aria-label="Send message"
                   className={cn(
-                    "absolute right-1.5 flex size-9 sm:size-8.5 items-center justify-center rounded-lg transition-all duration-200 cursor-pointer",
+                    "flex size-8.5 shrink-0 items-center justify-center rounded-xl transition-colors cursor-pointer",
                     input.trim()
-                      ? "bg-primary text-primary-foreground shadow-sm shadow-primary/30 hover:opacity-90 active:scale-95"
-                      : "bg-muted text-muted-foreground/40 cursor-not-allowed opacity-50",
+                      ? "bg-primary text-primary-foreground hover:opacity-90 active:scale-95"
+                      : "bg-muted text-muted-foreground/45 cursor-not-allowed",
                   )}
                 >
                   <ArrowUp className="size-4 stroke-[2.5]" aria-hidden="true" />
@@ -1048,10 +1200,9 @@ export function GopalAIAssistant() {
               )}
             </form>
 
-            <div className="mt-1.5 flex items-center justify-between text-[11px] text-muted-foreground/75 px-1 font-mono">
-              <span>Ask Gopal Portfolio Assistant</span>
-              <span className="hidden sm:inline">Press Enter ↵ to send</span>
-            </div>
+            <p className="mt-1.5 text-center text-[10.5px] text-muted-foreground/75 font-mono">
+              Grounded in Gopal&apos;s live portfolio data
+            </p>
           </div>
         </aside>
       )}

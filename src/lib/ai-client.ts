@@ -167,29 +167,14 @@ export async function askGopalAiStream({
     const fullReply = rateLimited
       ? `*Live AI is temporarily busy (rate limit). Showing an instant verified answer:*\n\n${instant.reply}`
       : instant.reply;
-    const words = fullReply.split(" ");
-    await new Promise<void>((resolve) => {
-      let i = 0;
-      const timer = setInterval(() => {
-        if (signal?.aborted) {
-          clearInterval(timer);
-          resolve();
-          return;
-        }
-        if (i < words.length) {
-          const chunk = words.slice(i, i + 4).join(" ") + (i + 4 < words.length ? " " : "");
-          onChunk(chunk);
-          i += 4;
-        } else {
-          clearInterval(timer);
-          onComplete({
-            suggestions: instant.suggestions,
-            actions: instant.actions,
-          });
-          resolve();
-        }
-      }, 28);
-    });
+    // Hand the full reply directly to the caller's single smooth rAF pacer (avoids double-timer stutter)
+    if (!signal?.aborted) {
+      onChunk(fullReply);
+      onComplete({
+        suggestions: instant.suggestions,
+        actions: instant.actions,
+      });
+    }
   } catch (fallbackErr) {
     onError?.(fallbackErr instanceof Error ? fallbackErr : new Error(String(fallbackErr)));
   }
