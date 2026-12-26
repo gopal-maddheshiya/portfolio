@@ -109,15 +109,6 @@ export function CutoutPortrait({
       data-paused={isPaused ? "true" : "false"}
       className="relative size-full aspect-square flex items-center justify-center select-none isolate"
     >
-      {/* ── Layer 0: Controlled Ambient Amber Glow Behind Blob & Portrait ── */}
-      <div
-        className="portrait-glow-entrance pointer-events-none absolute inset-0 -z-10"
-        aria-hidden="true"
-      >
-        <div className="animate-ambient-glow absolute -inset-4 rounded-full bg-[radial-gradient(ellipse_at_50%_45%,rgba(249,115,22,0.14),rgba(249,115,22,0.03)_50%,transparent_70%)] sm:blur-2xl" />
-        <div className="hidden sm:block absolute top-1/4 right-1/4 size-40 rounded-full bg-cyan-500/5 blur-2xl" />
-      </div>
-
       {/* Unified composite: renders Rings (z-[5]) -> Organic Blob (z-10) -> Opaque Cutout Photo (z-20) first so rings stay strictly behind subject; Dark mode applies subtle bottom edge blend only after compositing */}
       <div className="portrait-stage-composite relative size-full flex items-center justify-center isolate">
         {/* ── Layer 2: Ultra High Classy Animated Cosmic Rings & Orbiting Satellites (Strictly Behind Photo) ── */}
@@ -242,8 +233,8 @@ export function CutoutPortrait({
 
         {/* ── Synchronized Portrait Core: Layer 1 (Blob) + Layer 3 (Opaque Subject Cutout) ── */}
         <div className="portrait-core-entrance relative z-20 size-full flex items-center justify-center isolate">
-          {/* Layer 1: Large Organic Orange Abstract Blob with Soft Shadow on Static Wrapper (Avoids Animated Filter Repaints) */}
-          <div className="absolute inset-0 size-[92%] sm:size-[90%] m-auto pointer-events-none z-10 flex items-center justify-center drop-shadow-[0_8px_18px_color-mix(in_oklch,var(--color-primary)_18%,transparent)]">
+          {/* Layer 1: Large Organic Orange Abstract Blob (clean, zero outer shadow) */}
+          <div className="absolute inset-0 size-[92%] sm:size-[90%] m-auto pointer-events-none z-10 flex items-center justify-center">
             <svg
               viewBox="0 0 500 500"
               className="size-full cutout-blob-floating will-change-transform"
@@ -254,29 +245,25 @@ export function CutoutPortrait({
                 <linearGradient id={cutoutBlobGradId} x1="15%" y1="5%" x2="85%" y2="95%">
                   <stop
                     offset="0%"
-                    stopColor="color-mix(in oklch, var(--color-primary) 88%, white 12%)"
+                    stopColor="color-mix(in oklch, var(--color-primary) 55%, #FF8F2E 45%)"
                   />
-                  <stop offset="30%" stopColor="var(--color-primary)" />
                   <stop
-                    offset="75%"
-                    stopColor="color-mix(in oklch, var(--color-primary) 90%, black 10%)"
+                    offset="35%"
+                    stopColor="color-mix(in oklch, var(--color-primary) 70%, #FF7B1A 30%)"
                   />
+                  <stop offset="75%" stopColor="var(--color-primary)" />
                   <stop
                     offset="100%"
-                    stopColor="color-mix(in oklch, var(--color-primary) 76%, black 24%)"
+                    stopColor="color-mix(in oklch, var(--color-primary) 88%, #D95A0B 12%)"
                   />
                 </linearGradient>
                 <linearGradient id={blobInnerShineId} x1="25%" y1="0%" x2="75%" y2="100%">
-                  <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.25" />
-                  <stop offset="50%" stopColor="#FFFFFF" stopOpacity="0.05" />
+                  <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.32" />
+                  <stop offset="50%" stopColor="#FFFFFF" stopOpacity="0.08" />
                   <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
                 </linearGradient>
                 <radialGradient id={blobCoreGlowId} cx="50%" cy="40%" r="55%">
-                  <stop
-                    offset="0%"
-                    stopColor="color-mix(in oklch, var(--color-primary) 78%, white 22%)"
-                    stopOpacity="0.28"
-                  />
+                  <stop offset="0%" stopColor="#FFB35C" stopOpacity="0.4" />
                   <stop offset="100%" stopColor="var(--color-primary)" stopOpacity="0" />
                 </radialGradient>
               </defs>

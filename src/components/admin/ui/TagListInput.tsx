@@ -75,9 +75,9 @@ export function TagListInput({
         {tags.map((tag, idx) => (
           <span
             key={idx}
-            className={`inline-flex items-center gap-1 rounded-lg pl-2.5 pr-1 py-1 text-xs font-medium border ${badgeColorClass}`}
+            className={`inline-flex max-w-full items-center gap-1 rounded-lg pl-2.5 pr-1 py-1 text-xs font-medium border ${badgeColorClass}`}
           >
-            <span>{tag}</span>
+            <span className="min-w-0 break-words">{tag}</span>
             <button
               type="button"
               onClick={() => removeTag(idx)}

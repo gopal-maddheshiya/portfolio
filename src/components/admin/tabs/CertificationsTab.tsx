@@ -201,8 +201,8 @@ export function CertificationsTab({ data, updateData }: CertificationsTabProps) 
 
               {/* Expanded Editor Body */}
               {isExpanded ? (
-                <div className="border-t border-border/80 p-4 sm:p-6 grid gap-4 sm:grid-cols-2">
-                  <div className="sm:col-span-2">
+                <div className="border-t border-border/80 p-4 sm:p-6 grid grid-cols-1 gap-4 sm:grid-cols-2 min-w-0">
+                  <div className="sm:col-span-2 min-w-0">
                     <label
                       htmlFor={`cert-title-${idx}`}
                       className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5"
@@ -338,7 +338,7 @@ export function CertificationsTab({ data, updateData }: CertificationsTabProps) 
                     />
                   </div>
 
-                  <div className="sm:col-span-2">
+                  <div className="sm:col-span-2 min-w-0">
                     <FileUploader
                       label="Certificate PDF / Image Document"
                       value={cert.certificateUrl || ""}

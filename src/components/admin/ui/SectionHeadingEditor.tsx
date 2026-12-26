@@ -79,7 +79,7 @@ export function SectionHeadingEditor({
 
       {expanded && (
         <div className="border-t border-border/80 bg-surface/35 p-4 sm:p-5 space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 min-w-0">
             <div>
               <label
                 htmlFor={`${baseId}-eyebrow`}

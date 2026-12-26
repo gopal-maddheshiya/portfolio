@@ -27,7 +27,7 @@ export function ContactTab({ data, updateData }: ContactTabProps) {
           </p>
         </div>
 
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 min-w-0">
           <div>
             <label
               htmlFor="contact-eyebrow"
@@ -175,7 +175,7 @@ export function ContactTab({ data, updateData }: ContactTabProps) {
           </p>
         </div>
 
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 min-w-0">
           <div>
             <label
               htmlFor="resume-cta-eyebrow"
@@ -274,7 +274,7 @@ export function ContactTab({ data, updateData }: ContactTabProps) {
           </div>
 
           {/* Attached Resume PDF */}
-          <div className="sm:col-span-2">
+          <div className="sm:col-span-2 min-w-0">
             <FileUploader
               label="Attached Resume PDF File"
               value={info.resume || ""}

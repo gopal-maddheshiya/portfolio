@@ -709,7 +709,7 @@ export function AdminDashboard({ onSignOut, userEmail }: AdminDashboardProps) {
         )}
 
         {/* Tab Forms Body Container */}
-        <main className="flex-1 max-w-5xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 lg:py-8 pb-16">
+        <main className="flex-1 max-w-5xl w-full min-w-0 overflow-x-clip mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 lg:py-8 pb-16">
           {/* Compact Inline Save Status on Mobile/Tablet (only when saving or dirty) */}
           {(isSaving || isDirty) && (
             <div className="lg:hidden mb-3 flex items-center justify-end text-[11px] font-mono text-amber-600 dark:text-amber-400">

@@ -155,7 +155,7 @@ export function FaqTab({ data, updateData }: FaqTabProps) {
               </div>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-4 min-w-0">
               <div className="sm:col-span-3">
                 <label
                   htmlFor={`faq-question-${originalIndex}`}

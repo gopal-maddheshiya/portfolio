@@ -333,9 +333,9 @@ export function ProjectsTab({ data, updateData }: ProjectsTabProps) {
 
                 {isExpanded && (
                   <>
-                    {/* Form Grid */}
-                    <div className="grid gap-4 sm:gap-5 md:grid-cols-3">
-                      <div className="sm:col-span-2">
+                    {/* Form Grid (grid-cols-1 + md:col-span-* prevents implicit columns at 640-767px) */}
+                    <div className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-3 min-w-0">
+                      <div className="md:col-span-2 min-w-0">
                         <label
                           htmlFor={`project-title-${originalIndex}`}
                           className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5"
@@ -476,7 +476,7 @@ export function ProjectsTab({ data, updateData }: ProjectsTabProps) {
                         </div>
                       </div>
 
-                      <div className="sm:col-span-3">
+                      <div className="md:col-span-3 min-w-0">
                         <label
                           htmlFor={`project-live-${originalIndex}`}
                           className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5"
@@ -510,7 +510,7 @@ export function ProjectsTab({ data, updateData }: ProjectsTabProps) {
                         </div>
                       </div>
 
-                      <div className="sm:col-span-3">
+                      <div className="md:col-span-3 min-w-0">
                         <label
                           htmlFor={`project-summary-${originalIndex}`}
                           className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5"
@@ -532,7 +532,7 @@ export function ProjectsTab({ data, updateData }: ProjectsTabProps) {
                       </div>
 
                       {/* Case Study Engineering Breakdown Panel */}
-                      <div className="sm:col-span-3 rounded-xl border border-primary/20 bg-primary/[0.03] p-4 space-y-4">
+                      <div className="md:col-span-3 min-w-0 rounded-xl border border-primary/20 bg-primary/[0.03] p-3.5 sm:p-4 space-y-4">
                         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary">
                           <Layers className="size-4" />
                           <span>Case Study Deep Dive (Shown in Project Case Study Modal)</span>
@@ -636,7 +636,7 @@ export function ProjectsTab({ data, updateData }: ProjectsTabProps) {
                       </div>
 
                       {/* Technologies with TagListInput */}
-                      <div className="sm:col-span-3">
+                      <div className="md:col-span-3 min-w-0">
                         <TagListInput
                           label="Technologies &amp; Libraries"
                           tags={project.technologies || []}
@@ -652,7 +652,7 @@ export function ProjectsTab({ data, updateData }: ProjectsTabProps) {
                       </div>
 
                       {/* Key Features (One per line) */}
-                      <div className="sm:col-span-3">
+                      <div className="md:col-span-3 min-w-0">
                         <label
                           htmlFor={`project-features-${originalIndex}`}
                           className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5"
@@ -678,7 +678,7 @@ export function ProjectsTab({ data, updateData }: ProjectsTabProps) {
                       </div>
 
                       {/* Project Screenshot using ImageUploader */}
-                      <div className="sm:col-span-3">
+                      <div className="md:col-span-3 min-w-0">
                         <ImageUploader
                           label="Project Screenshot / Cover Image"
                           value={project.image || ""}
@@ -695,7 +695,7 @@ export function ProjectsTab({ data, updateData }: ProjectsTabProps) {
                       </div>
 
                       {/* Featured Flagship Checkbox */}
-                      <div className="sm:col-span-3 flex items-center gap-2.5 pt-1">
+                      <div className="md:col-span-3 min-w-0 flex items-start sm:items-center gap-2.5 pt-1">
                         <input
                           type="checkbox"
                           id={`featured-${originalIndex}`}
@@ -706,11 +706,11 @@ export function ProjectsTab({ data, updateData }: ProjectsTabProps) {
                             updated[originalIndex] = { ...project, featured: e.target.checked };
                             updateData({ projects: updated });
                           }}
-                          className="rounded border-border text-primary focus:ring-primary size-4.5 cursor-pointer"
+                          className="rounded border-border text-primary focus:ring-primary size-4.5 mt-0.5 sm:mt-0 shrink-0 cursor-pointer"
                         />
                         <label
                           htmlFor={`featured-${originalIndex}`}
-                          className="text-xs sm:text-sm text-foreground font-semibold cursor-pointer flex items-center gap-1.5"
+                          className="text-xs sm:text-sm text-foreground font-semibold cursor-pointer flex flex-wrap items-center gap-x-1.5 gap-y-0.5 min-w-0"
                         >
                           <span>Mark as Featured Flagship Project</span>
                           <span className="text-xs text-muted-foreground font-normal">

@@ -147,7 +147,7 @@ export function SkillsTab({ data, updateData }: SkillsTabProps) {
             <span className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
               Pinned Core Stack Order
             </span>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 min-w-0">
               {featuredSkills.map((skill, sIdx) => {
                 const isOrphaned = !allAvailableSkillsSet.has(skill.trim().toLowerCase());
                 return (
@@ -292,7 +292,7 @@ export function SkillsTab({ data, updateData }: SkillsTabProps) {
               </div>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 min-w-0">
               <div>
                 <label
                   htmlFor={`skill-category-title-${idx}`}
@@ -314,7 +314,7 @@ export function SkillsTab({ data, updateData }: SkillsTabProps) {
                 />
               </div>
 
-              <div className="flex items-center gap-2.5 pt-6">
+              <div className="flex items-start sm:items-center gap-2.5 pt-1 sm:pt-6">
                 <input
                   type="checkbox"
                   id={`primary-skill-${idx}`}

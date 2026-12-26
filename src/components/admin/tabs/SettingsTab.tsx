@@ -131,7 +131,7 @@ export function SettingsTab({ data, updateData, resetToDefaults }: SettingsTabPr
           </p>
         </div>
 
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 min-w-0">
           <div className="sm:col-span-2">
             <label
               htmlFor="settings-site-url"
@@ -199,7 +199,7 @@ export function SettingsTab({ data, updateData, resetToDefaults }: SettingsTabPr
           </div>
 
           {/* Social Share Preview Image */}
-          <div className="sm:col-span-2">
+          <div className="sm:col-span-2 min-w-0">
             <ImageUploader
               label="Open Graph Social Share Preview Image (og:image)"
               value={info.ogImage || ""}
@@ -213,7 +213,7 @@ export function SettingsTab({ data, updateData, resetToDefaults }: SettingsTabPr
           </div>
 
           {/* Live Dynamic Sitemap & Google Images Indexing Status */}
-          <div className="sm:col-span-2 rounded-xl border border-border bg-surface/50 p-4 sm:p-5 space-y-3">
+          <div className="sm:col-span-2 min-w-0 rounded-xl border border-border bg-surface/50 p-4 sm:p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
                 <Globe className="size-4 text-primary" aria-hidden="true" />
@@ -275,7 +275,7 @@ export function SettingsTab({ data, updateData, resetToDefaults }: SettingsTabPr
           </p>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 min-w-0">
           {/* Download JSON Backup Card */}
           <div className="rounded-xl border border-border bg-surface/50 p-5 space-y-3">
             <div className="flex items-center gap-2 text-foreground font-semibold text-sm">

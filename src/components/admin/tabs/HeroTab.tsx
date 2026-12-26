@@ -29,7 +29,7 @@ export function HeroTab({ data, updateData, saveData }: HeroTabProps) {
           </p>
         </div>
 
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 min-w-0">
           <div>
             <label
               htmlFor="hero-full-name"
@@ -431,7 +431,7 @@ export function HeroTab({ data, updateData, saveData }: HeroTabProps) {
           </p>
         </div>
 
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 min-w-0">
           <div>
             <label
               htmlFor="hero-github-url"
@@ -529,7 +529,7 @@ export function HeroTab({ data, updateData, saveData }: HeroTabProps) {
               Rendered cleanly as icon buttons in the portfolio footer (clear any field to hide its
               icon).
             </p>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 min-w-0">
               {(
                 [
                   {

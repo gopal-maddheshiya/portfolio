@@ -51,7 +51,7 @@ export function FileUploader({
   };
 
   return (
-    <div className="rounded-xl border border-border/80 bg-surface/35 p-3.5 sm:p-4 space-y-3">
+    <div className="w-full min-w-0 rounded-xl border border-border/80 bg-surface/35 p-3.5 sm:p-4 space-y-3">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 border-b border-border/60 pb-2.5">
         <label
           htmlFor={`${fieldId}-url`}
@@ -68,7 +68,7 @@ export function FileUploader({
       </div>
 
       <div className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
-        <div className="relative flex-1 w-full">
+        <div className="relative flex-1 min-w-0 w-full">
           <input
             id={`${fieldId}-url`}
             name={`${fieldId}-url`}

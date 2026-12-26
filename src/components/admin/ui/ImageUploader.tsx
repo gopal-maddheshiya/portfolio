@@ -82,7 +82,7 @@ export function ImageUploader({
   };
 
   return (
-    <div className="rounded-xl border border-border/80 bg-surface/35 p-3.5 sm:p-4 space-y-3">
+    <div className="w-full min-w-0 rounded-xl border border-border/80 bg-surface/35 p-3.5 sm:p-4 space-y-3">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 border-b border-border/60 pb-2.5">
         <label
           htmlFor={`${fieldId}-url`}
@@ -143,7 +143,7 @@ export function ImageUploader({
         </div>
 
         {/* Input Controls */}
-        <div className="flex-1 space-y-2.5 w-full">
+        <div className="flex-1 min-w-0 space-y-2.5 w-full">
           <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
             <input
               id={`${fieldId}-url`}
